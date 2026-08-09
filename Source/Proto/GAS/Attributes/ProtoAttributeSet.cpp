@@ -1,0 +1,71 @@
+﻿// Sarillo Creative Co.
+
+
+#include "ProtoAttributeSet.h"
+
+#include "GameplayEffectExtension.h"
+#include "Characters/ProtoCharacter.h"
+
+UProtoAttributeSet::UProtoAttributeSet()
+{
+	InitMaxHealth(100.f);
+	InitHealth(100.f);
+}
+
+void UProtoAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)
+{
+	Super::PreAttributeChange(Attribute, NewValue);
+	
+	if (Attribute == GetHealthAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxHealth());
+	}
+	else if (Attribute == GetMaxHealthAttribute())
+	{
+		NewValue = FMath::Max(0.f, NewValue);
+	}
+}
+
+void UProtoAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectModCallbackData& Data)
+{
+	Super::PostGameplayEffectExecute(Data);
+	
+	if (Data.EvaluatedData.Attribute == GetHealthAttribute() || Data.EvaluatedData.Attribute == GetMaxHealthAttribute())
+	{
+		const float PreClampHealth = GetHealth();
+
+		ClampHealth();
+		
+		if (Data.EvaluatedData.Attribute == GetHealthAttribute())
+		{
+			const float AppliedMagnitude = Data.EvaluatedData.Magnitude;
+			const float EstimatedOldHealth = PreClampHealth - AppliedMagnitude;
+			
+			if (AppliedMagnitude < 0.f && Data.Target.AbilityActorInfo.IsValid())
+			{
+				AProtoCharacter* DamagedCharacter = Cast<AProtoCharacter>(Data.Target.AbilityActorInfo->AvatarActor.Get());
+				AActor* DamageSourceActor = Data.EffectSpec.GetContext().GetEffectCauser();
+				if (!IsValid(DamageSourceActor))
+				{
+					DamageSourceActor = Data.EffectSpec.GetContext().GetInstigator();
+				}
+
+				if (IsValid(DamagedCharacter))
+				{
+					DamagedCharacter->RecordLastDamageSource(DamageSourceActor);
+				}
+			}
+
+			UE_LOG(LogTemp, Log, TEXT("ProtoAttributeSet: Health changed %.f -> %.f. Magnitude=%.f"),
+				EstimatedOldHealth,
+				GetHealth(),
+				AppliedMagnitude);
+		}
+	}
+}
+
+void UProtoAttributeSet::ClampHealth()
+{
+	SetMaxHealth(FMath::Max(0.f, GetMaxHealth()));
+	SetHealth(FMath::Clamp(GetHealth(), 0.f, GetMaxHealth()));
+}
