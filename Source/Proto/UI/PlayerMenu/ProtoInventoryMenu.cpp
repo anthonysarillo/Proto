@@ -6,6 +6,7 @@
 #include "Components/Button.h"
 #include "Components/Image.h"
 #include "Components/ScrollBox.h"
+#include "Components/ScrollBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoWeaponData.h"
@@ -135,7 +136,12 @@ void UProtoInventoryMenu::RefreshInventory()
 		EntryWidget->SetInventoryEntry(InventoryEntry);
 		EntryWidget->SetEquipmentComponent(EquipmentComponent);
 		EntryWidget->OnEntryClicked.AddUniqueDynamic(this, &ThisClass::HandleInventoryEntryClicked);
-		InventoryScrollBox->AddChild(EntryWidget);
+		if (UScrollBoxSlot* EntrySlot = Cast<UScrollBoxSlot>(InventoryScrollBox->AddChild(EntryWidget)))
+		{
+			EntrySlot->SetPadding(InventoryEntryPadding);
+			EntrySlot->SetHorizontalAlignment(InventoryEntryHorizontalAlignment);
+			EntrySlot->SetVerticalAlignment(InventoryEntryVerticalAlignment);
+		}
 
 		if (IsValid(SelectedInventoryEntry.ItemData) && SelectedInventoryEntry.ItemData == InventoryEntry.ItemData)
 		{

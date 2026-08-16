@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Components/SlateWrapperTypes.h"
 #include "Types/ProtoItemTypes.h"
 #include "ProtoInventoryMenu.generated.h"
 
@@ -68,6 +69,15 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|UI|Inventory", meta=(AllowPrivateAccess="true"))
 	TSubclassOf<UProtoInventoryEntryWidget> InventoryEntryClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Entries", meta=(AllowPrivateAccess="true"))
+	FMargin InventoryEntryPadding = FMargin(0.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Entries", meta=(AllowPrivateAccess="true"))
+	TEnumAsByte<EHorizontalAlignment> InventoryEntryHorizontalAlignment = HAlign_Fill;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Entries", meta=(AllowPrivateAccess="true"))
+	TEnumAsByte<EVerticalAlignment> InventoryEntryVerticalAlignment = VAlign_Fill;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoInventoryComponent> InventoryComponent;
