@@ -73,13 +73,44 @@ void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EnhancedInputComponent->BindAction(Input_ChangeView, ETriggerEvent::Started, this, &ThisClass::ToggleChangeView);
 	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Started, this, &ThisClass::ToggleReady);
 	EnhancedInputComponent->BindAction(Input_QuickSave, ETriggerEvent::Started, this, &ThisClass::ToggleQuickSave);
-	
-	// UI
-	EnhancedInputComponent->BindAction(Input_PlayerMenu, ETriggerEvent::Started, this, &ThisClass::TogglePlayerMenu);
+	if (IsValid(Input_PlayerMenu))
+	{
+		EnhancedInputComponent->BindAction(Input_PlayerMenu, ETriggerEvent::Started, this, &ThisClass::TogglePlayerMenu);
+	}
+}
+
+void AProtoPlayer::SetGameplayInputBlocked(bool bNewGameplayInputBlocked)
+{
+	if (bGameplayInputBlocked == bNewGameplayInputBlocked)
+	{
+		return;
+	}
+
+	if (bNewGameplayInputBlocked)
+	{
+		if (bIsAiming)
+		{
+			StopAiming();
+		}
+
+		StopJumping();
+
+		if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
+		{
+			MovementComponent->StopMovementImmediately();
+		}
+	}
+
+	bGameplayInputBlocked = bNewGameplayInputBlocked;
 }
 
 void AProtoPlayer::Move(const FInputActionValue& InputActionValue)
 {
+	if (bGameplayInputBlocked)
+	{
+		return;
+	}
+
 	const FVector2D Value = InputActionValue.Get<FVector2D>();
 	const FRotator MovementRotation(0.0f, Controller->GetControlRotation().Yaw, 0.0f);
 
@@ -98,6 +129,11 @@ void AProtoPlayer::Move(const FInputActionValue& InputActionValue)
 
 void AProtoPlayer::Look(const FInputActionValue& InputActionValue)
 {
+	if (bGameplayInputBlocked)
+	{
+		return;
+	}
+
 	const FVector2D Value = InputActionValue.Get<FVector2D>();
 
 	if (Value.X != 0.0f)
@@ -113,6 +149,11 @@ void AProtoPlayer::Look(const FInputActionValue& InputActionValue)
 
 void AProtoPlayer::StartJump()
 {
+	if (bGameplayInputBlocked)
+	{
+		return;
+	}
+
 	UnCrouch();
 	Jump();
 }
@@ -124,6 +165,11 @@ void AProtoPlayer::StopJump()
 
 void AProtoPlayer::ToggleStealth()
 {
+	if (bGameplayInputBlocked)
+	{
+		return;
+	}
+
 	if (IsCrouched() || GetCharacterMovement()->bWantsToCrouch)
 	{
 		UnCrouch();
@@ -136,6 +182,11 @@ void AProtoPlayer::ToggleStealth()
 
 void AProtoPlayer::StartAiming()
 {
+	if (bGameplayInputBlocked)
+	{
+		return;
+	}
+
 	bIsAiming = true;
 	StopJump();
 	SpringArm->TargetArmLength = AimingTargetArmLength;
@@ -159,6 +210,11 @@ void AProtoPlayer::StopAiming()
 
 void AProtoPlayer::ToggleContact()
 {
+	if (bGameplayInputBlocked)
+	{
+		return;
+	}
+
 	if (AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController())
 	{
 		ProtoPlayerController->ContactActor();
@@ -167,6 +223,11 @@ void AProtoPlayer::ToggleContact()
 
 void AProtoPlayer::ToggleChangeView()
 {
+	if (bGameplayInputBlocked)
+	{
+		return;
+	}
+
 	SetFirstPersonView(!bUsingFirstPersonView);
 }
 
@@ -186,6 +247,11 @@ void AProtoPlayer::SetFirstPersonView(bool bUseFirstPersonView)
 
 void AProtoPlayer::ToggleReady()
 {
+	if (bGameplayInputBlocked)
+	{
+		return;
+	}
+
 	if (bCombatReady)
 	{
 		HolsterWeapon();
@@ -283,6 +349,11 @@ void AProtoPlayer::HandleBackpackChanged(float Backpack, float BackpackMax)
 
 void AProtoPlayer::ToggleQuickSave()
 {
+	if (bGameplayInputBlocked)
+	{
+		return;
+	}
+
 	if (AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController())
 	{
 		
@@ -296,6 +367,8 @@ void AProtoPlayer::TogglePlayerMenu()
 		ProtoPlayerController->TogglePlayerMenu();
 	}
 }
+
+
 
 
 

@@ -39,6 +39,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
 	void HidePlayerMenu();
+
+	UFUNCTION(BlueprintPure, Category="Proto|UI|PlayerMenu")
+	bool IsPlayerMenuVisible() const { return bIsPlayerMenuVisible; }
 	
 	// Contact
 	UFUNCTION(BlueprintCallable, Category="Proto|Contact")

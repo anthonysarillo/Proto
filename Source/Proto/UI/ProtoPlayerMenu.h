@@ -12,7 +12,6 @@ class UProtoEquipmentComponent;
 class UProtoInventoryComponent;
 class UProtoInventoryMenu;
 class UProtoStatHeader;
-class UWidget;
 class UWidgetSwitcher;
 
 UCLASS()
@@ -39,9 +38,6 @@ private:
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoInventoryMenu> InventoryMenu;
-
-	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UWidget> InventoryMenuWidget;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UButton> InventoryButton;

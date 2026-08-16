@@ -8,6 +8,7 @@
 #include "ProtoItemData.generated.h"
 
 class UStaticMesh;
+class UTexture2D;
 
 UCLASS(BlueprintType)
 class PROTO_API UProtoItemData : public UDataAsset
@@ -35,6 +36,12 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item", meta=(ClampMin="0"))
 	int32 Value = 0;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item")
+	FText Description;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item|UI")
+	TObjectPtr<UTexture2D> InventoryImage = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item|World")
 	TObjectPtr<UStaticMesh> WorldMesh = nullptr;

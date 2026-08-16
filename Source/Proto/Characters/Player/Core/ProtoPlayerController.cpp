@@ -9,6 +9,7 @@
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Contact/ProtoContactableComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "UI/ProtoPlayerDisplay.h"
 #include "UI/ProtoPlayerMenu.h"
@@ -127,8 +128,19 @@ void AProtoPlayerController::ShowPlayerMenu()
 	PlayerMenu->SetVisibility(ESlateVisibility::Visible);
 	bIsPlayerMenuVisible = true;
 
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(true);
+	}
+
+	SetIgnoreMoveInput(true);
+	SetIgnoreLookInput(true);
 	bShowMouseCursor = true;
-	SetInputMode(FInputModeGameAndUI());
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetWidgetToFocus(PlayerMenu->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	SetInputMode(InputMode);
 }
 
 void AProtoPlayerController::HidePlayerMenu()
@@ -141,6 +153,13 @@ void AProtoPlayerController::HidePlayerMenu()
 	PlayerMenu->SetVisibility(ESlateVisibility::Collapsed);
 	bIsPlayerMenuVisible = false;
 
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(false);
+	}
+
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
 	bShowMouseCursor = false;
 	SetInputMode(FInputModeGameOnly());
 }

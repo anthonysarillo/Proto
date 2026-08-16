@@ -45,9 +45,9 @@ void UProtoPlayerMenu::SetOwningProtoCharacter(AProtoCharacter* NewOwningCharact
 
 void UProtoPlayerMenu::ShowInventoryMenu()
 {
-	if (IsValid(PlayerMenuSwitcher) && IsValid(InventoryMenuWidget))
+	if (IsValid(PlayerMenuSwitcher) && IsValid(InventoryMenu))
 	{
-		PlayerMenuSwitcher->SetActiveWidget(InventoryMenuWidget);
+		PlayerMenuSwitcher->SetActiveWidget(InventoryMenu);
 	}
 }
 

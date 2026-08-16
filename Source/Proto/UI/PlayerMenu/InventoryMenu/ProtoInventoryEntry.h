@@ -12,10 +12,10 @@ class UImage;
 class UProtoEquipmentComponent;
 class UTextBlock;
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoInventoryEntryClicked, FProtoInventoryEntry, InventoryEntry);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoInventoryEntryWidgetClicked, FProtoInventoryEntry, InventoryEntry);
 
 UCLASS()
-class PROTO_API UProtoInventoryEntry : public UUserWidget
+class PROTO_API UProtoInventoryEntryWidget : public UUserWidget
 {
 	GENERATED_BODY()
 
@@ -32,7 +32,7 @@ public:
 	void RefreshEquippedState();
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|UI|Inventory")
-	FOnProtoInventoryEntryClicked OnEntryClicked;
+	FOnProtoInventoryEntryWidgetClicked OnEntryClicked;
 
 private:
 	UPROPERTY(meta=(BindWidget))

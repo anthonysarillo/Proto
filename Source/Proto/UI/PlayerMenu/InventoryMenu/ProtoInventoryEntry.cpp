@@ -9,7 +9,7 @@
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoWeaponData.h"
 
-void UProtoInventoryEntry::NativeOnInitialized()
+void UProtoInventoryEntryWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
@@ -21,7 +21,7 @@ void UProtoInventoryEntry::NativeOnInitialized()
 	RefreshEquippedState();
 }
 
-void UProtoInventoryEntry::SetInventoryEntry(const FProtoInventoryEntry& NewInventoryEntry)
+void UProtoInventoryEntryWidget::SetInventoryEntry(const FProtoInventoryEntry& NewInventoryEntry)
 {
 	InventoryEntry = NewInventoryEntry;
 
@@ -42,13 +42,13 @@ void UProtoInventoryEntry::SetInventoryEntry(const FProtoInventoryEntry& NewInve
 	RefreshEquippedState();
 }
 
-void UProtoInventoryEntry::SetEquipmentComponent(UProtoEquipmentComponent* NewEquipmentComponent)
+void UProtoInventoryEntryWidget::SetEquipmentComponent(UProtoEquipmentComponent* NewEquipmentComponent)
 {
 	EquipmentComponent = NewEquipmentComponent;
 	RefreshEquippedState();
 }
 
-void UProtoInventoryEntry::RefreshEquippedState()
+void UProtoInventoryEntryWidget::RefreshEquippedState()
 {
 	if (!IsValid(EquippedIconImage))
 	{
@@ -62,7 +62,7 @@ void UProtoInventoryEntry::RefreshEquippedState()
 	EquippedIconImage->SetVisibility(bIsEquipped ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 }
 
-void UProtoInventoryEntry::HandleEntryButtonClicked()
+void UProtoInventoryEntryWidget::HandleEntryButtonClicked()
 {
 	OnEntryClicked.Broadcast(InventoryEntry);
 

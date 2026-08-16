@@ -50,6 +50,12 @@ public:
 	virtual void HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData) override;
 	virtual bool IsWeaponReadyVisualActive() const override { return bCombatReady; }
 	virtual void HandleBackpackChanged(float Backpack, float BackpackMax) override;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Input")
+	void SetGameplayInputBlocked(bool bNewGameplayInputBlocked);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Player|Input")
+	bool IsGameplayInputBlocked() const { return bGameplayInputBlocked; }
 	
 protected:
 
@@ -70,6 +76,9 @@ private:
 	TObjectPtr<UProtoPlayerCameraComponent> FirstPersonCamera;
 	
 	void SetFirstPersonView(bool bUseFirstPersonView);
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Input", meta=(AllowPrivateAccess="true"))
+	bool bGameplayInputBlocked = false;
 	
 	// Player | Input | Default | Move
 	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
@@ -171,11 +180,13 @@ private:
 	
 	void ToggleQuickSave();
 
-	// Player | Input | UI | PlayerMenu
-	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|UI")
+	// Player | Input | Default | PlayerMenu
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
 	TObjectPtr<UInputAction> Input_PlayerMenu;
 
 	void TogglePlayerMenu();
+
+	
 	
 	
 
