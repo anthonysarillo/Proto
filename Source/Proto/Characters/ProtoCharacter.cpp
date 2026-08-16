@@ -3,6 +3,7 @@
 
 #include "ProtoCharacter.h"
 
+#include "Components/ProtoEquipmentComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GAS/ProtoAbilitySystemComponent.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
@@ -17,6 +18,8 @@ AProtoCharacter::AProtoCharacter()
 	
 	GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -90.f));
 	GetMesh()->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
+
+	EquipmentComponent = CreateDefaultSubobject<UProtoEquipmentComponent>("EquipmentComponent");
 	
 	AbilitySystemComponent = CreateDefaultSubobject<UProtoAbilitySystemComponent>("AbilitySystemComponent");
 	AttributeSet = CreateDefaultSubobject<UProtoAttributeSet>("AttributeSet");
@@ -68,6 +71,15 @@ void AProtoCharacter::GiveAbilities()
 		
 		AbilitySystemComponent->GiveAbility(AbilitySpec);
 	}
+}
+
+void AProtoCharacter::HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData)
+{
+}
+
+bool AProtoCharacter::IsWeaponReadyVisualActive() const
+{
+	return false;
 }
 
 

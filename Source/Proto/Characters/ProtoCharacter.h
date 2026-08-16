@@ -13,6 +13,8 @@ class AActor;
 class UGameplayAbility;
 class UProtoAbilitySystemComponent;
 class UProtoAttributeSet;
+class UProtoEquipmentComponent;
+class UProtoWeaponData;
 
 UCLASS(Abstract)
 class PROTO_API AProtoCharacter : public ACharacter, public IAbilitySystemInterface
@@ -33,6 +35,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Character")
 	AProtoPlayerController* GetProtoPlayerController() const;
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Components")
+	UProtoEquipmentComponent* GetEquipmentComponent() const { return EquipmentComponent; }
+
+	virtual void HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData);
+	virtual bool IsWeaponReadyVisualActive() const;
+
 protected:
 
 private:
@@ -46,6 +54,9 @@ private:
 	TArray<TSubclassOf<UGameplayAbility>> Abilities;
 	
 	void GiveAbilities();
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Character|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoEquipmentComponent> EquipmentComponent;
 	
 	
 };

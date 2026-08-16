@@ -7,12 +7,15 @@
 #include "InputMappingContext.h"
 #include "Blueprint/UserWidget.h"
 #include "Characters/Player/ProtoPlayer.h"
+#include "Contact/ProtoContactableComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "UI/ProtoPlayerDisplay.h"
 
 AProtoPlayerController::AProtoPlayerController()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	ContactTraceChannel = ECC_Visibility;
+	IsPlayerDisplayVisible = false;
 }
 
 void AProtoPlayerController::SetupInputComponent()
@@ -41,8 +44,19 @@ void AProtoPlayerController::BeginPlay()
 void AProtoPlayerController::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	
-	TraceForContactable();
+
+	const UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return;
+	}
+
+	const float CurrentTime = World->GetTimeSeconds();
+	if (CurrentTime - LastContactTraceTime >= ContactTraceRate)
+	{
+		LastContactTraceTime = CurrentTime;
+		TraceForContactable();
+	}
 }
 
 void AProtoPlayerController::CreatePlayerDisplay()
@@ -51,6 +65,7 @@ void AProtoPlayerController::CreatePlayerDisplay()
 	if (IsValid(PlayerDisplay))
 	{
 		PlayerDisplay->AddToViewport(5);
+		PlayerDisplay->HideContactPrompt();
 	}
 }
 
@@ -72,78 +87,75 @@ void AProtoPlayerController::HidePlayerDisplay()
 
 void AProtoPlayerController::TraceForContactable()
 {
-	if (!IsValid(GEngine) || !IsValid(GEngine->GameViewport)) return;
+	if (!IsValid(GEngine) || !IsValid(GEngine->GameViewport) || !IsValid(GetWorld()))
+	{
+		return;
+	}
+
 	FVector2D ViewportSize;
 	GEngine->GameViewport->GetViewportSize(ViewportSize);
 	const FVector2D ViewportCenter = ViewportSize / 2.f;
+
 	FVector TraceStart;
 	FVector Forward;
-	if (!UGameplayStatics::DeprojectScreenToWorld(this, ViewportCenter, TraceStart, Forward)) return;
+	if (!UGameplayStatics::DeprojectScreenToWorld(this, ViewportCenter, TraceStart, Forward))
+	{
+		return;
+	}
 	
 	AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn());
-	if (!ProtoPlayer) return;
+	if (!IsValid(ProtoPlayer))
+	{
+		return;
+	}
 	
-	FVector TraceEnd;
-
-	if (IsValid(ProtoPlayer) && ProtoPlayer->bUsingFirstPersonView == false)
-	{
-		TraceEnd = TraceStart + Forward * ContactTraceLengthThirdPerson;
-	}
-	else
-	{
-		TraceEnd = TraceStart + Forward * ContactTraceLengthFirstPerson;
-	}
+	const double TraceLength = ProtoPlayer->bUsingFirstPersonView ? ContactTraceLengthFirstPerson : ContactTraceLengthThirdPerson;
+	const FVector TraceEnd = TraceStart + Forward * TraceLength;
 	
 	FHitResult Hit;
-	GetWorld()->LineTraceSingleByChannel(Hit, TraceStart, TraceEnd, ContactTraceChannel);
+	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(ProtoContactTrace), false);
+	QueryParams.AddIgnoredActor(ProtoPlayer);
+	GetWorld()->LineTraceSingleByChannel(Hit, TraceStart, TraceEnd, ContactTraceChannel, QueryParams);
 	
 	LastContactable = ThisContactable;
 	ThisContactable = nullptr;
 	
 	AActor* HitActor = Hit.GetActor();
-
 	if (IsValid(HitActor))
 	{
-		ThisContactable = HitActor;
-	}
-	if (!ThisContactable.IsValid())
-	{
-		if (IsValid(PlayerDisplay))
+		UProtoContactableComponent* HitContactable = HitActor->FindComponentByClass<UProtoContactableComponent>();
+		if (IsValid(HitContactable) && HitContactable->CanContact())
 		{
-			
+			ThisContactable = HitContactable;
 		}
 	}
+
 	if (ThisContactable.IsValid())
 	{
-		if (ThisContactable == LastContactable)
-		{
-			if (IsValid(PlayerDisplay))
-			{
-				
-			}
-			return;
-		}
 		if (IsValid(PlayerDisplay))
 		{
-			
+			PlayerDisplay->ShowContactPrompt(
+				ThisContactable->GetActionText(),
+				ThisContactable->GetDisplayName(),
+				ThisContactable->GetPromptDetailText());
 		}
+		return;
 	}
-	if (LastContactable.IsValid())
+
+	if (IsValid(PlayerDisplay))
 	{
-		
+		PlayerDisplay->HideContactPrompt();
 	}
 }
 
 bool AProtoPlayerController::ContactActor()
 {
-	AActor* FocusedActor = ThisContactable.Get();
-	if (!IsValid(FocusedActor))
+	UProtoContactableComponent* FocusedContactable = ThisContactable.Get();
+	if (!IsValid(FocusedContactable))
 	{
 		return false;
 	}
-	return true;
+
+	return FocusedContactable->Contact(GetPawn());
 }
-
-
-
 

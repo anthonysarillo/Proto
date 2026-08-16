@@ -5,8 +5,10 @@
 
 #include "EnhancedInputComponent.h"
 #include "Components/ProtoPlayerCameraComponent.h"
+#include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Components/ProtoPlayerSpringArmComponent.h"
 #include "Core/ProtoPlayerController.h"
+#include "Data/Items/ProtoWeaponData.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 
@@ -68,10 +70,7 @@ void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EnhancedInputComponent->BindAction(Input_Aim, ETriggerEvent::Completed, this, &ThisClass::StopAiming);
 	EnhancedInputComponent->BindAction(Input_Contact, ETriggerEvent::Started, this, &ThisClass::ToggleContact);
 	EnhancedInputComponent->BindAction(Input_ChangeView, ETriggerEvent::Started, this, &ThisClass::ToggleChangeView);
-	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Triggered, this, &ThisClass::ToggleReady);
-	EnhancedInputComponent->BindAction(Input_Aim, ETriggerEvent::Started, this, &ThisClass::StartReady);
-	EnhancedInputComponent->BindAction(Input_Aim, ETriggerEvent::Completed, this, &ThisClass::StopReady);
-	EnhancedInputComponent->BindAction(Input_Aim, ETriggerEvent::Canceled, this, &ThisClass::StopReady);
+	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Started, this, &ThisClass::ToggleReady);
 	EnhancedInputComponent->BindAction(Input_QuickSave, ETriggerEvent::Started, this, &ThisClass::ToggleQuickSave);
 }
 
@@ -133,6 +132,7 @@ void AProtoPlayer::ToggleStealth()
 
 void AProtoPlayer::StartAiming()
 {
+	bIsAiming = true;
 	StopJump();
 	SpringArm->TargetArmLength = AimingTargetArmLength;
 	GetCharacterMovement()->MaxWalkSpeed = AimingWalkSpeed;
@@ -140,7 +140,8 @@ void AProtoPlayer::StartAiming()
 
 void AProtoPlayer::StopAiming()
 {
-	SpringArm->TargetArmLength = 270.f;
+	bIsAiming = false;
+	SpringArm->TargetArmLength = DefaultTargetArmLength;
 	GetCharacterMovement()->MaxWalkSpeed = 480.f;
 }
 
@@ -173,22 +174,88 @@ void AProtoPlayer::SetFirstPersonView(bool bUseFirstPersonView)
 
 void AProtoPlayer::ToggleReady()
 {
+	if (bCombatReady)
+	{
+		HolsterWeapon();
+	}
+	else
+	{
+		DrawWeapon();
+	}
 }
 
 void AProtoPlayer::StartReady()
 {
+	DrawWeapon();
 }
 
 void AProtoPlayer::StopReady()
 {
+	HolsterWeapon();
 }
 
 void AProtoPlayer::DrawWeapon()
 {
+	if (bCombatReady)
+	{
+		return;
+	}
+
+	bCombatReady = true;
+	bIsDrawingWeapon = true;
+	bIsHolsteringWeapon = false;
+	if (UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent())
+	{
+		CharacterEquipment->SetWeaponReadyVisual(true);
+	}
+
+	FTimerHandle DrawTimerHandle;
+	GetWorldTimerManager().SetTimer(
+		DrawTimerHandle,
+		FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			bIsDrawingWeapon = false;
+		}),
+		DrawHolsterStateTime,
+		false);
 }
 
 void AProtoPlayer::HolsterWeapon()
 {
+	if (!bCombatReady)
+	{
+		return;
+	}
+
+	StopAiming();
+
+	bCombatReady = false;
+	bIsDrawingWeapon = false;
+	bIsHolsteringWeapon = true;
+	if (UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent())
+	{
+		CharacterEquipment->SetWeaponReadyVisual(false);
+	}
+
+	FTimerHandle HolsterTimerHandle;
+	GetWorldTimerManager().SetTimer(
+		HolsterTimerHandle,
+		FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			bIsHolsteringWeapon = false;
+		}),
+		DrawHolsterStateTime,
+		false);
+}
+
+void AProtoPlayer::SetWeaponAnimType(EProtoPlayerWeaponAnimType NewWeaponAnimType)
+{
+	WeaponAnimType = NewWeaponAnimType;
+}
+
+void AProtoPlayer::HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData)
+{
+	SetWeaponAnimType(IsValid(NewWeaponData) ? NewWeaponData->WeaponAnimType : EProtoPlayerWeaponAnimType::Unarmed);
 }
 
 void AProtoPlayer::ToggleQuickSave()

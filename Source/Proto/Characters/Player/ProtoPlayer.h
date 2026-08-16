@@ -4,10 +4,12 @@
 
 #include "CoreMinimal.h"
 #include "Characters/ProtoCharacter.h"
+#include "Types/ProtoAnimationTypes.h"
 #include "ProtoPlayer.generated.h"
 
 struct FInputActionValue;
 class UInputAction;
+class UProtoWeaponData;
 class UProtoPlayerCameraComponent;
 class UProtoPlayerSpringArmComponent;
 
@@ -23,6 +25,30 @@ public:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	
 	bool bUsingFirstPersonView = false;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
+	bool IsCombatReady() const { return bCombatReady; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
+	bool IsStealthed() const { return bIsCrouched; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
+	bool IsAiming() const { return bIsAiming; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
+	bool IsDrawingWeapon() const { return bIsDrawingWeapon; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
+	bool IsHolsteringWeapon() const { return bIsHolsteringWeapon; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
+	EProtoPlayerWeaponAnimType GetWeaponAnimType() const { return WeaponAnimType; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Animation")
+	void SetWeaponAnimType(EProtoPlayerWeaponAnimType NewWeaponAnimType);
+
+	virtual void HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData) override;
+	virtual bool IsWeaponReadyVisualActive() const override { return bCombatReady; }
 	
 protected:
 
@@ -70,11 +96,14 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
 	TObjectPtr<UInputAction> Input_Aim;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Misuse|Hero|Abilities|Aim", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Aim", meta=(AllowPrivateAccess="true"))
 	float AimingWalkSpeed = 240.f;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Misuse|Hero|Abilities|Aim", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Aim", meta=(AllowPrivateAccess="true"))
 	float AimingTargetArmLength = 180.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Aim", meta=(AllowPrivateAccess="true"))
+	float DefaultTargetArmLength = 270.f;
 	
 	void StartAiming();
 	void StopAiming();
@@ -104,6 +133,24 @@ private:
 	void StopReady();
 	void DrawWeapon();
 	void HolsterWeapon();
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float DrawHolsterStateTime = 0.35f;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
+	bool bCombatReady = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
+	bool bIsAiming = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
+	bool bIsDrawingWeapon = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
+	bool bIsHolsteringWeapon = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
+	EProtoPlayerWeaponAnimType WeaponAnimType = EProtoPlayerWeaponAnimType::Unarmed;
 	
 	// Player | Input | Default | QuickSave
 	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")

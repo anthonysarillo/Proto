@@ -9,6 +9,7 @@
 
 class AProtoPlayer;
 class AActor;
+class UProtoContactableComponent;
 class UProtoPlayerDisplay;
 class UInputMappingContext;
 
@@ -53,8 +54,8 @@ private:
 	bool IsPlayerDisplayVisible;
 	
 	// Proto | Contact
-	TWeakObjectPtr<AActor> ThisContactable;
-	TWeakObjectPtr<AActor> LastContactable;
+	TWeakObjectPtr<UProtoContactableComponent> ThisContactable;
+	TWeakObjectPtr<UProtoContactableComponent> LastContactable;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true"))
 	double ContactTraceLengthThirdPerson = 450.f;
@@ -67,8 +68,8 @@ private:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true"))
 	TEnumAsByte<ECollisionChannel> ContactTraceChannel;
+
+	float LastContactTraceTime = -1000.f;
 	
 	void TraceForContactable();
-	
-	
 };
