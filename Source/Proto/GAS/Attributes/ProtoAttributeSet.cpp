@@ -52,7 +52,7 @@ void UProtoAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectM
 
 				if (IsValid(DamagedCharacter))
 				{
-					DamagedCharacter->RecordLastDamageSource(DamageSourceActor);
+					//DamagedCharacter->RecordLastDamageSource(DamageSourceActor);
 				}
 			}
 

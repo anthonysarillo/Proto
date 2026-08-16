@@ -39,7 +39,7 @@ private:
 	bool IsFalling = false;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category="Proto", meta = (AllowPrivateAccess="true"))
-	bool IsCrouching = false;
+	bool IsStealthed = false;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category="Proto", meta = (AllowPrivateAccess="true"))
 	bool IsDrawing = false;
@@ -61,7 +61,4 @@ private:
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category="Proto", meta = (AllowPrivateAccess="true"))
 	bool IsThrowing = false;
-	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category="Proto", meta = (AllowPrivateAccess="true"))
-	bool IsPlacing = false;
 };

@@ -8,6 +8,7 @@
 #include "GameFramework/Character.h"
 #include "ProtoCharacter.generated.h"
 
+class AProtoPlayerController;
 class AActor;
 class UGameplayAbility;
 class UProtoAbilitySystemComponent;
@@ -29,18 +30,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Character")
 	UProtoAttributeSet* GetAttributeSet() const { return AttributeSet; }
 	
-	UFUNCTION(BlueprintCallable, Category="Proto|Character|Damage")
-	void RecordLastDamageSource(AActor* DamageSourceActor);
-	
-	UFUNCTION(BlueprintCallable, Category="Proto|Character|Death")
-	bool IsDead() const { return bIsDead; }
-
-	UFUNCTION(BlueprintCallable, Category="Proto|Character|Death")
-	void Die();
+	UFUNCTION(BlueprintCallable, Category="Proto|Character")
+	AProtoPlayerController* GetProtoPlayerController() const;
 
 protected:
-	virtual void HandleDeath();
-	virtual void HandleDamageSourceRecorded(AActor* DamageSourceActor);
 
 private:
 	UPROPERTY(VisibleDefaultsOnly, Category="Proto|GAS")
@@ -54,14 +47,5 @@ private:
 	
 	void GiveAbilities();
 	
-	UPROPERTY(Transient)
-	TWeakObjectPtr<AActor> LastDamageSourceActor;
 	
-	UPROPERTY(VisibleDefaultsOnly, BlueprintReadOnly, Category="Proto|Character|Death", meta=(AllowPrivateAccess="true"))
-	bool bIsDead = false;
-	
-	void BindDeathDelegate();
-	void UnbindDeathDelegate();
-	void HandleHealthChanged(const FOnAttributeChangeData& ChangeData);
-	void CheckDeathFromHealth(float Health);
 };

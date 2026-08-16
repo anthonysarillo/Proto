@@ -13,15 +13,17 @@ class PROTO_API UProtoPlayerSpringArmComponent : public USpringArmComponent
 	GENERATED_BODY()
 
 public:
-	// Sets default values for this component's properties
 	UProtoPlayerSpringArmComponent();
+	virtual void BeginPlay() override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 protected:
-	// Called when the game starts
-	virtual void BeginPlay() override;
-
-public:
-	// Called every frame
-	virtual void TickComponent(float DeltaTime, ELevelTick TickType,
-	                           FActorComponentTickFunction* ThisTickFunction) override;
+	
+private:
+	// SpringArm relative location in the Standing state
+	FVector StandingRelativeLocation;
+	
+	float StandingCapsuleHalfHeight;
+	bool bCachedStandingData = false;
+	
 };

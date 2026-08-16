@@ -6,11 +6,69 @@
 #include "GameFramework/PlayerController.h"
 #include "ProtoPlayerController.generated.h"
 
-/**
- * 
- */
+
+class AProtoPlayer;
+class AActor;
+class UProtoPlayerDisplay;
+class UInputMappingContext;
+
 UCLASS()
 class PROTO_API AProtoPlayerController : public APlayerController
 {
 	GENERATED_BODY()
+	
+public:
+	AProtoPlayerController();
+	virtual void Tick(float DeltaSeconds) override;
+	
+	// PlayerDisplay
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerDisplay")
+	void ShowPlayerDisplay();
+	
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerDisplay")
+	void HidePlayerDisplay();
+	
+	// Contact
+	UFUNCTION(BlueprintCallable, Category="Proto|Contact")
+	bool ContactActor();
+	
+protected:
+	virtual void BeginPlay() override;
+	virtual void SetupInputComponent() override;
+	
+private:
+	// Proto | Input | MappingContexts
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|MappingContexts")
+	TArray<TObjectPtr<UInputMappingContext>> ProtoContexts;
+	
+	// Proto | UI | PlayerDisplay
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|PlayerDisplay", meta=(AllowPrivateAccess = "true"))
+	TObjectPtr<UProtoPlayerDisplay> PlayerDisplay;
+	
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|PlayerDisplay", meta=(AllowPrivateAccess = "true"))
+	TSubclassOf<UProtoPlayerDisplay> PlayerDisplayClass;
+	
+	void CreatePlayerDisplay();
+	
+	bool IsPlayerDisplayVisible;
+	
+	// Proto | Contact
+	TWeakObjectPtr<AActor> ThisContactable;
+	TWeakObjectPtr<AActor> LastContactable;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true"))
+	double ContactTraceLengthThirdPerson = 450.f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true"))
+	double ContactTraceLengthFirstPerson = 275.f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true", ClampMin="0"))
+	float ContactTraceRate = .05f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true"))
+	TEnumAsByte<ECollisionChannel> ContactTraceChannel;
+	
+	void TraceForContactable();
+	
+	
 };
