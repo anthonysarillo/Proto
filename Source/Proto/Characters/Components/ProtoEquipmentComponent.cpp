@@ -59,8 +59,10 @@ void UProtoEquipmentComponent::SetWeaponReadyVisual(bool bReady)
 	RefreshWeaponVisual(bReady);
 }
 
-void UProtoEquipmentComponent::NotifyEquippedWeaponChanged() const
+void UProtoEquipmentComponent::NotifyEquippedWeaponChanged()
 {
+	OnEquippedWeaponChanged.Broadcast(EquippedWeaponData);
+
 	if (!IsValid(OwningCharacter))
 	{
 		return;

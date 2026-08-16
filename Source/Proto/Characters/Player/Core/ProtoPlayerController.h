@@ -11,6 +11,7 @@ class AProtoPlayer;
 class AActor;
 class UProtoContactableComponent;
 class UProtoPlayerDisplay;
+class UProtoPlayerMenu;
 class UInputMappingContext;
 
 UCLASS()
@@ -28,6 +29,16 @@ public:
 	
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerDisplay")
 	void HidePlayerDisplay();
+
+	// PlayerMenu
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
+	void TogglePlayerMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
+	void ShowPlayerMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
+	void HidePlayerMenu();
 	
 	// Contact
 	UFUNCTION(BlueprintCallable, Category="Proto|Contact")
@@ -52,6 +63,17 @@ private:
 	void CreatePlayerDisplay();
 	
 	bool IsPlayerDisplayVisible;
+
+	// Proto | UI | PlayerMenu
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|PlayerMenu", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoPlayerMenu> PlayerMenu;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|PlayerMenu", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoPlayerMenu> PlayerMenuClass;
+
+	void CreatePlayerMenu();
+
+	bool bIsPlayerMenuVisible = false;
 	
 	// Proto | Contact
 	TWeakObjectPtr<UProtoContactableComponent> ThisContactable;

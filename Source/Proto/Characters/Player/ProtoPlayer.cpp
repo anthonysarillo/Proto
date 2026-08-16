@@ -73,6 +73,9 @@ void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EnhancedInputComponent->BindAction(Input_ChangeView, ETriggerEvent::Started, this, &ThisClass::ToggleChangeView);
 	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Started, this, &ThisClass::ToggleReady);
 	EnhancedInputComponent->BindAction(Input_QuickSave, ETriggerEvent::Started, this, &ThisClass::ToggleQuickSave);
+	
+	// UI
+	EnhancedInputComponent->BindAction(Input_PlayerMenu, ETriggerEvent::Started, this, &ThisClass::TogglePlayerMenu);
 }
 
 void AProtoPlayer::Move(const FInputActionValue& InputActionValue)
@@ -283,6 +286,14 @@ void AProtoPlayer::ToggleQuickSave()
 	if (AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController())
 	{
 		
+	}
+}
+
+void AProtoPlayer::TogglePlayerMenu()
+{
+	if (AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController())
+	{
+		ProtoPlayerController->TogglePlayerMenu();
 	}
 }
 

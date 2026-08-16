@@ -24,11 +24,11 @@ public:
 	virtual void PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue) override;
 	virtual void PostGameplayEffectExecute(const struct FGameplayEffectModCallbackData& Data) override;
 	
-	UPROPERTY(BlueprintReadOnly, Category="Misuse|Attributes|Health")
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Attributes|Health")
 	FGameplayAttributeData Health;
 	ATTRIBUTE_ACCESSORS(ThisClass, Health)
 
-	UPROPERTY(BlueprintReadOnly, Category="Misuse|Attributes|Health")
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Attributes|Health")
 	FGameplayAttributeData MaxHealth;
 	ATTRIBUTE_ACCESSORS(ThisClass, MaxHealth)
 	

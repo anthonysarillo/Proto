@@ -170,6 +170,12 @@ private:
 	TObjectPtr<UInputAction> Input_QuickSave;
 	
 	void ToggleQuickSave();
+
+	// Player | Input | UI | PlayerMenu
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|UI")
+	TObjectPtr<UInputAction> Input_PlayerMenu;
+
+	void TogglePlayerMenu();
 	
 	
 

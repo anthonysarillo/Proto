@@ -6,10 +6,12 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
 #include "Blueprint/UserWidget.h"
+#include "Characters/ProtoCharacter.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "UI/ProtoPlayerDisplay.h"
+#include "UI/ProtoPlayerMenu.h"
 
 AProtoPlayerController::AProtoPlayerController()
 {
@@ -39,6 +41,7 @@ void AProtoPlayerController::BeginPlay()
 	Super::BeginPlay();
 	
 	CreatePlayerDisplay();
+	CreatePlayerMenu();
 }
 
 void AProtoPlayerController::Tick(float DeltaSeconds)
@@ -83,6 +86,63 @@ void AProtoPlayerController::HidePlayerDisplay()
 	
 	PlayerDisplay->SetVisibility(ESlateVisibility::Collapsed);
 	IsPlayerDisplayVisible = false;
+}
+
+void AProtoPlayerController::CreatePlayerMenu()
+{
+	PlayerMenu = CreateWidget<UProtoPlayerMenu>(this, PlayerMenuClass);
+	if (IsValid(PlayerMenu))
+	{
+		PlayerMenu->AddToViewport(20);
+		PlayerMenu->SetOwningProtoCharacter(Cast<AProtoCharacter>(GetPawn()));
+		PlayerMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void AProtoPlayerController::TogglePlayerMenu()
+{
+	if (bIsPlayerMenuVisible)
+	{
+		HidePlayerMenu();
+	}
+	else
+	{
+		ShowPlayerMenu();
+	}
+}
+
+void AProtoPlayerController::ShowPlayerMenu()
+{
+	if (!IsValid(PlayerMenu))
+	{
+		CreatePlayerMenu();
+	}
+
+	if (!IsValid(PlayerMenu))
+	{
+		return;
+	}
+
+	PlayerMenu->SetOwningProtoCharacter(Cast<AProtoCharacter>(GetPawn()));
+	PlayerMenu->SetVisibility(ESlateVisibility::Visible);
+	bIsPlayerMenuVisible = true;
+
+	bShowMouseCursor = true;
+	SetInputMode(FInputModeGameAndUI());
+}
+
+void AProtoPlayerController::HidePlayerMenu()
+{
+	if (!IsValid(PlayerMenu))
+	{
+		return;
+	}
+
+	PlayerMenu->SetVisibility(ESlateVisibility::Collapsed);
+	bIsPlayerMenuVisible = false;
+
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
 }
 
 void AProtoPlayerController::TraceForContactable()
