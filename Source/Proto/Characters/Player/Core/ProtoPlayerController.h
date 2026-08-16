@@ -58,10 +58,10 @@ private:
 	TWeakObjectPtr<UProtoContactableComponent> LastContactable;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true"))
-	double ContactTraceLengthThirdPerson = 450.f;
+	double ContactTraceLengthThirdPerson = 500.f;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true"))
-	double ContactTraceLengthFirstPerson = 275.f;
+	double ContactTraceLengthFirstPerson = 300.f;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true", ClampMin="0"))
 	float ContactTraceRate = .05f;

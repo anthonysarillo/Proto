@@ -4,6 +4,7 @@
 #include "ProtoCharacter.h"
 
 #include "Components/ProtoEquipmentComponent.h"
+#include "Components/ProtoInventoryComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GAS/ProtoAbilitySystemComponent.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
@@ -20,6 +21,7 @@ AProtoCharacter::AProtoCharacter()
 	GetMesh()->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
 
 	EquipmentComponent = CreateDefaultSubobject<UProtoEquipmentComponent>("EquipmentComponent");
+	InventoryComponent = CreateDefaultSubobject<UProtoInventoryComponent>("InventoryComponent");
 	
 	AbilitySystemComponent = CreateDefaultSubobject<UProtoAbilitySystemComponent>("AbilitySystemComponent");
 	AttributeSet = CreateDefaultSubobject<UProtoAttributeSet>("AttributeSet");
@@ -61,6 +63,19 @@ AProtoPlayerController* AProtoCharacter::GetProtoPlayerController() const
 	return Cast<AProtoPlayerController>(GetController());
 }
 
+void AProtoCharacter::HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData)
+{
+}
+
+bool AProtoCharacter::IsWeaponReadyVisualActive() const
+{
+	return false;
+}
+
+void AProtoCharacter::HandleBackpackChanged(float Backpack, float BackpackMax)
+{
+}
+
 void AProtoCharacter::GiveAbilities()
 {
 	if (!IsValid(AbilitySystemComponent)) return;
@@ -71,15 +86,6 @@ void AProtoCharacter::GiveAbilities()
 		
 		AbilitySystemComponent->GiveAbility(AbilitySpec);
 	}
-}
-
-void AProtoCharacter::HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData)
-{
-}
-
-bool AProtoCharacter::IsWeaponReadyVisualActive() const
-{
-	return false;
 }
 
 

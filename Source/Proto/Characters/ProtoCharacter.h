@@ -14,6 +14,7 @@ class UGameplayAbility;
 class UProtoAbilitySystemComponent;
 class UProtoAttributeSet;
 class UProtoEquipmentComponent;
+class UProtoInventoryComponent;
 class UProtoWeaponData;
 
 UCLASS(Abstract)
@@ -38,12 +39,22 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Character|Components")
 	UProtoEquipmentComponent* GetEquipmentComponent() const { return EquipmentComponent; }
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Components")
+	UProtoInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
+
 	virtual void HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData);
 	virtual bool IsWeaponReadyVisualActive() const;
+	virtual void HandleBackpackChanged(float Backpack, float BackpackMax);
 
 protected:
 
 private:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Character|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoEquipmentComponent> EquipmentComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Character|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoInventoryComponent> InventoryComponent;
+
 	UPROPERTY(VisibleDefaultsOnly, Category="Proto|GAS")
 	TObjectPtr<UProtoAbilitySystemComponent> AbilitySystemComponent;
 	
@@ -54,9 +65,6 @@ private:
 	TArray<TSubclassOf<UGameplayAbility>> Abilities;
 	
 	void GiveAbilities();
-	
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Character|Components", meta=(AllowPrivateAccess="true"))
-	TObjectPtr<UProtoEquipmentComponent> EquipmentComponent;
 	
 	
 };

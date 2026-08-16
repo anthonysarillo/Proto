@@ -6,6 +6,7 @@
 #include "EnhancedInputComponent.h"
 #include "Components/ProtoPlayerCameraComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
 #include "Components/ProtoPlayerSpringArmComponent.h"
 #include "Core/ProtoPlayerController.h"
 #include "Data/Items/ProtoWeaponData.h"
@@ -16,8 +17,8 @@ AProtoPlayer::AProtoPlayer()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	
-	GetCharacterMovement()->MaxWalkSpeed = 480.f;
-	GetCharacterMovement()->MaxWalkSpeedCrouched = 240.f;
+	GetCharacterMovement()->MaxWalkSpeed = DefaultWalkSpeed;
+	GetCharacterMovement()->MaxWalkSpeedCrouched = DefaultWalkSpeedCrouched;
 	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
 	GetCharacterMovement()->bCanWalkOffLedges = true;
 	GetCharacterMovement()->bCanWalkOffLedgesWhenCrouching = true;
@@ -142,7 +143,15 @@ void AProtoPlayer::StopAiming()
 {
 	bIsAiming = false;
 	SpringArm->TargetArmLength = DefaultTargetArmLength;
-	GetCharacterMovement()->MaxWalkSpeed = 480.f;
+
+	if (UProtoInventoryComponent* CharacterInventory = GetInventoryComponent())
+	{
+		HandleBackpackChanged(CharacterInventory->GetBackpack(), CharacterInventory->GetBackpackMax());
+	}
+	else
+	{
+		GetCharacterMovement()->MaxWalkSpeed = DefaultWalkSpeed;
+	}
 }
 
 void AProtoPlayer::ToggleContact()
@@ -256,6 +265,17 @@ void AProtoPlayer::SetWeaponAnimType(EProtoPlayerWeaponAnimType NewWeaponAnimTyp
 void AProtoPlayer::HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData)
 {
 	SetWeaponAnimType(IsValid(NewWeaponData) ? NewWeaponData->WeaponAnimType : EProtoPlayerWeaponAnimType::Unarmed);
+}
+
+void AProtoPlayer::HandleBackpackChanged(float Backpack, float BackpackMax)
+{
+	if (!IsValid(GetCharacterMovement()) || bIsAiming)
+	{
+		return;
+	}
+
+	GetCharacterMovement()->MaxWalkSpeed = Backpack >= BackpackMax ? OverBackpackWalkSpeed : DefaultWalkSpeed;
+	GetCharacterMovement()->MaxWalkSpeedCrouched = Backpack >= BackpackMax ? OverBackpackWalkSpeedCrouched : DefaultWalkSpeedCrouched;
 }
 
 void AProtoPlayer::ToggleQuickSave()

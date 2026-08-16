@@ -49,6 +49,7 @@ public:
 
 	virtual void HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData) override;
 	virtual bool IsWeaponReadyVisualActive() const override { return bCombatReady; }
+	virtual void HandleBackpackChanged(float Backpack, float BackpackMax) override;
 	
 protected:
 
@@ -56,6 +57,9 @@ private:
 	// Player | Components | SpringArm
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoPlayerSpringArmComponent> SpringArm;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|SpringArm", meta=(AllowPrivateAccess="true"))
+	float DefaultTargetArmLength = 270.f;
 	
 	// Player | Components | ThirdPersonCamera
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
@@ -70,6 +74,18 @@ private:
 	// Player | Input | Default | Move
 	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
 	TObjectPtr<UInputAction> Input_Move;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Movement", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float DefaultWalkSpeed = 480.f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Movement", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float DefaultWalkSpeedCrouched = 480.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Movement", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float OverBackpackWalkSpeed = 240.f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Movement", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float OverBackpackWalkSpeedCrouched = 120.f;
 	
 	void Move(const FInputActionValue& InputActionValue);
 	
@@ -102,9 +118,6 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Aim", meta=(AllowPrivateAccess="true"))
 	float AimingTargetArmLength = 180.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Aim", meta=(AllowPrivateAccess="true"))
-	float DefaultTargetArmLength = 270.f;
-	
 	void StartAiming();
 	void StopAiming();
 	
