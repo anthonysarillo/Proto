@@ -54,4 +54,11 @@ void UProtoPlayerAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	IsReady = ProtoPlayer->IsCombatReady();
 	IsAiming = ProtoPlayer->IsAiming();
 	WeaponAnimType = ProtoPlayer->GetWeaponAnimType();
+
+	const bool bCanUseReadyWeaponMovement = IsReady && !IsStealthed && !IsFalling;
+	UseFistsMovement = bCanUseReadyWeaponMovement && WeaponAnimType == EProtoPlayerWeaponAnimType::Fists;
+	UsePistolMovement = bCanUseReadyWeaponMovement && WeaponAnimType == EProtoPlayerWeaponAnimType::Pistol;
+	UseRifleMovement = bCanUseReadyWeaponMovement && WeaponAnimType == EProtoPlayerWeaponAnimType::Rifle;
+	UseMeleeMovement = bCanUseReadyWeaponMovement && WeaponAnimType == EProtoPlayerWeaponAnimType::OneHandedMelee;
+	UseDefaultMovement = !UseFistsMovement && !UsePistolMovement && !UseRifleMovement && !UseMeleeMovement;
 }

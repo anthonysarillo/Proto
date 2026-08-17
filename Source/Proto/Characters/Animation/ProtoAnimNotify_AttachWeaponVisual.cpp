@@ -4,6 +4,7 @@
 
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/ProtoPlayer.h"
 #include "Components/SkeletalMeshComponent.h"
 
 FString UProtoAnimNotify_AttachWeaponVisual::GetNotifyName_Implementation() const
@@ -32,6 +33,28 @@ void UProtoAnimNotify_AttachWeaponVisual::Notify(USkeletalMeshComponent* MeshCom
 	if (!IsValid(EquipmentComponent))
 	{
 		return;
+	}
+
+	const AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(ProtoCharacter);
+	if (IsValid(ProtoPlayer))
+	{
+		const bool bNotifyMatchesCurrentTransition =
+			(AttachState == EProtoWeaponVisualAttachState::Ready && ProtoPlayer->IsDrawingWeapon())
+			|| (AttachState == EProtoWeaponVisualAttachState::Holstered && ProtoPlayer->IsHolsteringWeapon());
+
+		if (!bNotifyMatchesCurrentTransition)
+		{
+			if (bLogNotify)
+			{
+				UE_LOG(LogTemp, Log, TEXT("Weapon attach notify skipped: Character=%s Animation=%s AttachState=%s Drawing=%s Holstering=%s."),
+					*GetNameSafe(ProtoCharacter),
+					*GetNameSafe(Animation),
+					AttachState == EProtoWeaponVisualAttachState::Ready ? TEXT("Ready") : TEXT("Holstered"),
+					ProtoPlayer->IsDrawingWeapon() ? TEXT("true") : TEXT("false"),
+					ProtoPlayer->IsHolsteringWeapon() ? TEXT("true") : TEXT("false"));
+			}
+			return;
+		}
 	}
 
 	if (bLogNotify)

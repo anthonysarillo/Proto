@@ -309,6 +309,7 @@ void AProtoPlayer::DrawWeapon()
 		return;
 	}
 
+	bCombatReady = true;
 	bIsDrawingWeapon = true;
 	bIsHolsteringWeapon = false;
 
@@ -331,6 +332,7 @@ void AProtoPlayer::HolsterWeapon()
 
 	StopAiming();
 
+	bCombatReady = false;
 	bIsDrawingWeapon = false;
 	bIsHolsteringWeapon = true;
 
@@ -364,31 +366,51 @@ float AProtoPlayer::PlayDrawHolsterMontage(bool bDrawing)
 		return DrawHolsterStateTime;
 	}
 
-	const float PlayRate = FMath::Max(0.01f, WeaponData->DrawWeaponMontagePlayRate);
-	const float MontageLength = WeaponData->DrawWeaponMontage->GetPlayLength();
-	const float StartPosition = bDrawing ? 0.f : FMath::Max(0.f, MontageLength - KINDA_SMALL_NUMBER);
-	const float SignedPlayRate = bDrawing ? PlayRate : -PlayRate;
+	UAnimMontage* MontageToPlay = WeaponData->DrawWeaponMontage;
+	float PlayRate = FMath::Max(0.01f, WeaponData->DrawWeaponMontagePlayRate);
+	float StartPosition = 0.f;
+	float SignedPlayRate = PlayRate;
+	bool bUsingReverseFallback = false;
+
+	if (!bDrawing)
+	{
+		if (IsValid(WeaponData->HolsterWeaponMontage))
+		{
+			MontageToPlay = WeaponData->HolsterWeaponMontage;
+			PlayRate = FMath::Max(0.01f, WeaponData->HolsterWeaponMontagePlayRate);
+			SignedPlayRate = PlayRate;
+		}
+		else
+		{
+			const float MontageLength = MontageToPlay->GetPlayLength();
+			StartPosition = FMath::Max(0.f, MontageLength - KINDA_SMALL_NUMBER);
+			SignedPlayRate = -PlayRate;
+			bUsingReverseFallback = true;
+		}
+	}
+
 	const float MontageDuration = AnimInstance->Montage_Play(
-		WeaponData->DrawWeaponMontage,
+		MontageToPlay,
 		SignedPlayRate,
 		EMontagePlayReturnType::Duration,
 		StartPosition);
 
-	UE_LOG(LogTemp, Log, TEXT("Draw/holster montage play requested: Character=%s Weapon=%s Montage=%s State=%s PlayRate=%.2f Start=%.3f Duration=%.3f."),
+	UE_LOG(LogTemp, Log, TEXT("Draw/holster montage play requested: Character=%s Weapon=%s Montage=%s State=%s PlayRate=%.2f Start=%.3f Duration=%.3f ReverseFallback=%s."),
 		*GetNameSafe(this),
 		*GetNameSafe(WeaponData),
-		*GetNameSafe(WeaponData->DrawWeaponMontage),
+		*GetNameSafe(MontageToPlay),
 		bDrawing ? TEXT("Draw") : TEXT("Holster"),
 		SignedPlayRate,
 		StartPosition,
-		MontageDuration);
+		MontageDuration,
+		bUsingReverseFallback ? TEXT("true") : TEXT("false"));
 
-	return MontageDuration > 0.f ? MontageDuration : DrawHolsterStateTime;
+	const float AbsoluteMontageDuration = FMath::Abs(MontageDuration);
+	return AbsoluteMontageDuration > 0.f ? AbsoluteMontageDuration : DrawHolsterStateTime;
 }
 
 void AProtoPlayer::FinishDrawWeapon()
 {
-	bCombatReady = true;
 	bIsDrawingWeapon = false;
 	bIsHolsteringWeapon = false;
 
@@ -401,7 +423,6 @@ void AProtoPlayer::FinishDrawWeapon()
 
 void AProtoPlayer::FinishHolsterWeapon()
 {
-	bCombatReady = false;
 	bIsDrawingWeapon = false;
 	bIsHolsteringWeapon = false;
 

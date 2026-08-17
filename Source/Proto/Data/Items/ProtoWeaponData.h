@@ -58,4 +58,10 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Animation", meta=(ClampMin="0.01"))
 	float DrawWeaponMontagePlayRate = 1.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Animation")
+	TObjectPtr<UAnimMontage> HolsterWeaponMontage = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Animation", meta=(ClampMin="0.01"))
+	float HolsterWeaponMontagePlayRate = 1.f;
 };

@@ -67,4 +67,19 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Combat", meta=(AllowPrivateAccess="true"))
 	EProtoPlayerWeaponAnimType WeaponAnimType = EProtoPlayerWeaponAnimType::Unarmed;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|State Selection", meta=(AllowPrivateAccess="true"))
+	bool UseDefaultMovement = true;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|State Selection", meta=(AllowPrivateAccess="true"))
+	bool UseFistsMovement = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|State Selection", meta=(AllowPrivateAccess="true"))
+	bool UsePistolMovement = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|State Selection", meta=(AllowPrivateAccess="true"))
+	bool UseRifleMovement = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|State Selection", meta=(AllowPrivateAccess="true"))
+	bool UseMeleeMovement = false;
 };
