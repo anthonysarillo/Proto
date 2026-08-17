@@ -11,6 +11,8 @@
 #include "Core/ProtoPlayerController.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 
 
 AProtoPlayer::AProtoPlayer()
@@ -71,7 +73,9 @@ void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EnhancedInputComponent->BindAction(Input_Aim, ETriggerEvent::Completed, this, &ThisClass::StopAiming);
 	EnhancedInputComponent->BindAction(Input_Contact, ETriggerEvent::Started, this, &ThisClass::ToggleContact);
 	EnhancedInputComponent->BindAction(Input_ChangeView, ETriggerEvent::Started, this, &ThisClass::ToggleChangeView);
-	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Started, this, &ThisClass::ToggleReady);
+	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Started, this, &ThisClass::StartReady);
+	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Completed, this, &ThisClass::StopReady);
+	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Canceled, this, &ThisClass::StopReady);
 	EnhancedInputComponent->BindAction(Input_QuickSave, ETriggerEvent::Started, this, &ThisClass::ToggleQuickSave);
 	if (IsValid(Input_PlayerMenu))
 	{
@@ -264,66 +268,148 @@ void AProtoPlayer::ToggleReady()
 
 void AProtoPlayer::StartReady()
 {
-	DrawWeapon();
-}
-
-void AProtoPlayer::StopReady()
-{
-	HolsterWeapon();
-}
-
-void AProtoPlayer::DrawWeapon()
-{
-	if (bCombatReady)
+	if (bGameplayInputBlocked || GetWorldTimerManager().IsTimerActive(ReadyHoldTimerHandle))
 	{
 		return;
 	}
 
-	bCombatReady = true;
-	bIsDrawingWeapon = true;
-	bIsHolsteringWeapon = false;
-	if (UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent())
+	if (ReadyHoldTime <= 0.f)
 	{
-		CharacterEquipment->SetWeaponReadyVisual(true);
+		CompleteReadyHold();
+		return;
 	}
 
-	FTimerHandle DrawTimerHandle;
 	GetWorldTimerManager().SetTimer(
-		DrawTimerHandle,
-		FTimerDelegate::CreateWeakLambda(this, [this]()
-		{
-			bIsDrawingWeapon = false;
-		}),
-		DrawHolsterStateTime,
+		ReadyHoldTimerHandle,
+		this,
+		&ThisClass::CompleteReadyHold,
+		ReadyHoldTime,
+		false);
+}
+
+void AProtoPlayer::StopReady()
+{
+	GetWorldTimerManager().ClearTimer(ReadyHoldTimerHandle);
+}
+
+void AProtoPlayer::CompleteReadyHold()
+{
+	if (bGameplayInputBlocked)
+	{
+		return;
+	}
+
+	ToggleReady();
+}
+
+void AProtoPlayer::DrawWeapon()
+{
+	if (bCombatReady || bIsDrawingWeapon || bIsHolsteringWeapon)
+	{
+		return;
+	}
+
+	bIsDrawingWeapon = true;
+	bIsHolsteringWeapon = false;
+
+	const float DrawTime = PlayDrawHolsterMontage(true);
+	GetWorldTimerManager().ClearTimer(DrawHolsterTimerHandle);
+	GetWorldTimerManager().SetTimer(
+		DrawHolsterTimerHandle,
+		this,
+		&ThisClass::FinishDrawWeapon,
+		DrawTime,
 		false);
 }
 
 void AProtoPlayer::HolsterWeapon()
 {
-	if (!bCombatReady)
+	if (!bCombatReady || bIsDrawingWeapon || bIsHolsteringWeapon)
 	{
 		return;
 	}
 
 	StopAiming();
 
-	bCombatReady = false;
 	bIsDrawingWeapon = false;
 	bIsHolsteringWeapon = true;
-	if (UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent())
+
+	const float HolsterTime = PlayDrawHolsterMontage(false);
+	GetWorldTimerManager().ClearTimer(DrawHolsterTimerHandle);
+	GetWorldTimerManager().SetTimer(
+		DrawHolsterTimerHandle,
+		this,
+		&ThisClass::FinishHolsterWeapon,
+		HolsterTime,
+		false);
+}
+
+float AProtoPlayer::PlayDrawHolsterMontage(bool bDrawing)
+{
+	UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent();
+	const UProtoWeaponData* WeaponData = IsValid(CharacterEquipment) ? CharacterEquipment->GetEquippedWeaponData() : nullptr;
+	if (!IsValid(WeaponData) || !IsValid(WeaponData->DrawWeaponMontage) || !IsValid(GetMesh()))
 	{
-		CharacterEquipment->SetWeaponReadyVisual(false);
+		UE_LOG(LogTemp, Warning, TEXT("Draw/holster montage skipped: Weapon=%s Montage=%s Mesh=%s."),
+			*GetNameSafe(WeaponData),
+			IsValid(WeaponData) ? *GetNameSafe(WeaponData->DrawWeaponMontage) : TEXT("None"),
+			*GetNameSafe(GetMesh()));
+		return DrawHolsterStateTime;
 	}
 
-	FTimerHandle HolsterTimerHandle;
-	GetWorldTimerManager().SetTimer(
-		HolsterTimerHandle,
-		FTimerDelegate::CreateWeakLambda(this, [this]()
-		{
-			bIsHolsteringWeapon = false;
-		}),
-		DrawHolsterStateTime,
-		false);
+	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+	if (!IsValid(AnimInstance))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Draw/holster montage skipped: %s has no anim instance."), *GetNameSafe(this));
+		return DrawHolsterStateTime;
+	}
+
+	const float PlayRate = FMath::Max(0.01f, WeaponData->DrawWeaponMontagePlayRate);
+	const float MontageLength = WeaponData->DrawWeaponMontage->GetPlayLength();
+	const float StartPosition = bDrawing ? 0.f : FMath::Max(0.f, MontageLength - KINDA_SMALL_NUMBER);
+	const float SignedPlayRate = bDrawing ? PlayRate : -PlayRate;
+	const float MontageDuration = AnimInstance->Montage_Play(
+		WeaponData->DrawWeaponMontage,
+		SignedPlayRate,
+		EMontagePlayReturnType::Duration,
+		StartPosition);
+
+	UE_LOG(LogTemp, Log, TEXT("Draw/holster montage play requested: Character=%s Weapon=%s Montage=%s State=%s PlayRate=%.2f Start=%.3f Duration=%.3f."),
+		*GetNameSafe(this),
+		*GetNameSafe(WeaponData),
+		*GetNameSafe(WeaponData->DrawWeaponMontage),
+		bDrawing ? TEXT("Draw") : TEXT("Holster"),
+		SignedPlayRate,
+		StartPosition,
+		MontageDuration);
+
+	return MontageDuration > 0.f ? MontageDuration : DrawHolsterStateTime;
+}
+
+void AProtoPlayer::FinishDrawWeapon()
+{
+	bCombatReady = true;
+	bIsDrawingWeapon = false;
+	bIsHolsteringWeapon = false;
+
+	if (UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent())
+	{
+		// Fallback for weapons/montages that do not have an attach notify yet.
+		CharacterEquipment->SetWeaponReadyVisual(true);
+	}
+}
+
+void AProtoPlayer::FinishHolsterWeapon()
+{
+	bCombatReady = false;
+	bIsDrawingWeapon = false;
+	bIsHolsteringWeapon = false;
+
+	if (UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent())
+	{
+		// Fallback for weapons/montages that do not have an attach notify yet.
+		CharacterEquipment->SetWeaponReadyVisual(false);
+	}
 }
 
 void AProtoPlayer::SetWeaponAnimType(EProtoPlayerWeaponAnimType NewWeaponAnimType)

@@ -96,6 +96,15 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Inventory|Drop", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float DropHeightOffset = 40.f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Inventory|Drop", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float DropForwardImpulse = 125.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Inventory|Drop", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float DropUpImpulse = 80.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Inventory|Drop", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float DropRandomSideImpulse = 40.f;
+
 	UPROPERTY(Transient)
 	TObjectPtr<AProtoCharacter> OwningCharacter = nullptr;
 

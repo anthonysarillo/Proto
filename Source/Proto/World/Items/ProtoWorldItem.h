@@ -70,6 +70,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Physics", meta=(AllowPrivateAccess="true"))
 	bool bIgnorePawnCollisionWhileSimulating = true;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Physics", meta=(AllowPrivateAccess="true"))
+	bool bLogPhysicsState = false;
+
 	UFUNCTION()
 	void HandleContacted(UProtoContactableComponent* ContactedComponent, AActor* ContactingActor);
 };

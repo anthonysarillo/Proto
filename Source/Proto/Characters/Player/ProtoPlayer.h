@@ -88,7 +88,7 @@ private:
 	float DefaultWalkSpeed = 480.f;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Movement", meta=(AllowPrivateAccess="true", ClampMin="0"))
-	float DefaultWalkSpeedCrouched = 480.f;
+	float DefaultWalkSpeedCrouched = 240.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Movement", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float OverBackpackWalkSpeed = 240.f;
@@ -155,9 +155,22 @@ private:
 	void StopReady();
 	void DrawWeapon();
 	void HolsterWeapon();
+	void CompleteReadyHold();
+	float PlayDrawHolsterMontage(bool bDrawing);
+	void FinishDrawWeapon();
+	void FinishHolsterWeapon();
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Ready", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float ReadyHoldTime = 0.75f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float DrawHolsterStateTime = 0.35f;
+
+	UPROPERTY(Transient)
+	FTimerHandle ReadyHoldTimerHandle;
+
+	UPROPERTY(Transient)
+	FTimerHandle DrawHolsterTimerHandle;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
 	bool bCombatReady = false;

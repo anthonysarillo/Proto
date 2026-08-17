@@ -8,6 +8,8 @@
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactTypes.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Engine/StaticMesh.h"
+#include "PhysicsEngine/BodySetup.h"
 
 AProtoWorldItem::AProtoWorldItem()
 {
@@ -15,9 +17,11 @@ AProtoWorldItem::AProtoWorldItem()
 
 	ItemMesh = CreateDefaultSubobject<UStaticMeshComponent>("ItemMesh");
 	SetRootComponent(ItemMesh);
+	ItemMesh->SetMobility(EComponentMobility::Movable);
 	ItemMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	ItemMesh->SetCollisionObjectType(ECC_PhysicsBody);
 	ItemMesh->SetCollisionResponseToAllChannels(ECR_Block);
+	ItemMesh->SetEnableGravity(true);
 	ItemMesh->SetSimulatePhysics(false);
 
 	ContactCollision = CreateDefaultSubobject<USphereComponent>("ContactCollision");
@@ -73,6 +77,7 @@ void AProtoWorldItem::ApplyItemData()
 	if (IsValid(ItemMesh))
 	{
 		ItemMesh->SetStaticMesh(ItemData->WorldMesh);
+		ItemMesh->SetMobility(EComponentMobility::Movable);
 	}
 
 	if (IsValid(ContactableComponent))
@@ -103,12 +108,15 @@ void AProtoWorldItem::ApplyWorldItemPhysics(const FVector& OptionalImpulse)
 {
 	if (!IsValid(ItemMesh) || !IsValid(ItemMesh->GetStaticMesh()))
 	{
+		UE_LOG(LogTemp, Warning, TEXT("World item physics skipped for %s: missing item mesh."), *GetNameSafe(this));
 		return;
 	}
 
+	ItemMesh->SetMobility(EComponentMobility::Movable);
 	ItemMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	ItemMesh->SetCollisionObjectType(ECC_PhysicsBody);
 	ItemMesh->SetCollisionResponseToAllChannels(ECR_Block);
+	ItemMesh->SetEnableGravity(true);
 
 	if (bIgnorePawnCollisionWhileSimulating)
 	{
@@ -117,6 +125,24 @@ void AProtoWorldItem::ApplyWorldItemPhysics(const FVector& OptionalImpulse)
 
 	ItemMesh->SetSimulatePhysics(bSimulatePhysics);
 	ItemMesh->WakeAllRigidBodies();
+
+	if (bLogPhysicsState)
+	{
+		const UStaticMesh* StaticMesh = ItemMesh->GetStaticMesh();
+		const UBodySetup* BodySetup = StaticMesh ? StaticMesh->GetBodySetup() : nullptr;
+		const int32 SimpleCollisionCount = BodySetup ? BodySetup->AggGeom.GetElementCount() : 0;
+
+		UE_LOG(LogTemp, Log, TEXT("World item physics state: Actor=%s Mesh=%s WantsPhysics=%s IsSimulating=%s Gravity=%s Mobility=%d SimpleCollision=%d CollisionEnabled=%d ObjectType=%d."),
+			*GetNameSafe(this),
+			*GetNameSafe(StaticMesh),
+			bSimulatePhysics ? TEXT("true") : TEXT("false"),
+			ItemMesh->IsSimulatingPhysics() ? TEXT("true") : TEXT("false"),
+			ItemMesh->IsGravityEnabled() ? TEXT("true") : TEXT("false"),
+			static_cast<int32>(ItemMesh->GetMobility()),
+			SimpleCollisionCount,
+			static_cast<int32>(ItemMesh->GetCollisionEnabled()),
+			static_cast<int32>(ItemMesh->GetCollisionObjectType()));
+	}
 
 	if (bSimulatePhysics && !OptionalImpulse.IsNearlyZero())
 	{

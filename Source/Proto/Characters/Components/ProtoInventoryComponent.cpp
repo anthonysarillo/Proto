@@ -116,6 +116,12 @@ bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity
 
 	DroppedWorldItem->ConfigureWorldItem(ItemData, Quantity, true);
 
+	const FVector DropImpulse =
+		OwningCharacter->GetActorForwardVector() * DropForwardImpulse
+		+ OwningCharacter->GetActorRightVector() * FMath::RandRange(-DropRandomSideImpulse, DropRandomSideImpulse)
+		+ FVector::UpVector * DropUpImpulse;
+	DroppedWorldItem->EnableDroppedPhysics(DropImpulse);
+
 	if (!RemoveItem(ItemData, Quantity))
 	{
 		DroppedWorldItem->Destroy();
@@ -123,6 +129,10 @@ bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("Inventory dropped %s x%d."), *ItemData->DisplayName.ToString(), Quantity);
+	UE_LOG(LogTemp, Log, TEXT("Inventory drop spawned %s at %s with impulse %s."),
+		*GetNameSafe(DroppedWorldItem),
+		*DropLocation.ToString(),
+		*DropImpulse.ToString());
 	return true;
 }
 

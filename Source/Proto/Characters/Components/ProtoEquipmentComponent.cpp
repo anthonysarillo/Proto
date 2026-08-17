@@ -23,6 +23,10 @@ void UProtoEquipmentComponent::BeginPlay()
 	{
 		EquipWeapon(StartingWeaponData);
 	}
+	else if (IsValid(FallbackWeaponData))
+	{
+		EquipWeapon(FallbackWeaponData);
+	}
 	else
 	{
 		NotifyEquippedWeaponChanged();
@@ -47,15 +51,21 @@ bool UProtoEquipmentComponent::EquipWeapon(UProtoWeaponData* WeaponData)
 
 void UProtoEquipmentComponent::UnequipWeapon()
 {
-	EquippedWeaponData = nullptr;
-	NotifyEquippedWeaponChanged();
-	NotifyEquipmentChanged();
+	if (IsValid(FallbackWeaponData) && EquippedWeaponData != FallbackWeaponData)
+	{
+		EquipWeapon(FallbackWeaponData);
+		return;
+	}
 
+	EquippedWeaponData = nullptr;
 	if (IsValid(WeaponVisualComponent))
 	{
 		WeaponVisualComponent->SetStaticMesh(nullptr);
 		WeaponVisualComponent->SetVisibility(false);
 	}
+
+	NotifyEquippedWeaponChanged();
+	NotifyEquipmentChanged();
 }
 
 bool UProtoEquipmentComponent::EquipArmor(UProtoArmorData* ArmorData)
@@ -198,6 +208,18 @@ void UProtoEquipmentComponent::RefreshWeaponVisual(bool bReady)
 	const FName SocketName = bReady ? EquippedWeaponData->ReadySocketName : EquippedWeaponData->HolsteredSocketName;
 	if (SocketName == NAME_None)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("Weapon visual attach skipped for %s: %s socket name is None."),
+			*GetNameSafe(EquippedWeaponData),
+			bReady ? TEXT("ready") : TEXT("holstered"));
+		return;
+	}
+
+	if (!CharacterMesh->DoesSocketExist(SocketName))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Weapon visual attach skipped for %s: socket %s does not exist on mesh %s."),
+			*GetNameSafe(EquippedWeaponData),
+			*SocketName.ToString(),
+			*GetNameSafe(CharacterMesh->GetSkeletalMeshAsset()));
 		return;
 	}
 
@@ -207,10 +229,24 @@ void UProtoEquipmentComponent::RefreshWeaponVisual(bool bReady)
 		return;
 	}
 
+	const FTransform RelativeTransform = bReady
+		? EquippedWeaponData->ReadyRelativeTransform
+		: EquippedWeaponData->HolsteredRelativeTransform;
+
 	WeaponVisualComponent->SetStaticMesh(EquippedWeaponData->WorldMesh);
 	WeaponVisualComponent->AttachToComponent(CharacterMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, SocketName);
-	WeaponVisualComponent->SetRelativeTransform(bReady
-		? EquippedWeaponData->ReadyRelativeTransform
-		: EquippedWeaponData->HolsteredRelativeTransform);
+	WeaponVisualComponent->SetRelativeTransform(RelativeTransform);
 	WeaponVisualComponent->SetVisibility(true);
+
+	if (bLogWeaponVisualAttachment)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Weapon visual attached: Weapon=%s Mesh=%s State=%s Socket=%s RelativeLocation=%s RelativeRotation=%s RelativeScale=%s."),
+			*GetNameSafe(EquippedWeaponData),
+			*GetNameSafe(EquippedWeaponData->WorldMesh),
+			bReady ? TEXT("Ready") : TEXT("Holstered"),
+			*SocketName.ToString(),
+			*RelativeTransform.GetLocation().ToString(),
+			*RelativeTransform.GetRotation().Rotator().ToString(),
+			*RelativeTransform.GetScale3D().ToString());
+	}
 }

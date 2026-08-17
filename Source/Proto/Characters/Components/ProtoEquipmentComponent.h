@@ -65,8 +65,14 @@ private:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Equipment", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoWeaponData> StartingWeaponData = nullptr;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Equipment", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoWeaponData> FallbackWeaponData = nullptr;
+
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoWeaponData> EquippedWeaponData = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Equipment|Debug", meta=(AllowPrivateAccess="true"))
+	bool bLogWeaponVisualAttachment = false;
 
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment|Armor", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoArmorData> EquippedBodyArmorData = nullptr;

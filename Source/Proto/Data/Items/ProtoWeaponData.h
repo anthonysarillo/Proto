@@ -8,6 +8,8 @@
 #include "Types/ProtoItemTypes.h"
 #include "ProtoWeaponData.generated.h"
 
+class UAnimMontage;
+
 UCLASS(BlueprintType)
 class PROTO_API UProtoWeaponData : public UProtoItemData
 {
@@ -50,4 +52,10 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Visual")
 	FTransform ReadyRelativeTransform = FTransform::Identity;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Animation")
+	TObjectPtr<UAnimMontage> DrawWeaponMontage = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Animation", meta=(ClampMin="0.01"))
+	float DrawWeaponMontagePlayRate = 1.f;
 };
