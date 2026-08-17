@@ -11,6 +11,21 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 {
 	TArray<FText> Warnings = Super::ValidateData();
 
+	if (WeaponItemType == EProtoWeaponItemType::None)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingWeaponItemType", "WeaponItemType is None."));
+	}
+
+	if (WeaponItemType == EProtoWeaponItemType::Explosive && ExplosiveWeaponItemType == EProtoExplosiveWeaponItemType::None)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingExplosiveWeaponItemType", "ExplosiveWeaponItemType is None for explosive weapon."));
+	}
+
+	if (WeaponItemType == EProtoWeaponItemType::Explosive && ExplosiveWeaponExplosionType == EProtoExplosiveWeaponExplosionType::None)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingExplosiveWeaponExplosionType", "ExplosiveWeaponExplosionType is None for explosive weapon."));
+	}
+
 	if (WeaponAnimType != EProtoPlayerWeaponAnimType::Unarmed && !IsValid(WorldMesh))
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingWorldMesh", "Weapon uses a visible animation type but WorldMesh is missing."));

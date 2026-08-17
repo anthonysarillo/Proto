@@ -5,9 +5,12 @@
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
+#include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
+#include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoWeaponData.h"
+#include "InputCoreTypes.h"
 
 void UProtoInventoryEntryWidget::NativeOnInitialized()
 {
@@ -19,6 +22,30 @@ void UProtoInventoryEntryWidget::NativeOnInitialized()
 	}
 
 	RefreshEquippedState();
+	RefreshDurabilityBar();
+}
+
+FReply UProtoInventoryEntryWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (InMouseEvent.GetEffectingButton() == EKeys::RightMouseButton)
+	{
+		OnEntryRightClicked.Broadcast(InventoryEntry);
+		return FReply::Handled();
+	}
+
+	return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+}
+
+void UProtoInventoryEntryWidget::NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	Super::NativeOnMouseEnter(InGeometry, InMouseEvent);
+	OnEntryHovered.Broadcast(InventoryEntry);
+}
+
+void UProtoInventoryEntryWidget::NativeOnMouseLeave(const FPointerEvent& InMouseEvent)
+{
+	Super::NativeOnMouseLeave(InMouseEvent);
+	OnEntryUnhovered.Broadcast(InventoryEntry);
 }
 
 void UProtoInventoryEntryWidget::SetInventoryEntry(const FProtoInventoryEntry& NewInventoryEntry)
@@ -40,6 +67,7 @@ void UProtoInventoryEntryWidget::SetInventoryEntry(const FProtoInventoryEntry& N
 	}
 
 	RefreshEquippedState();
+	RefreshDurabilityBar();
 }
 
 void UProtoInventoryEntryWidget::SetEquipmentComponent(UProtoEquipmentComponent* NewEquipmentComponent)
@@ -57,9 +85,40 @@ void UProtoInventoryEntryWidget::RefreshEquippedState()
 
 	const bool bIsEquipped = IsValid(EquipmentComponent)
 		&& IsValid(InventoryEntry.ItemData)
-		&& EquipmentComponent->GetEquippedWeaponData() == InventoryEntry.ItemData;
+		&& EquipmentComponent->IsItemEquipped(InventoryEntry.ItemData);
 
 	EquippedIconImage->SetVisibility(bIsEquipped ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+}
+
+void UProtoInventoryEntryWidget::RefreshDurabilityBar()
+{
+	if (!IsValid(DurabilityBar))
+	{
+		return;
+	}
+
+	float MaxCondition = 0.f;
+	float CurrentCondition = 0.f;
+
+	if (const UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(InventoryEntry.ItemData))
+	{
+		MaxCondition = WeaponData->MaxCondition;
+		CurrentCondition = WeaponData->StartingCondition;
+	}
+	else if (const UProtoArmorData* ArmorData = Cast<UProtoArmorData>(InventoryEntry.ItemData))
+	{
+		MaxCondition = ArmorData->MaxCondition;
+		CurrentCondition = ArmorData->StartingCondition;
+	}
+
+	if (MaxCondition <= 0.f)
+	{
+		DurabilityBar->SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+
+	DurabilityBar->SetPercent(FMath::Clamp(CurrentCondition / MaxCondition, 0.f, 1.f));
+	DurabilityBar->SetVisibility(ESlateVisibility::HitTestInvisible);
 }
 
 void UProtoInventoryEntryWidget::HandleEntryButtonClicked()

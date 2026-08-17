@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Types/ProtoAnimationTypes.h"
+#include "Types/ProtoItemTypes.h"
 #include "ProtoWeaponData.generated.h"
 
 UCLASS(BlueprintType)
@@ -19,6 +20,24 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Animation")
 	EProtoPlayerWeaponAnimType WeaponAnimType = EProtoPlayerWeaponAnimType::Unarmed;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon")
+	EProtoWeaponItemType WeaponItemType = EProtoWeaponItemType::None;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Explosive")
+	EProtoExplosiveWeaponItemType ExplosiveWeaponItemType = EProtoExplosiveWeaponItemType::None;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Explosive")
+	EProtoExplosiveWeaponExplosionType ExplosiveWeaponExplosionType = EProtoExplosiveWeaponExplosionType::None;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Ammo")
+	EProtoAmmoItemType AmmoItemType = EProtoAmmoItemType::None;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Condition", meta=(ClampMin="0"))
+	float MaxCondition = 100.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Condition", meta=(ClampMin="0"))
+	float StartingCondition = 100.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Visual")
 	FName HolsteredSocketName = NAME_None;

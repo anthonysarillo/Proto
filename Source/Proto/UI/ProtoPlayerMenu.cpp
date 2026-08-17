@@ -47,6 +47,7 @@ void UProtoPlayerMenu::ShowInventoryMenu()
 {
 	if (IsValid(PlayerMenuSwitcher) && IsValid(InventoryMenu))
 	{
+		InventoryMenu->ResetSelectedItemToEquipped();
 		PlayerMenuSwitcher->SetActiveWidget(InventoryMenu);
 	}
 }
@@ -74,6 +75,7 @@ void UProtoPlayerMenu::BindInventoryComponent(UProtoInventoryComponent* NewInven
 	if (IsValid(InventoryComponent))
 	{
 		InventoryComponent->OnBackpackChanged.RemoveDynamic(this, &ThisClass::HandleBackpackChanged);
+		InventoryComponent->OnCurrencyChanged.RemoveDynamic(this, &ThisClass::HandleCurrencyChanged);
 	}
 
 	InventoryComponent = NewInventoryComponent;
@@ -81,6 +83,15 @@ void UProtoPlayerMenu::BindInventoryComponent(UProtoInventoryComponent* NewInven
 	if (IsValid(InventoryComponent))
 	{
 		InventoryComponent->OnBackpackChanged.AddUniqueDynamic(this, &ThisClass::HandleBackpackChanged);
+		InventoryComponent->OnCurrencyChanged.AddUniqueDynamic(this, &ThisClass::HandleCurrencyChanged);
+	}
+}
+
+void UProtoPlayerMenu::HandleCurrencyChanged(int32 Currency)
+{
+	if (IsValid(StatHeader))
+	{
+		StatHeader->SetCurrency(Currency);
 	}
 }
 
@@ -94,9 +105,11 @@ void UProtoPlayerMenu::RefreshStatHeader()
 	if (IsValid(InventoryComponent))
 	{
 		HandleBackpackChanged(InventoryComponent->GetBackpack(), InventoryComponent->GetBackpackMax());
+		HandleCurrencyChanged(InventoryComponent->GetCurrency());
 	}
 	else if (IsValid(StatHeader))
 	{
 		StatHeader->SetBackpackStats(0.f, 0.f);
+		StatHeader->SetCurrency(0);
 	}
 }

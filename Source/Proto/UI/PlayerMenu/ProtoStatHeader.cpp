@@ -12,7 +12,19 @@ void UProtoStatHeader::SetBackpackStats(float Backpack, float BackpackMax)
 	}
 
 	BackpackText->SetText(FText::Format(
-		NSLOCTEXT("ProtoStatHeader", "BackpackFormat", "Backpack {0} / {1}"),
+		NSLOCTEXT("ProtoStatHeader", "BackpackFormat", "BP: {0} / {1}"),
 		FText::AsNumber(Backpack),
 		FText::AsNumber(BackpackMax)));
+}
+
+void UProtoStatHeader::SetCurrency(int32 Currency)
+{
+	if (!IsValid(CurrencyText))
+	{
+		return;
+	}
+
+	CurrencyText->SetText(FText::Format(
+		NSLOCTEXT("ProtoStatHeader", "CurrencyFormat", "Currency | {0}"),
+		FText::AsNumber(Currency)));
 }

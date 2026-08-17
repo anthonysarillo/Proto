@@ -2,6 +2,7 @@
 
 #include "World/Items/ProtoWorldItem.h"
 
+#include "Characters/Components/ProtoInventoryComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Contact/ProtoContactableComponent.h"
@@ -12,20 +13,19 @@ AProtoWorldItem::AProtoWorldItem()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
-	SceneRoot = CreateDefaultSubobject<USceneComponent>("SceneRoot");
-	SetRootComponent(SceneRoot);
+	ItemMesh = CreateDefaultSubobject<UStaticMeshComponent>("ItemMesh");
+	SetRootComponent(ItemMesh);
+	ItemMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	ItemMesh->SetCollisionObjectType(ECC_PhysicsBody);
+	ItemMesh->SetCollisionResponseToAllChannels(ECR_Block);
+	ItemMesh->SetSimulatePhysics(false);
 
 	ContactCollision = CreateDefaultSubobject<USphereComponent>("ContactCollision");
-	ContactCollision->SetupAttachment(SceneRoot);
+	ContactCollision->SetupAttachment(ItemMesh);
 	ContactCollision->InitSphereRadius(72.f);
 	ContactCollision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	ContactCollision->SetCollisionResponseToAllChannels(ECR_Ignore);
 	ContactCollision->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
-
-	ItemMesh = CreateDefaultSubobject<UStaticMeshComponent>("ItemMesh");
-	ItemMesh->SetupAttachment(SceneRoot);
-	ItemMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	ItemMesh->SetCollisionResponseToAllChannels(ECR_Block);
 
 	ContactableComponent = CreateDefaultSubobject<UProtoContactableComponent>("ContactableComponent");
 }
@@ -41,6 +41,7 @@ void AProtoWorldItem::BeginPlay()
 	Super::BeginPlay();
 
 	ApplyItemData();
+	ApplyWorldItemPhysics(FVector::ZeroVector);
 
 	if (IsValid(ContactableComponent))
 	{
@@ -85,6 +86,44 @@ void AProtoWorldItem::ApplyItemData()
 	}
 }
 
+void AProtoWorldItem::ConfigureWorldItem(UProtoItemData* NewItemData, int32 NewQuantity, bool bNewDestroyOnContact)
+{
+	ItemData = NewItemData;
+	Quantity = FMath::Max(1, NewQuantity);
+	bDestroyOnContact = bNewDestroyOnContact;
+	ApplyItemData();
+}
+
+void AProtoWorldItem::EnableDroppedPhysics(const FVector& DropImpulse)
+{
+	ApplyWorldItemPhysics(DropImpulse);
+}
+
+void AProtoWorldItem::ApplyWorldItemPhysics(const FVector& OptionalImpulse)
+{
+	if (!IsValid(ItemMesh) || !IsValid(ItemMesh->GetStaticMesh()))
+	{
+		return;
+	}
+
+	ItemMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	ItemMesh->SetCollisionObjectType(ECC_PhysicsBody);
+	ItemMesh->SetCollisionResponseToAllChannels(ECR_Block);
+
+	if (bIgnorePawnCollisionWhileSimulating)
+	{
+		ItemMesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	}
+
+	ItemMesh->SetSimulatePhysics(bSimulatePhysics);
+	ItemMesh->WakeAllRigidBodies();
+
+	if (bSimulatePhysics && !OptionalImpulse.IsNearlyZero())
+	{
+		ItemMesh->AddImpulse(OptionalImpulse, NAME_None, true);
+	}
+}
+
 void AProtoWorldItem::HandleContacted(UProtoContactableComponent* ContactedComponent, AActor* ContactingActor)
 {
 	if (!IsValid(ItemData) || !IsValid(ContactingActor))
@@ -93,6 +132,27 @@ void AProtoWorldItem::HandleContacted(UProtoContactableComponent* ContactedCompo
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("World item contacted for pickup: %s x%d by %s."),
+		*ItemData->DisplayName.ToString(),
+		Quantity,
+		*GetNameSafe(ContactingActor));
+
+	UProtoInventoryComponent* InventoryComponent = ContactingActor->FindComponentByClass<UProtoInventoryComponent>();
+	if (!IsValid(InventoryComponent))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("World item pickup failed for %s: %s has no inventory component."),
+			*ItemData->DisplayName.ToString(),
+			*GetNameSafe(ContactingActor));
+		return;
+	}
+
+	if (!InventoryComponent->AddItem(ItemData, Quantity))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("World item pickup failed for %s: inventory rejected item."),
+			*ItemData->DisplayName.ToString());
+		return;
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("World item pickup succeeded: %s x%d added to %s."),
 		*ItemData->DisplayName.ToString(),
 		Quantity,
 		*GetNameSafe(ContactingActor));

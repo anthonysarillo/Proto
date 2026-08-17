@@ -57,6 +57,9 @@ private:
 	UFUNCTION()
 	void HandleBackpackChanged(float Backpack, float BackpackMax);
 
+	UFUNCTION()
+	void HandleCurrencyChanged(int32 Currency);
+
 	void BindInventoryComponent(UProtoInventoryComponent* NewInventoryComponent);
 	void BindEquipmentComponent(UProtoEquipmentComponent* NewEquipmentComponent);
 	void RefreshStatHeader();

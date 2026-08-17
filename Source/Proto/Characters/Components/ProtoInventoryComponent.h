@@ -23,6 +23,7 @@ struct FProtoInventoryEntry
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProtoInventoryChanged);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnProtoBackpackChanged, float, Backpack, float, BackpackMax);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoCurrencyChanged, int32, Currency);
 
 UCLASS(ClassGroup=(Proto), meta=(BlueprintSpawnableComponent))
 class PROTO_API UProtoInventoryComponent : public UActorComponent
@@ -39,6 +40,18 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
 	bool RemoveItem(UProtoItemData* ItemData, int32 Quantity = 1);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
+	bool DropItem(UProtoItemData* ItemData, int32 Quantity = 1);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Currency")
+	bool AddCurrency(int32 Amount);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Currency")
+	bool RemoveCurrency(int32 Amount);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Currency")
+	int32 GetCurrency() const { return Currency; }
 
 	UFUNCTION(BlueprintPure, Category="Proto|Inventory")
 	TArray<FProtoInventoryEntry> GetItems() const { return Items; }
@@ -61,15 +74,27 @@ public:
 	UPROPERTY(BlueprintAssignable, Category="Proto|Inventory|Backpack")
 	FOnProtoBackpackChanged OnBackpackChanged;
 
+	UPROPERTY(BlueprintAssignable, Category="Proto|Inventory|Currency")
+	FOnProtoCurrencyChanged OnCurrencyChanged;
+
 private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Inventory", meta=(AllowPrivateAccess="true"))
 	TArray<FProtoInventoryEntry> Items;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Inventory|Currency", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	int32 Currency = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Inventory|Backpack", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float BackpackMax = 150.f;
 
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Inventory|Backpack", meta=(AllowPrivateAccess="true"))
 	float Backpack = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Inventory|Drop", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float DropDistance = 125.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Inventory|Drop", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float DropHeightOffset = 40.f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<AProtoCharacter> OwningCharacter = nullptr;

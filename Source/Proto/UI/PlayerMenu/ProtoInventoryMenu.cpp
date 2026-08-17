@@ -8,9 +8,11 @@
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Components/TextBlock.h"
+#include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "UI/PlayerMenu/InventoryMenu/ProtoInventoryEntry.h"
+#include "UI/Popups/ProtoConfirmationPopup.h"
 
 void UProtoInventoryMenu::NativeOnInitialized()
 {
@@ -51,7 +53,7 @@ void UProtoInventoryMenu::NativeDestruct()
 
 	if (IsValid(EquipmentComponent))
 	{
-		EquipmentComponent->OnEquippedWeaponChanged.RemoveDynamic(this, &ThisClass::HandleEquippedWeaponChanged);
+		EquipmentComponent->OnEquipmentChanged.RemoveDynamic(this, &ThisClass::HandleEquipmentChanged);
 	}
 
 	Super::NativeDestruct();
@@ -90,14 +92,14 @@ void UProtoInventoryMenu::SetEquipmentComponent(UProtoEquipmentComponent* NewEqu
 
 	if (IsValid(EquipmentComponent))
 	{
-		EquipmentComponent->OnEquippedWeaponChanged.RemoveDynamic(this, &ThisClass::HandleEquippedWeaponChanged);
+		EquipmentComponent->OnEquipmentChanged.RemoveDynamic(this, &ThisClass::HandleEquipmentChanged);
 	}
 
 	EquipmentComponent = NewEquipmentComponent;
 
 	if (IsValid(EquipmentComponent))
 	{
-		EquipmentComponent->OnEquippedWeaponChanged.AddUniqueDynamic(this, &ThisClass::HandleEquippedWeaponChanged);
+		EquipmentComponent->OnEquipmentChanged.AddUniqueDynamic(this, &ThisClass::HandleEquipmentChanged);
 	}
 
 	RefreshInventory();
@@ -136,6 +138,9 @@ void UProtoInventoryMenu::RefreshInventory()
 		EntryWidget->SetInventoryEntry(InventoryEntry);
 		EntryWidget->SetEquipmentComponent(EquipmentComponent);
 		EntryWidget->OnEntryClicked.AddUniqueDynamic(this, &ThisClass::HandleInventoryEntryClicked);
+		EntryWidget->OnEntryRightClicked.AddUniqueDynamic(this, &ThisClass::HandleInventoryEntryRightClicked);
+		EntryWidget->OnEntryHovered.AddUniqueDynamic(this, &ThisClass::HandleInventoryEntryHovered);
+		EntryWidget->OnEntryUnhovered.AddUniqueDynamic(this, &ThisClass::HandleInventoryEntryUnhovered);
 		if (UScrollBoxSlot* EntrySlot = Cast<UScrollBoxSlot>(InventoryScrollBox->AddChild(EntryWidget)))
 		{
 			EntrySlot->SetPadding(InventoryEntryPadding);
@@ -152,12 +157,24 @@ void UProtoInventoryMenu::RefreshInventory()
 
 	if (!bSelectedItemStillVisible)
 	{
-		ClearSelectedInventoryEntry();
+		ResetSelectedItemToEquipped();
 	}
 	else
 	{
 		RefreshSelectedItemInfo();
 	}
+}
+
+void UProtoInventoryMenu::ResetSelectedItemToEquipped()
+{
+	FProtoInventoryEntry EquippedInventoryEntry;
+	if (TryGetEquippedInventoryEntry(EquippedInventoryEntry))
+	{
+		SetSelectedInventoryEntry(EquippedInventoryEntry);
+		return;
+	}
+
+	ClearSelectedInventoryEntry();
 }
 
 void UProtoInventoryMenu::SetActiveCategory(EProtoItemCategory NewActiveCategory)
@@ -168,7 +185,7 @@ void UProtoInventoryMenu::SetActiveCategory(EProtoItemCategory NewActiveCategory
 	}
 
 	ActiveCategory = NewActiveCategory;
-	ClearSelectedInventoryEntry();
+	ResetSelectedItemToEquipped();
 	RefreshInventory();
 }
 
@@ -221,6 +238,84 @@ void UProtoInventoryMenu::RefreshSelectedItemInfo()
 	}
 }
 
+bool UProtoInventoryMenu::TryGetEquippedInventoryEntry(FProtoInventoryEntry& OutInventoryEntry) const
+{
+	if (!IsValid(EquipmentComponent) || !IsValid(InventoryComponent))
+	{
+		return false;
+	}
+
+	for (const FProtoInventoryEntry& InventoryEntry : InventoryComponent->GetItems())
+	{
+		if (IsValid(InventoryEntry.ItemData)
+			&& InventoryEntry.ItemData->ItemCategory == ActiveCategory
+			&& EquipmentComponent->IsItemEquipped(InventoryEntry.ItemData))
+		{
+			OutInventoryEntry = InventoryEntry;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void UProtoInventoryMenu::ShowDropConfirmation(FProtoInventoryEntry InventoryEntry)
+{
+	if (!IsValid(InventoryEntry.ItemData) || !InventoryEntry.ItemData->bCanDrop || !DropConfirmationPopupClass)
+	{
+		return;
+	}
+
+	if (IsValid(ActiveDropConfirmationPopup))
+	{
+		ActiveDropConfirmationPopup->RemoveFromParent();
+	}
+
+	PendingDropInventoryEntry = InventoryEntry;
+	ActiveDropConfirmationPopup = CreateWidget<UProtoConfirmationPopup>(GetOwningPlayer(), DropConfirmationPopupClass);
+	if (!IsValid(ActiveDropConfirmationPopup))
+	{
+		PendingDropInventoryEntry = FProtoInventoryEntry();
+		return;
+	}
+
+	ActiveDropConfirmationPopup->ConfigurePopup(
+		FText::Format(
+			NSLOCTEXT("ProtoInventoryMenu", "DropConfirmationMessage", "Are you sure you want to drop {0}?"),
+			InventoryEntry.ItemData->DisplayName),
+		NSLOCTEXT("ProtoInventoryMenu", "DropConfirmationConfirm", "Yes"),
+		NSLOCTEXT("ProtoInventoryMenu", "DropConfirmationCancel", "No"));
+	ActiveDropConfirmationPopup->OnConfirmed.AddUniqueDynamic(this, &ThisClass::HandleDropConfirmed);
+	ActiveDropConfirmationPopup->OnCanceled.AddUniqueDynamic(this, &ThisClass::HandleDropCanceled);
+	ActiveDropConfirmationPopup->AddToViewport(50);
+}
+
+void UProtoInventoryMenu::DropPendingInventoryEntry()
+{
+	if (!IsValid(InventoryComponent) || !IsValid(PendingDropInventoryEntry.ItemData))
+	{
+		return;
+	}
+
+	if (IsValid(EquipmentComponent) && EquipmentComponent->IsItemEquipped(PendingDropInventoryEntry.ItemData))
+	{
+		if (UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(PendingDropInventoryEntry.ItemData))
+		{
+			if (EquipmentComponent->GetEquippedWeaponData() == WeaponData)
+			{
+				EquipmentComponent->UnequipWeapon();
+			}
+		}
+		else if (UProtoArmorData* ArmorData = Cast<UProtoArmorData>(PendingDropInventoryEntry.ItemData))
+		{
+			EquipmentComponent->UnequipArmor(ArmorData);
+		}
+	}
+
+	InventoryComponent->DropItem(PendingDropInventoryEntry.ItemData, 1);
+	PendingDropInventoryEntry = FProtoInventoryEntry();
+}
+
 void UProtoInventoryMenu::HandleWeaponsButtonClicked()
 {
 	SetActiveCategory(EProtoItemCategory::Weapon);
@@ -251,20 +346,39 @@ void UProtoInventoryMenu::HandleInventoryChanged()
 	RefreshInventory();
 }
 
-void UProtoInventoryMenu::HandleEquippedWeaponChanged(UProtoWeaponData* /*EquippedWeaponData*/)
+void UProtoInventoryMenu::HandleEquipmentChanged()
 {
 	RefreshInventory();
 }
 
 void UProtoInventoryMenu::HandleInventoryEntryClicked(FProtoInventoryEntry InventoryEntry)
 {
-	SetSelectedInventoryEntry(InventoryEntry);
-
 	if (UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(InventoryEntry.ItemData))
 	{
 		if (IsValid(EquipmentComponent))
 		{
-			EquipmentComponent->EquipWeapon(WeaponData);
+			if (EquipmentComponent->GetEquippedWeaponData() == WeaponData)
+			{
+				EquipmentComponent->UnequipWeapon();
+			}
+			else
+			{
+				EquipmentComponent->EquipWeapon(WeaponData);
+			}
+		}
+	}
+	else if (UProtoArmorData* ArmorData = Cast<UProtoArmorData>(InventoryEntry.ItemData))
+	{
+		if (IsValid(EquipmentComponent))
+		{
+			if (EquipmentComponent->IsItemEquipped(ArmorData))
+			{
+				EquipmentComponent->UnequipArmor(ArmorData);
+			}
+			else
+			{
+				EquipmentComponent->EquipArmor(ArmorData);
+			}
 		}
 	}
 
@@ -272,4 +386,34 @@ void UProtoInventoryMenu::HandleInventoryEntryClicked(FProtoInventoryEntry Inven
 	{
 		UE_LOG(LogTemp, Log, TEXT("Inventory menu selected item: %s."), *InventoryEntry.ItemData->DisplayName.ToString());
 	}
+}
+
+void UProtoInventoryMenu::HandleInventoryEntryRightClicked(FProtoInventoryEntry InventoryEntry)
+{
+	ShowDropConfirmation(InventoryEntry);
+}
+
+void UProtoInventoryMenu::HandleInventoryEntryHovered(FProtoInventoryEntry InventoryEntry)
+{
+	SetSelectedInventoryEntry(InventoryEntry);
+}
+
+void UProtoInventoryMenu::HandleInventoryEntryUnhovered(FProtoInventoryEntry InventoryEntry)
+{
+	if (SelectedInventoryEntry.ItemData == InventoryEntry.ItemData)
+	{
+		ResetSelectedItemToEquipped();
+	}
+}
+
+void UProtoInventoryMenu::HandleDropConfirmed()
+{
+	DropPendingInventoryEntry();
+	ActiveDropConfirmationPopup = nullptr;
+}
+
+void UProtoInventoryMenu::HandleDropCanceled()
+{
+	PendingDropInventoryEntry = FProtoInventoryEntry();
+	ActiveDropConfirmationPopup = nullptr;
 }

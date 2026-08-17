@@ -24,6 +24,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem")
 	void ApplyItemData();
 
+	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem")
+	void ConfigureWorldItem(UProtoItemData* NewItemData, int32 NewQuantity, bool bNewDestroyOnContact = true);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem|Physics")
+	void EnableDroppedPhysics(const FVector& DropImpulse);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem|Physics")
+	void ApplyWorldItemPhysics(const FVector& OptionalImpulse);
+
 	UFUNCTION(BlueprintPure, Category="Proto|WorldItem")
 	UProtoItemData* GetItemData() const { return ItemData; }
 
@@ -34,9 +43,6 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Components", meta=(AllowPrivateAccess="true"))
-	TObjectPtr<USceneComponent> SceneRoot;
-
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<USphereComponent> ContactCollision;
 
@@ -57,6 +63,12 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Contact", meta=(AllowPrivateAccess="true"))
 	bool bDestroyOnContact = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Physics", meta=(AllowPrivateAccess="true"))
+	bool bSimulatePhysics = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Physics", meta=(AllowPrivateAccess="true"))
+	bool bIgnorePawnCollisionWhileSimulating = true;
 
 	UFUNCTION()
 	void HandleContacted(UProtoContactableComponent* ContactedComponent, AActor* ContactingActor);

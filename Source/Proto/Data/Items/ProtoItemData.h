@@ -9,6 +9,7 @@
 
 class UStaticMesh;
 class UTexture2D;
+class AProtoWorldItem;
 
 UCLASS(BlueprintType)
 class PROTO_API UProtoItemData : public UDataAsset
@@ -31,6 +32,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item")
 	EProtoItemCategory ItemCategory = EProtoItemCategory::None;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item")
+	bool bCanDrop = true;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item", meta=(ClampMin="0"))
 	float Weight = 0.f;
 
@@ -45,4 +49,7 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item|World")
 	TObjectPtr<UStaticMesh> WorldMesh = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item|World")
+	TSubclassOf<AProtoWorldItem> WorldItemClass = nullptr;
 };

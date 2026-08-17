@@ -7,10 +7,13 @@
 #include "ProtoEquipmentComponent.generated.h"
 
 class AProtoCharacter;
+class UProtoArmorData;
+class UProtoItemData;
 class UProtoWeaponData;
 class UStaticMeshComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoEquippedWeaponChanged, UProtoWeaponData*, EquippedWeaponData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProtoEquipmentChanged);
 
 UCLASS(ClassGroup=(Proto), meta=(BlueprintSpawnableComponent))
 class PROTO_API UProtoEquipmentComponent : public UActorComponent
@@ -29,13 +32,34 @@ public:
 	void UnequipWeapon();
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Equipment")
+	bool EquipArmor(UProtoArmorData* ArmorData);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Equipment")
+	void UnequipArmor(UProtoArmorData* ArmorData);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Equipment")
 	void SetWeaponReadyVisual(bool bReady);
 
 	UFUNCTION(BlueprintPure, Category="Proto|Equipment")
 	UProtoWeaponData* GetEquippedWeaponData() const { return EquippedWeaponData; }
 
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment")
+	UProtoArmorData* GetEquippedBodyArmorData() const { return EquippedBodyArmorData; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment")
+	UProtoArmorData* GetEquippedHeadwearData() const { return EquippedHeadwearData; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment")
+	UProtoArmorData* GetEquippedFullBodyArmorData() const { return EquippedFullBodyArmorData; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment")
+	bool IsItemEquipped(const UProtoItemData* ItemData) const;
+
 	UPROPERTY(BlueprintAssignable, Category="Proto|Equipment")
 	FOnProtoEquippedWeaponChanged OnEquippedWeaponChanged;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|Equipment")
+	FOnProtoEquipmentChanged OnEquipmentChanged;
 
 private:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Equipment", meta=(AllowPrivateAccess="true"))
@@ -44,6 +68,15 @@ private:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoWeaponData> EquippedWeaponData = nullptr;
 
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment|Armor", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoArmorData> EquippedBodyArmorData = nullptr;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment|Armor", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoArmorData> EquippedHeadwearData = nullptr;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment|Armor", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoArmorData> EquippedFullBodyArmorData = nullptr;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> WeaponVisualComponent = nullptr;
 
@@ -51,6 +84,7 @@ private:
 	TObjectPtr<AProtoCharacter> OwningCharacter = nullptr;
 
 	void NotifyEquippedWeaponChanged();
+	void NotifyEquipmentChanged();
 	void EnsureWeaponVisualComponent();
 	void RefreshWeaponVisual(bool bReady);
 };

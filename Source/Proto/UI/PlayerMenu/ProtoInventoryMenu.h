@@ -11,6 +11,8 @@
 
 class UButton;
 class UImage;
+class UProtoArmorData;
+class UProtoConfirmationPopup;
 class UProtoInventoryComponent;
 class UProtoEquipmentComponent;
 class UProtoInventoryEntryWidget;
@@ -35,6 +37,24 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Inventory")
 	void RefreshInventory();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Inventory")
+	void ResetSelectedItemToEquipped();
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory")
+	TSubclassOf<UProtoInventoryEntryWidget> InventoryEntryClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Entries")
+	FMargin InventoryEntryPadding = FMargin(0.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Entries")
+	TEnumAsByte<EHorizontalAlignment> InventoryEntryHorizontalAlignment = HAlign_Fill;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Entries")
+	TEnumAsByte<EVerticalAlignment> InventoryEntryVerticalAlignment = VAlign_Fill;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Drop")
+	TSubclassOf<UProtoConfirmationPopup> DropConfirmationPopupClass;
 
 private:
 	UPROPERTY(meta=(BindWidget))
@@ -67,18 +87,6 @@ private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> SelectedItemDescriptionText;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|UI|Inventory", meta=(AllowPrivateAccess="true"))
-	TSubclassOf<UProtoInventoryEntryWidget> InventoryEntryClass;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Entries", meta=(AllowPrivateAccess="true"))
-	FMargin InventoryEntryPadding = FMargin(0.f);
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Entries", meta=(AllowPrivateAccess="true"))
-	TEnumAsByte<EHorizontalAlignment> InventoryEntryHorizontalAlignment = HAlign_Fill;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Entries", meta=(AllowPrivateAccess="true"))
-	TEnumAsByte<EVerticalAlignment> InventoryEntryVerticalAlignment = VAlign_Fill;
-
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoInventoryComponent> InventoryComponent;
 
@@ -91,10 +99,19 @@ private:
 	UPROPERTY(Transient)
 	FProtoInventoryEntry SelectedInventoryEntry;
 
+	UPROPERTY(Transient)
+	FProtoInventoryEntry PendingDropInventoryEntry;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoConfirmationPopup> ActiveDropConfirmationPopup;
+
 	void SetActiveCategory(EProtoItemCategory NewActiveCategory);
 	void SetSelectedInventoryEntry(const FProtoInventoryEntry& NewSelectedInventoryEntry);
 	void ClearSelectedInventoryEntry();
 	void RefreshSelectedItemInfo();
+	bool TryGetEquippedInventoryEntry(FProtoInventoryEntry& OutInventoryEntry) const;
+	void ShowDropConfirmation(FProtoInventoryEntry InventoryEntry);
+	void DropPendingInventoryEntry();
 
 	UFUNCTION()
 	void HandleWeaponsButtonClicked();
@@ -115,8 +132,23 @@ private:
 	void HandleInventoryChanged();
 
 	UFUNCTION()
-	void HandleEquippedWeaponChanged(UProtoWeaponData* EquippedWeaponData);
+	void HandleEquipmentChanged();
 
 	UFUNCTION()
 	void HandleInventoryEntryClicked(FProtoInventoryEntry InventoryEntry);
+
+	UFUNCTION()
+	void HandleInventoryEntryRightClicked(FProtoInventoryEntry InventoryEntry);
+
+	UFUNCTION()
+	void HandleInventoryEntryHovered(FProtoInventoryEntry InventoryEntry);
+
+	UFUNCTION()
+	void HandleInventoryEntryUnhovered(FProtoInventoryEntry InventoryEntry);
+
+	UFUNCTION()
+	void HandleDropConfirmed();
+
+	UFUNCTION()
+	void HandleDropCanceled();
 };

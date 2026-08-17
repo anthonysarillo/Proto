@@ -1,0 +1,34 @@
+﻿// Sarillo Creative Co.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Data/Items/ProtoItemData.h"
+#include "Types/ProtoItemTypes.h"
+#include "ProtoArmorData.generated.h"
+
+UCLASS(BlueprintType)
+class PROTO_API UProtoArmorData : public UProtoItemData
+{
+	GENERATED_BODY()
+
+public:
+	UProtoArmorData();
+
+	virtual TArray<FText> ValidateData() const override;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor")
+	EProtoArmorSlot ArmorSlot = EProtoArmorSlot::None;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor")
+	EProtoBodyArmorType BodyArmorType = EProtoBodyArmorType::None;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor")
+	EProtoHeadwearType HeadwearType = EProtoHeadwearType::None;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Condition", meta=(ClampMin="0"))
+	float MaxCondition = 100.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Condition", meta=(ClampMin="0"))
+	float StartingCondition = 100.f;
+};

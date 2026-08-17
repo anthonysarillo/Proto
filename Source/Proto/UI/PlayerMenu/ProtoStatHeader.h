@@ -17,7 +17,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Stats")
 	void SetBackpackStats(float Backpack, float BackpackMax);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Stats")
+	void SetCurrency(int32 Currency);
+
 private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> BackpackText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> CurrencyText;
 };

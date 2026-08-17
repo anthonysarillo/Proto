@@ -5,6 +5,8 @@
 #include "Characters/ProtoCharacter.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Data/Items/ProtoArmorData.h"
+#include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoWeaponData.h"
 
 UProtoEquipmentComponent::UProtoEquipmentComponent()
@@ -36,6 +38,7 @@ bool UProtoEquipmentComponent::EquipWeapon(UProtoWeaponData* WeaponData)
 
 	EquippedWeaponData = WeaponData;
 	NotifyEquippedWeaponChanged();
+	NotifyEquipmentChanged();
 	RefreshWeaponVisual(IsValid(OwningCharacter) ? OwningCharacter->IsWeaponReadyVisualActive() : false);
 
 	UE_LOG(LogTemp, Log, TEXT("Equipped weapon data: %s."), *GetNameSafe(WeaponData));
@@ -46,6 +49,7 @@ void UProtoEquipmentComponent::UnequipWeapon()
 {
 	EquippedWeaponData = nullptr;
 	NotifyEquippedWeaponChanged();
+	NotifyEquipmentChanged();
 
 	if (IsValid(WeaponVisualComponent))
 	{
@@ -54,9 +58,92 @@ void UProtoEquipmentComponent::UnequipWeapon()
 	}
 }
 
+bool UProtoEquipmentComponent::EquipArmor(UProtoArmorData* ArmorData)
+{
+	if (!IsValid(ArmorData))
+	{
+		return false;
+	}
+
+	switch (ArmorData->ArmorSlot)
+	{
+	case EProtoArmorSlot::Body:
+		EquippedBodyArmorData = ArmorData;
+		EquippedFullBodyArmorData = nullptr;
+		break;
+
+	case EProtoArmorSlot::Headwear:
+		if (IsValid(EquippedFullBodyArmorData))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Equip armor failed: %s cannot be equipped while full body armor %s is equipped."),
+				*GetNameSafe(ArmorData),
+				*GetNameSafe(EquippedFullBodyArmorData));
+			return false;
+		}
+		EquippedHeadwearData = ArmorData;
+		break;
+
+	case EProtoArmorSlot::FullBody:
+		EquippedFullBodyArmorData = ArmorData;
+		EquippedBodyArmorData = nullptr;
+		EquippedHeadwearData = nullptr;
+		break;
+
+	default:
+		return false;
+	}
+
+	NotifyEquipmentChanged();
+	UE_LOG(LogTemp, Log, TEXT("Equipped armor data: %s."), *GetNameSafe(ArmorData));
+	return true;
+}
+
+void UProtoEquipmentComponent::UnequipArmor(UProtoArmorData* ArmorData)
+{
+	if (!IsValid(ArmorData))
+	{
+		return;
+	}
+
+	bool bChanged = false;
+
+	if (EquippedBodyArmorData == ArmorData)
+	{
+		EquippedBodyArmorData = nullptr;
+		bChanged = true;
+	}
+
+	if (EquippedHeadwearData == ArmorData)
+	{
+		EquippedHeadwearData = nullptr;
+		bChanged = true;
+	}
+
+	if (EquippedFullBodyArmorData == ArmorData)
+	{
+		EquippedFullBodyArmorData = nullptr;
+		bChanged = true;
+	}
+
+	if (bChanged)
+	{
+		NotifyEquipmentChanged();
+		UE_LOG(LogTemp, Log, TEXT("Unequipped armor data: %s."), *GetNameSafe(ArmorData));
+	}
+}
+
 void UProtoEquipmentComponent::SetWeaponReadyVisual(bool bReady)
 {
 	RefreshWeaponVisual(bReady);
+}
+
+bool UProtoEquipmentComponent::IsItemEquipped(const UProtoItemData* ItemData) const
+{
+	return IsValid(ItemData)
+		&& (EquippedWeaponData.Get() == ItemData
+			|| EquippedBodyArmorData.Get() == ItemData
+			|| EquippedHeadwearData.Get() == ItemData
+			|| EquippedFullBodyArmorData.Get() == ItemData);
 }
 
 void UProtoEquipmentComponent::NotifyEquippedWeaponChanged()
@@ -69,6 +156,11 @@ void UProtoEquipmentComponent::NotifyEquippedWeaponChanged()
 	}
 
 	OwningCharacter->HandleEquippedWeaponChanged(EquippedWeaponData);
+}
+
+void UProtoEquipmentComponent::NotifyEquipmentChanged()
+{
+	OnEquipmentChanged.Broadcast();
 }
 
 void UProtoEquipmentComponent::EnsureWeaponVisualComponent()

@@ -4,6 +4,7 @@
 
 #include "Characters/ProtoCharacter.h"
 #include "Data/Items/ProtoItemData.h"
+#include "World/Items/ProtoWorldItem.h"
 
 UProtoInventoryComponent::UProtoInventoryComponent()
 {
@@ -16,6 +17,7 @@ void UProtoInventoryComponent::BeginPlay()
 
 	OwningCharacter = Cast<AProtoCharacter>(GetOwner());
 	BroadcastInventoryChanged();
+	OnCurrencyChanged.Broadcast(Currency);
 }
 
 bool UProtoInventoryComponent::AddItem(UProtoItemData* ItemData, int32 Quantity)
@@ -69,6 +71,84 @@ bool UProtoInventoryComponent::RemoveItem(UProtoItemData* ItemData, int32 Quanti
 	}
 
 	BroadcastInventoryChanged();
+	return true;
+}
+
+bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity)
+{
+	if (!IsValid(ItemData) || Quantity <= 0 || !ItemData->bCanDrop || !IsValid(OwningCharacter))
+	{
+		return false;
+	}
+
+	const int32 ExistingIndex = FindItemIndex(ItemData);
+	if (!Items.IsValidIndex(ExistingIndex) || Items[ExistingIndex].Quantity < Quantity)
+	{
+		return false;
+	}
+
+	UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return false;
+	}
+
+	TSubclassOf<AProtoWorldItem> WorldItemClass = ItemData->WorldItemClass;
+	if (!WorldItemClass)
+	{
+		WorldItemClass = AProtoWorldItem::StaticClass();
+	}
+
+	const FVector DropLocation = OwningCharacter->GetActorLocation()
+		+ OwningCharacter->GetActorForwardVector() * DropDistance
+		+ FVector(0.f, 0.f, DropHeightOffset);
+	const FRotator DropRotation(0.f, OwningCharacter->GetActorRotation().Yaw, 0.f);
+
+	FActorSpawnParameters SpawnParameters;
+	SpawnParameters.Owner = OwningCharacter;
+	SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+	AProtoWorldItem* DroppedWorldItem = World->SpawnActor<AProtoWorldItem>(WorldItemClass, DropLocation, DropRotation, SpawnParameters);
+	if (!IsValid(DroppedWorldItem))
+	{
+		return false;
+	}
+
+	DroppedWorldItem->ConfigureWorldItem(ItemData, Quantity, true);
+
+	if (!RemoveItem(ItemData, Quantity))
+	{
+		DroppedWorldItem->Destroy();
+		return false;
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("Inventory dropped %s x%d."), *ItemData->DisplayName.ToString(), Quantity);
+	return true;
+}
+
+bool UProtoInventoryComponent::AddCurrency(int32 Amount)
+{
+	if (Amount <= 0)
+	{
+		return false;
+	}
+
+	Currency += Amount;
+	OnCurrencyChanged.Broadcast(Currency);
+
+	UE_LOG(LogTemp, Log, TEXT("Inventory added %d currency. Currency=%d."), Amount, Currency);
+	return true;
+}
+
+bool UProtoInventoryComponent::RemoveCurrency(int32 Amount)
+{
+	if (Amount <= 0 || Currency < Amount)
+	{
+		return false;
+	}
+
+	Currency -= Amount;
+	OnCurrencyChanged.Broadcast(Currency);
 	return true;
 }
 

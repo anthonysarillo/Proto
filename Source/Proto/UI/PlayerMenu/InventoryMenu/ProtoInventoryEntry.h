@@ -9,10 +9,14 @@
 
 class UButton;
 class UImage;
+class UProgressBar;
 class UProtoEquipmentComponent;
 class UTextBlock;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoInventoryEntryWidgetClicked, FProtoInventoryEntry, InventoryEntry);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoInventoryEntryWidgetRightClicked, FProtoInventoryEntry, InventoryEntry);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoInventoryEntryWidgetHovered, FProtoInventoryEntry, InventoryEntry);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoInventoryEntryWidgetUnhovered, FProtoInventoryEntry, InventoryEntry);
 
 UCLASS()
 class PROTO_API UProtoInventoryEntryWidget : public UUserWidget
@@ -21,6 +25,9 @@ class PROTO_API UProtoInventoryEntryWidget : public UUserWidget
 
 public:
 	virtual void NativeOnInitialized() override;
+	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual void NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual void NativeOnMouseLeave(const FPointerEvent& InMouseEvent) override;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Inventory")
 	void SetInventoryEntry(const FProtoInventoryEntry& NewInventoryEntry);
@@ -33,6 +40,15 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|UI|Inventory")
 	FOnProtoInventoryEntryWidgetClicked OnEntryClicked;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|UI|Inventory")
+	FOnProtoInventoryEntryWidgetRightClicked OnEntryRightClicked;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|UI|Inventory")
+	FOnProtoInventoryEntryWidgetHovered OnEntryHovered;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|UI|Inventory")
+	FOnProtoInventoryEntryWidgetUnhovered OnEntryUnhovered;
 
 private:
 	UPROPERTY(meta=(BindWidget))
@@ -47,6 +63,9 @@ private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> QuantityText;
 
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProgressBar> DurabilityBar;
+
 	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Inventory", meta=(AllowPrivateAccess="true"))
 	FProtoInventoryEntry InventoryEntry;
 
@@ -55,4 +74,6 @@ private:
 
 	UFUNCTION()
 	void HandleEntryButtonClicked();
+
+	void RefreshDurabilityBar();
 };
