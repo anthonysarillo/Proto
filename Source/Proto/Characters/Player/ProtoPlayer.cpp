@@ -11,6 +11,7 @@
 #include "Core/ProtoPlayerController.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "AbilitySystemComponent.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
 
@@ -30,6 +31,7 @@ AProtoPlayer::AProtoPlayer()
 	SpringArm = CreateDefaultSubobject<UProtoPlayerSpringArmComponent>("SpringArm");
 	SpringArm->SetupAttachment(GetRootComponent());
 	SpringArm->bUsePawnControlRotation = true;
+	SpringArm->TargetArmLength = DefaultTargetArmLength;
 	
 	ThirdPersonCamera = CreateDefaultSubobject<UProtoPlayerCameraComponent>("ThirdPersonCamera");
 	ThirdPersonCamera->SetupAttachment(SpringArm);
@@ -55,6 +57,7 @@ void AProtoPlayer::PostInitializeComponents()
 void AProtoPlayer::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
+	EnsureAttackAbilityGranted();
 }
 
 void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -72,6 +75,7 @@ void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EnhancedInputComponent->BindAction(Input_Aim, ETriggerEvent::Started, this, &ThisClass::StartAiming);
 	EnhancedInputComponent->BindAction(Input_Aim, ETriggerEvent::Completed, this, &ThisClass::StopAiming);
 	EnhancedInputComponent->BindAction(Input_Contact, ETriggerEvent::Started, this, &ThisClass::ToggleContact);
+	EnhancedInputComponent->BindAction(Input_Attack, ETriggerEvent::Started, this, &ThisClass::StartAttack);
 	EnhancedInputComponent->BindAction(Input_ChangeView, ETriggerEvent::Started, this, &ThisClass::ToggleChangeView);
 	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Started, this, &ThisClass::StartReady);
 	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Completed, this, &ThisClass::StopReady);
@@ -95,6 +99,11 @@ void AProtoPlayer::SetGameplayInputBlocked(bool bNewGameplayInputBlocked)
 		if (bIsAiming)
 		{
 			StopAiming();
+		}
+
+		if (bIsBlocking)
+		{
+			StopBlocking();
 		}
 
 		StopJumping();
@@ -191,16 +200,34 @@ void AProtoPlayer::StartAiming()
 		return;
 	}
 
+	if (ShouldAimInputBlock())
+	{
+		StartBlocking();
+		return;
+	}
+
 	bIsAiming = true;
 	StopJump();
-	SpringArm->TargetArmLength = AimingTargetArmLength;
+	if (IsValid(SpringArm))
+	{
+		SpringArm->SetDesiredTargetArmLength(AimingTargetArmLength);
+	}
 	GetCharacterMovement()->MaxWalkSpeed = AimingWalkSpeed;
 }
 
 void AProtoPlayer::StopAiming()
 {
+	if (bIsBlocking)
+	{
+		StopBlocking();
+		return;
+	}
+
 	bIsAiming = false;
-	SpringArm->TargetArmLength = DefaultTargetArmLength;
+	if (IsValid(SpringArm))
+	{
+		SpringArm->SetDesiredTargetArmLength(DefaultTargetArmLength);
+	}
 
 	if (UProtoInventoryComponent* CharacterInventory = GetInventoryComponent())
 	{
@@ -223,6 +250,46 @@ void AProtoPlayer::ToggleContact()
 	{
 		ProtoPlayerController->ContactActor();
 	}
+}
+
+void AProtoPlayer::StartAttack()
+{
+	if (bGameplayInputBlocked || !AttackAbilityClass)
+	{
+		return;
+	}
+
+	UAbilitySystemComponent* CharacterAbilitySystem = GetAbilitySystemComponent();
+	if (!IsValid(CharacterAbilitySystem))
+	{
+		return;
+	}
+
+	CharacterAbilitySystem->TryActivateAbilityByClass(AttackAbilityClass);
+}
+
+void AProtoPlayer::EnsureAttackAbilityGranted()
+{
+	if (!AttackAbilityClass)
+	{
+		return;
+	}
+
+	UAbilitySystemComponent* CharacterAbilitySystem = GetAbilitySystemComponent();
+	if (!IsValid(CharacterAbilitySystem))
+	{
+		return;
+	}
+
+	for (const FGameplayAbilitySpec& AbilitySpec : CharacterAbilitySystem->GetActivatableAbilities())
+	{
+		if (AbilitySpec.Ability && AbilitySpec.Ability->GetClass() == AttackAbilityClass)
+		{
+			return;
+		}
+	}
+
+	CharacterAbilitySystem->GiveAbility(FGameplayAbilitySpec(AttackAbilityClass, 1));
 }
 
 void AProtoPlayer::ToggleChangeView()
@@ -413,6 +480,7 @@ void AProtoPlayer::FinishDrawWeapon()
 {
 	bIsDrawingWeapon = false;
 	bIsHolsteringWeapon = false;
+	SetWeaponReadyAnimationPose(true);
 
 	if (UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent())
 	{
@@ -421,10 +489,69 @@ void AProtoPlayer::FinishDrawWeapon()
 	}
 }
 
+void AProtoPlayer::StartBlocking()
+{
+	if (bGameplayInputBlocked || !ShouldAimInputBlock())
+	{
+		return;
+	}
+
+	bIsBlocking = true;
+	bIsAiming = false;
+	StopJump();
+
+	if (IsValid(SpringArm))
+	{
+		SpringArm->SetDesiredTargetArmLength(DefaultTargetArmLength);
+	}
+
+	if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
+	{
+		MovementComponent->MaxWalkSpeed = BlockingWalkSpeed;
+	}
+}
+
+void AProtoPlayer::StopBlocking()
+{
+	bIsBlocking = false;
+
+	if (UProtoInventoryComponent* CharacterInventory = GetInventoryComponent())
+	{
+		HandleBackpackChanged(CharacterInventory->GetBackpack(), CharacterInventory->GetBackpackMax());
+	}
+	else if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
+	{
+		MovementComponent->MaxWalkSpeed = DefaultWalkSpeed;
+	}
+}
+
+bool AProtoPlayer::ShouldAimInputBlock() const
+{
+	if (!bCombatReady || !bWeaponReadyAnimationPose)
+	{
+		return false;
+	}
+
+	return WeaponAnimType == EProtoPlayerWeaponAnimType::Fists
+		|| WeaponAnimType == EProtoPlayerWeaponAnimType::OneHandedMelee;
+}
+
+bool AProtoPlayer::ShouldAimInputWeaponAim() const
+{
+	if (!bCombatReady || !bWeaponReadyAnimationPose)
+	{
+		return false;
+	}
+
+	return WeaponAnimType == EProtoPlayerWeaponAnimType::Pistol
+		|| WeaponAnimType == EProtoPlayerWeaponAnimType::Rifle;
+}
+
 void AProtoPlayer::FinishHolsterWeapon()
 {
 	bIsDrawingWeapon = false;
 	bIsHolsteringWeapon = false;
+	SetWeaponReadyAnimationPose(false);
 
 	if (UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent())
 	{
@@ -436,6 +563,11 @@ void AProtoPlayer::FinishHolsterWeapon()
 void AProtoPlayer::SetWeaponAnimType(EProtoPlayerWeaponAnimType NewWeaponAnimType)
 {
 	WeaponAnimType = NewWeaponAnimType;
+}
+
+void AProtoPlayer::SetWeaponReadyAnimationPose(bool bNewWeaponReadyAnimationPose)
+{
+	bWeaponReadyAnimationPose = bNewWeaponReadyAnimationPose;
 }
 
 void AProtoPlayer::HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData)

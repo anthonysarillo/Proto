@@ -26,20 +26,53 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon")
 	EProtoWeaponItemType WeaponItemType = EProtoWeaponItemType::None;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="0"))
+	float Damage = 5.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="0.01"))
+	float AttacksPerSecond = 1.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="0"))
+	float CritChanceMultiplier = 1.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="0"))
+	float CritDamage = 0.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Accuracy", meta=(ClampMin="0"))
+	float Spread = 0.f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Explosive")
 	EProtoExplosiveWeaponItemType ExplosiveWeaponItemType = EProtoExplosiveWeaponItemType::None;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Explosive")
 	EProtoExplosiveWeaponExplosionType ExplosiveWeaponExplosionType = EProtoExplosiveWeaponExplosionType::None;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Explosive", meta=(ClampMin="0"))
+	float AreaOfEffectRadius = 0.f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Ammo")
 	EProtoAmmoItemType AmmoItemType = EProtoAmmoItemType::None;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Condition", meta=(ClampMin="0"))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Ammo", meta=(ClampMin="0"))
+	int32 Capacity = 0;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Ammo", meta=(ClampMin="0"))
+	float ReloadTime = 1.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Condition", meta=(ClampMin="0", DisplayName="Durability"))
 	float MaxCondition = 100.f;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Condition", meta=(ClampMin="0"))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Condition", meta=(ClampMin="0", DisplayName="Starting Durability"))
 	float StartingCondition = 100.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Requirements")
+	FName RequiredTalentId = NAME_None;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Requirements", meta=(ClampMin="0", ClampMax="100"))
+	int32 RequiredTalentValue = 0;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Requirements", meta=(ClampMin="0", ClampMax="10"))
+	int32 RequiredMuscle = 0;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Visual")
 	FName HolsteredSocketName = NAME_None;
@@ -64,4 +97,28 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Animation", meta=(ClampMin="0.01"))
 	float HolsterWeaponMontagePlayRate = 1.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Animation|Attack")
+	TObjectPtr<UAnimMontage> AttackMontage = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Animation|Attack")
+	TObjectPtr<UAnimMontage> AlternateAttackMontage = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Animation|Attack")
+	TObjectPtr<UAnimMontage> AimedAttackMontage = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Animation|Attack")
+	TObjectPtr<UAnimMontage> PowerAttackMontage = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Animation|Attack", meta=(ClampMin="0.01"))
+	float AttackMontagePlayRateMultiplier = 1.f;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Weapon")
+	bool UsesAmmo() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Weapon")
+	bool IsExplosiveWeapon() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Weapon")
+	float GetSecondsPerAttack() const;
 };

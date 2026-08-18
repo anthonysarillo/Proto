@@ -17,6 +17,7 @@ void UProtoPlayerSpringArmComponent::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	DesiredTargetArmLength = TargetArmLength;
 	StandingRelativeLocation = GetRelativeLocation();
 	
 	if (ACharacter* OwningCharacter = Cast<ACharacter>(GetOwner()))
@@ -29,10 +30,29 @@ void UProtoPlayerSpringArmComponent::BeginPlay()
 	}
 }
 
+void UProtoPlayerSpringArmComponent::SetDesiredTargetArmLength(float NewTargetArmLength, bool bSnap)
+{
+	DesiredTargetArmLength = FMath::Max(0.f, NewTargetArmLength);
+
+	if (bSnap || !bSmoothTargetArmLength || TargetArmLengthInterpSpeed <= 0.f)
+	{
+		TargetArmLength = DesiredTargetArmLength;
+	}
+}
+
 
 void UProtoPlayerSpringArmComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	if (bSmoothTargetArmLength && TargetArmLengthInterpSpeed > 0.f)
+	{
+		TargetArmLength = FMath::FInterpTo(TargetArmLength, DesiredTargetArmLength, DeltaTime, TargetArmLengthInterpSpeed);
+	}
+	else
+	{
+		TargetArmLength = DesiredTargetArmLength;
+	}
 	
 	if (!bCachedStandingData) return;
 	

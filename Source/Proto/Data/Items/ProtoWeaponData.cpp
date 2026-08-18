@@ -7,6 +7,23 @@ UProtoWeaponData::UProtoWeaponData()
 	ItemCategory = EProtoItemCategory::Weapon;
 }
 
+bool UProtoWeaponData::UsesAmmo() const
+{
+	return AmmoItemType != EProtoAmmoItemType::None && Capacity > 0;
+}
+
+bool UProtoWeaponData::IsExplosiveWeapon() const
+{
+	return WeaponItemType == EProtoWeaponItemType::Explosive
+		|| ExplosiveWeaponItemType != EProtoExplosiveWeaponItemType::None
+		|| ExplosiveWeaponExplosionType != EProtoExplosiveWeaponExplosionType::None;
+}
+
+float UProtoWeaponData::GetSecondsPerAttack() const
+{
+	return AttacksPerSecond > 0.f ? 1.f / AttacksPerSecond : 0.f;
+}
+
 TArray<FText> UProtoWeaponData::ValidateData() const
 {
 	TArray<FText> Warnings = Super::ValidateData();
@@ -14,6 +31,26 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 	if (WeaponItemType == EProtoWeaponItemType::None)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingWeaponItemType", "WeaponItemType is None."));
+	}
+
+	if (AttacksPerSecond <= 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidAttacksPerSecond", "AttacksPerSecond must be greater than 0."));
+	}
+
+	if (StartingCondition > MaxCondition)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "StartingConditionAboveMax", "Starting Durability is greater than Durability."));
+	}
+
+	if (AmmoItemType != EProtoAmmoItemType::None && Capacity <= 0)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "AmmoTypeWithoutCapacity", "AmmoType is set but Capacity is 0."));
+	}
+
+	if (Capacity > 0 && AmmoItemType == EProtoAmmoItemType::None)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "CapacityWithoutAmmoType", "Capacity is set but AmmoType is None."));
 	}
 
 	if (WeaponItemType == EProtoWeaponItemType::Explosive && ExplosiveWeaponItemType == EProtoExplosiveWeaponItemType::None)
@@ -24,6 +61,16 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 	if (WeaponItemType == EProtoWeaponItemType::Explosive && ExplosiveWeaponExplosionType == EProtoExplosiveWeaponExplosionType::None)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingExplosiveWeaponExplosionType", "ExplosiveWeaponExplosionType is None for explosive weapon."));
+	}
+
+	if (WeaponItemType == EProtoWeaponItemType::Explosive && AreaOfEffectRadius <= 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingAreaOfEffectRadius", "AreaOfEffectRadius is 0 for explosive weapon."));
+	}
+
+	if (RequiredTalentValue > 0 && RequiredTalentId == NAME_None)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "TalentValueWithoutTalentId", "RequiredTalentValue is set but RequiredTalentId is None."));
 	}
 
 	if (WeaponAnimType != EProtoPlayerWeaponAnimType::Unarmed && !IsValid(WorldMesh))

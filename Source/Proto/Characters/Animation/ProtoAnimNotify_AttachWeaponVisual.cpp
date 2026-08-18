@@ -65,5 +65,10 @@ void UProtoAnimNotify_AttachWeaponVisual::Notify(USkeletalMeshComponent* MeshCom
 			AttachState == EProtoWeaponVisualAttachState::Ready ? TEXT("Ready") : TEXT("Holstered"));
 	}
 
+	if (AProtoPlayer* MutableProtoPlayer = Cast<AProtoPlayer>(ProtoCharacter))
+	{
+		MutableProtoPlayer->SetWeaponReadyAnimationPose(AttachState == EProtoWeaponVisualAttachState::Ready);
+	}
+
 	EquipmentComponent->SetWeaponReadyVisual(AttachState == EProtoWeaponVisualAttachState::Ready);
 }

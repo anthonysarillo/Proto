@@ -10,7 +10,10 @@ enum class EProtoPlayerWeaponAnimType : uint8
 {
 	Unarmed,
 	Fists,
+	OneHandedMelee,
+	TwoHandedMelee,
 	Pistol,
 	Rifle,
-	OneHandedMelee
+	Shotgun,
+	Explosive
 };

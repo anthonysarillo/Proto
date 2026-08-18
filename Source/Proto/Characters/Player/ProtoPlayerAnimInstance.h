@@ -55,6 +55,9 @@ private:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Combat", meta=(AllowPrivateAccess="true"))
 	bool IsAiming = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Combat", meta=(AllowPrivateAccess="true"))
+	bool IsBlocking = false;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Combat", meta=(AllowPrivateAccess="true"))
 	bool IsAttacking = false;
@@ -67,6 +70,27 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Combat", meta=(AllowPrivateAccess="true"))
 	EProtoPlayerWeaponAnimType WeaponAnimType = EProtoPlayerWeaponAnimType::Unarmed;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Layering", meta=(AllowPrivateAccess="true"))
+	bool UseStealthLocomotion = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Layering", meta=(AllowPrivateAccess="true"))
+	bool UseUpperBodyCombat = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Layering", meta=(AllowPrivateAccess="true"))
+	bool UseUpperBodyAim = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Layering", meta=(AllowPrivateAccess="true"))
+	bool UseUpperBodyBlock = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Layering", meta=(AllowPrivateAccess="true"))
+	bool UseUpperBodySlot = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Layering", meta=(AllowPrivateAccess="true"))
+	bool UseLowerBodyOnly = true;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Layering", meta=(AllowPrivateAccess="true"))
+	EProtoPlayerWeaponAnimType UpperBodyWeaponAnimType = EProtoPlayerWeaponAnimType::Unarmed;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|State Selection", meta=(AllowPrivateAccess="true"))
 	bool UseDefaultMovement = true;
@@ -82,4 +106,16 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|State Selection", meta=(AllowPrivateAccess="true"))
 	bool UseMeleeMovement = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Combat State Selection", meta=(AllowPrivateAccess="true"))
+	bool UsePistolAimPose = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Combat State Selection", meta=(AllowPrivateAccess="true"))
+	bool UseRifleAimPose = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Combat State Selection", meta=(AllowPrivateAccess="true"))
+	bool UseBlockingPose = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Combat State Selection", meta=(AllowPrivateAccess="true"))
+	bool UseRangedAimPose = false;
 };

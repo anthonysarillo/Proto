@@ -9,6 +9,7 @@
 
 struct FInputActionValue;
 class UInputAction;
+class UGameplayAbility;
 class UProtoWeaponData;
 class UProtoPlayerCameraComponent;
 class UProtoPlayerSpringArmComponent;
@@ -30,10 +31,19 @@ public:
 	bool IsCombatReady() const { return bCombatReady; }
 
 	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
+	bool IsWeaponReadyAnimationPoseActive() const { return bWeaponReadyAnimationPose; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Animation")
+	void SetWeaponReadyAnimationPose(bool bNewWeaponReadyAnimationPose);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
 	bool IsStealthed() const { return bIsCrouched; }
 
 	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
 	bool IsAiming() const { return bIsAiming; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
+	bool IsBlocking() const { return bIsBlocking; }
 
 	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
 	bool IsDrawingWeapon() const { return bIsDrawingWeapon; }
@@ -65,7 +75,7 @@ private:
 	TObjectPtr<UProtoPlayerSpringArmComponent> SpringArm;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|SpringArm", meta=(AllowPrivateAccess="true"))
-	float DefaultTargetArmLength = 270.f;
+	float DefaultTargetArmLength = 300.f;
 	
 	// Player | Components | ThirdPersonCamera
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
@@ -125,10 +135,17 @@ private:
 	float AimingWalkSpeed = 240.f;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Aim", meta=(AllowPrivateAccess="true"))
-	float AimingTargetArmLength = 180.f;
+	float AimingTargetArmLength = 150.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Block", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float BlockingWalkSpeed = 320.f;
 
 	void StartAiming();
 	void StopAiming();
+	void StartBlocking();
+	void StopBlocking();
+	bool ShouldAimInputBlock() const;
+	bool ShouldAimInputWeaponAim() const;
 	
 	// Player | Input | Default | Contact
 	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
@@ -136,7 +153,7 @@ private:
 	
 	UFUNCTION(BlueprintCallable, Category="Proto|Input|Default", meta=(AllowPrivateAccess="true"))
 	void ToggleContact();
-	
+
 	// Player | Input | Default | ChangeView
 	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
 	TObjectPtr<UInputAction> Input_ChangeView;
@@ -176,7 +193,13 @@ private:
 	bool bCombatReady = false;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
+	bool bWeaponReadyAnimationPose = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
 	bool bIsAiming = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
+	bool bIsBlocking = false;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
 	bool bIsDrawingWeapon = false;
@@ -192,12 +215,24 @@ private:
 	TObjectPtr<UInputAction> Input_QuickSave;
 	
 	void ToggleQuickSave();
+	
+	// Player | Input | Abilities | Attack
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Abilities")
+	TObjectPtr<UInputAction> Input_Attack;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Player|Combat", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UGameplayAbility> AttackAbilityClass;
+
+	void StartAttack();
+	void EnsureAttackAbilityGranted();
 
 	// Player | Input | Default | PlayerMenu
-	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|UI")
 	TObjectPtr<UInputAction> Input_PlayerMenu;
 
 	void TogglePlayerMenu();
+	
+	
 
 	
 	
