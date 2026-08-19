@@ -4,6 +4,7 @@
 
 #include "Characters/ProtoCharacter.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/Items/ProtoResourceData.h"
 #include "World/Items/ProtoWorldItem.h"
 
 UProtoInventoryComponent::UProtoInventoryComponent()
@@ -134,6 +135,69 @@ bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity
 		*DropLocation.ToString(),
 		*DropImpulse.ToString());
 	return true;
+}
+
+int32 UProtoInventoryComponent::CountAmmo(EProtoAmmoItemType AmmoItemType) const
+{
+	if (AmmoItemType == EProtoAmmoItemType::None)
+	{
+		return 0;
+	}
+
+	int32 AmmoCount = 0;
+	for (const FProtoInventoryEntry& Entry : Items)
+	{
+		const UProtoResourceData* ResourceData = Cast<UProtoResourceData>(Entry.ItemData);
+		if (IsValid(ResourceData)
+			&& ResourceData->ResourceItemType == EProtoResourceItemType::Ammo
+			&& ResourceData->AmmoItemType == AmmoItemType
+			&& Entry.Quantity > 0)
+		{
+			AmmoCount += Entry.Quantity;
+		}
+	}
+
+	return AmmoCount;
+}
+
+int32 UProtoInventoryComponent::RemoveAmmo(EProtoAmmoItemType AmmoItemType, int32 Quantity)
+{
+	if (AmmoItemType == EProtoAmmoItemType::None || Quantity <= 0)
+	{
+		return 0;
+	}
+
+	int32 RemainingToRemove = Quantity;
+	int32 RemovedQuantity = 0;
+
+	for (int32 Index = Items.Num() - 1; Index >= 0 && RemainingToRemove > 0; --Index)
+	{
+		const UProtoResourceData* ResourceData = Cast<UProtoResourceData>(Items[Index].ItemData);
+		if (!IsValid(ResourceData)
+			|| ResourceData->ResourceItemType != EProtoResourceItemType::Ammo
+			|| ResourceData->AmmoItemType != AmmoItemType
+			|| Items[Index].Quantity <= 0)
+		{
+			continue;
+		}
+
+		const int32 QuantityFromEntry = FMath::Min(Items[Index].Quantity, RemainingToRemove);
+		Items[Index].Quantity -= QuantityFromEntry;
+		RemainingToRemove -= QuantityFromEntry;
+		RemovedQuantity += QuantityFromEntry;
+
+		if (Items[Index].Quantity <= 0)
+		{
+			Items.RemoveAt(Index);
+		}
+	}
+
+	if (RemovedQuantity > 0)
+	{
+		BroadcastInventoryChanged();
+	}
+
+	return RemovedQuantity;
 }
 
 bool UProtoInventoryComponent::AddCurrency(int32 Amount)

@@ -13,6 +13,7 @@ class UProtoWeaponData;
 class UStaticMeshComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoEquippedWeaponChanged, UProtoWeaponData*, EquippedWeaponData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnProtoWeaponAmmoChanged, UProtoWeaponData*, EquippedWeaponData, int32, ClipAmmo, int32, ReserveAmmo);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProtoEquipmentChanged);
 
 UCLASS(ClassGroup=(Proto), meta=(BlueprintSpawnableComponent))
@@ -55,8 +56,32 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Equipment")
 	bool IsItemEquipped(const UProtoItemData* ItemData) const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Ammo")
+	int32 GetEquippedWeaponClipAmmo() const { return EquippedWeaponClipAmmo; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Ammo")
+	int32 GetEquippedWeaponReserveAmmo() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Ammo")
+	bool CanEquippedWeaponUseAmmo() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Ammo")
+	bool CanFireEquippedWeapon() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Equipment|Ammo")
+	bool ConsumeEquippedWeaponAmmo(int32 Quantity = 1);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Ammo")
+	bool CanReloadEquippedWeapon() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Equipment|Ammo")
+	bool ReloadEquippedWeaponFromInventory();
+
 	UPROPERTY(BlueprintAssignable, Category="Proto|Equipment")
 	FOnProtoEquippedWeaponChanged OnEquippedWeaponChanged;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|Equipment|Ammo")
+	FOnProtoWeaponAmmoChanged OnWeaponAmmoChanged;
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|Equipment")
 	FOnProtoEquipmentChanged OnEquipmentChanged;
@@ -70,6 +95,9 @@ private:
 
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoWeaponData> EquippedWeaponData = nullptr;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment|Ammo", meta=(AllowPrivateAccess="true"))
+	int32 EquippedWeaponClipAmmo = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Equipment|Debug", meta=(AllowPrivateAccess="true"))
 	bool bLogWeaponVisualAttachment = false;
@@ -90,6 +118,7 @@ private:
 	TObjectPtr<AProtoCharacter> OwningCharacter = nullptr;
 
 	void NotifyEquippedWeaponChanged();
+	void NotifyWeaponAmmoChanged();
 	void NotifyEquipmentChanged();
 	void EnsureWeaponVisualComponent();
 	void RefreshWeaponVisual(bool bReady);

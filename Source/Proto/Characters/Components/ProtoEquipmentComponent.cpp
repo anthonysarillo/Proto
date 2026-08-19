@@ -3,6 +3,7 @@
 #include "Characters/Components/ProtoEquipmentComponent.h"
 
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Data/Items/ProtoArmorData.h"
@@ -41,7 +42,9 @@ bool UProtoEquipmentComponent::EquipWeapon(UProtoWeaponData* WeaponData)
 	}
 
 	EquippedWeaponData = WeaponData;
+	EquippedWeaponClipAmmo = WeaponData->UsesAmmo() && WeaponData->bStartWithFullClip ? WeaponData->Capacity : 0;
 	NotifyEquippedWeaponChanged();
+	NotifyWeaponAmmoChanged();
 	NotifyEquipmentChanged();
 	RefreshWeaponVisual(IsValid(OwningCharacter) ? OwningCharacter->IsWeaponReadyVisualActive() : false);
 
@@ -58,6 +61,7 @@ void UProtoEquipmentComponent::UnequipWeapon()
 	}
 
 	EquippedWeaponData = nullptr;
+	EquippedWeaponClipAmmo = 0;
 	if (IsValid(WeaponVisualComponent))
 	{
 		WeaponVisualComponent->SetStaticMesh(nullptr);
@@ -65,6 +69,7 @@ void UProtoEquipmentComponent::UnequipWeapon()
 	}
 
 	NotifyEquippedWeaponChanged();
+	NotifyWeaponAmmoChanged();
 	NotifyEquipmentChanged();
 }
 
@@ -156,6 +161,94 @@ bool UProtoEquipmentComponent::IsItemEquipped(const UProtoItemData* ItemData) co
 			|| EquippedFullBodyArmorData.Get() == ItemData);
 }
 
+int32 UProtoEquipmentComponent::GetEquippedWeaponReserveAmmo() const
+{
+	if (!CanEquippedWeaponUseAmmo() || !IsValid(OwningCharacter))
+	{
+		return 0;
+	}
+
+	const UProtoInventoryComponent* CharacterInventory = OwningCharacter->GetInventoryComponent();
+	return IsValid(CharacterInventory) ? CharacterInventory->CountAmmo(EquippedWeaponData->AmmoItemType) : 0;
+}
+
+bool UProtoEquipmentComponent::CanEquippedWeaponUseAmmo() const
+{
+	return IsValid(EquippedWeaponData) && EquippedWeaponData->UsesAmmo();
+}
+
+bool UProtoEquipmentComponent::CanFireEquippedWeapon() const
+{
+	return !CanEquippedWeaponUseAmmo() || EquippedWeaponClipAmmo > 0;
+}
+
+bool UProtoEquipmentComponent::ConsumeEquippedWeaponAmmo(int32 Quantity)
+{
+	if (Quantity <= 0)
+	{
+		return false;
+	}
+
+	if (!CanEquippedWeaponUseAmmo())
+	{
+		return true;
+	}
+
+	if (EquippedWeaponClipAmmo < Quantity)
+	{
+		return false;
+	}
+
+	EquippedWeaponClipAmmo -= Quantity;
+	NotifyWeaponAmmoChanged();
+
+	UE_LOG(LogTemp, Log, TEXT("Weapon ammo consumed: Weapon=%s Clip=%d Reserve=%d."),
+		*GetNameSafe(EquippedWeaponData),
+		EquippedWeaponClipAmmo,
+		GetEquippedWeaponReserveAmmo());
+
+	return true;
+}
+
+bool UProtoEquipmentComponent::CanReloadEquippedWeapon() const
+{
+	return CanEquippedWeaponUseAmmo()
+		&& EquippedWeaponClipAmmo < EquippedWeaponData->Capacity
+		&& GetEquippedWeaponReserveAmmo() > 0;
+}
+
+bool UProtoEquipmentComponent::ReloadEquippedWeaponFromInventory()
+{
+	if (!CanReloadEquippedWeapon() || !IsValid(OwningCharacter))
+	{
+		return false;
+	}
+
+	UProtoInventoryComponent* CharacterInventory = OwningCharacter->GetInventoryComponent();
+	if (!IsValid(CharacterInventory))
+	{
+		return false;
+	}
+
+	const int32 NeededAmmo = EquippedWeaponData->Capacity - EquippedWeaponClipAmmo;
+	const int32 RemovedAmmo = CharacterInventory->RemoveAmmo(EquippedWeaponData->AmmoItemType, NeededAmmo);
+	if (RemovedAmmo <= 0)
+	{
+		return false;
+	}
+
+	EquippedWeaponClipAmmo += RemovedAmmo;
+	NotifyWeaponAmmoChanged();
+
+	UE_LOG(LogTemp, Log, TEXT("Weapon reloaded: Weapon=%s Clip=%d Reserve=%d Removed=%d."),
+		*GetNameSafe(EquippedWeaponData),
+		EquippedWeaponClipAmmo,
+		GetEquippedWeaponReserveAmmo(),
+		RemovedAmmo);
+
+	return true;
+}
+
 void UProtoEquipmentComponent::NotifyEquippedWeaponChanged()
 {
 	OnEquippedWeaponChanged.Broadcast(EquippedWeaponData);
@@ -166,6 +259,11 @@ void UProtoEquipmentComponent::NotifyEquippedWeaponChanged()
 	}
 
 	OwningCharacter->HandleEquippedWeaponChanged(EquippedWeaponData);
+}
+
+void UProtoEquipmentComponent::NotifyWeaponAmmoChanged()
+{
+	OnWeaponAmmoChanged.Broadcast(EquippedWeaponData, EquippedWeaponClipAmmo, GetEquippedWeaponReserveAmmo());
 }
 
 void UProtoEquipmentComponent::NotifyEquipmentChanged()

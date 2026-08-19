@@ -66,6 +66,12 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Player|Input")
 	bool IsGameplayInputBlocked() const { return bGameplayInputBlocked; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Combat")
+	void StartReload();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Combat")
+	bool TryStartReload();
 	
 protected:
 
@@ -75,7 +81,7 @@ private:
 	TObjectPtr<UProtoPlayerSpringArmComponent> SpringArm;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|SpringArm", meta=(AllowPrivateAccess="true"))
-	float DefaultTargetArmLength = 300.f;
+	float DefaultTargetArmLength = 270.f;
 	
 	// Player | Components | ThirdPersonCamera
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
@@ -127,7 +133,7 @@ private:
 	
 	void ToggleStealth();
 	
-	// Player | Input | Default | Aim
+	// Player | Input | Default | Aim/Block
 	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
 	TObjectPtr<UInputAction> Input_Aim;
 	
@@ -135,10 +141,10 @@ private:
 	float AimingWalkSpeed = 240.f;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Aim", meta=(AllowPrivateAccess="true"))
-	float AimingTargetArmLength = 150.f;
+	float AimingTargetArmLength = 180.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Block", meta=(AllowPrivateAccess="true", ClampMin="0"))
-	float BlockingWalkSpeed = 320.f;
+	float BlockingWalkSpeed = 180.f;
 
 	void StartAiming();
 	void StopAiming();
@@ -161,7 +167,7 @@ private:
 	UFUNCTION(BlueprintCallable, Category="Proto|Input|Default", meta=(AllowPrivateAccess="true"))
 	void ToggleChangeView();
 	
-	// Player | Input | Default | Ready
+	// Player | Input | Default | Ready/Reload
 	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
 	TObjectPtr<UInputAction> Input_Ready;
 	
@@ -188,6 +194,9 @@ private:
 
 	UPROPERTY(Transient)
 	FTimerHandle DrawHolsterTimerHandle;
+
+	UPROPERTY(Transient)
+	bool bReadyHoldCompleted = false;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
 	bool bCombatReady = false;
@@ -224,7 +233,24 @@ private:
 	TSubclassOf<UGameplayAbility> AttackAbilityClass;
 
 	void StartAttack();
+	void StopAttack();
+	void TryActivateAttackAbility();
+	void HandleAutomaticAttackTick();
+	bool ShouldUseAutomaticFire() const;
 	void EnsureAttackAbilityGranted();
+
+	UPROPERTY(Transient)
+	FTimerHandle AutomaticAttackTimerHandle;
+
+	UPROPERTY(Transient)
+	bool bAttackInputHeld = false;
+	
+	// Player | Input | Abilities | Reload
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Player|Combat", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UGameplayAbility> ReloadAbilityClass;
+
+	void EnsureReloadAbilityGranted();
 
 	// Player | Input | Default | PlayerMenu
 	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|UI")

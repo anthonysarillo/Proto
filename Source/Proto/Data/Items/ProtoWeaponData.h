@@ -32,6 +32,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="0.01"))
 	float AttacksPerSecond = 1.f;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage")
+	bool bAutomaticFire = false;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="0"))
 	float CritChanceMultiplier = 1.f;
 
@@ -58,6 +61,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Ammo", meta=(ClampMin="0"))
 	float ReloadTime = 1.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Ammo")
+	bool bStartWithFullClip = true;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Condition", meta=(ClampMin="0", DisplayName="Durability"))
 	float MaxCondition = 100.f;

@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Types/ProtoItemTypes.h"
 #include "ProtoInventoryComponent.generated.h"
 
 class AProtoCharacter;
@@ -43,6 +44,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
 	bool DropItem(UProtoItemData* ItemData, int32 Quantity = 1);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Ammo")
+	int32 CountAmmo(EProtoAmmoItemType AmmoItemType) const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Ammo")
+	int32 RemoveAmmo(EProtoAmmoItemType AmmoItemType, int32 Quantity);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Currency")
 	bool AddCurrency(int32 Amount);

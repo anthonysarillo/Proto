@@ -82,6 +82,40 @@ void UProtoPlayer_Attack::ActivateAbility(
 		return;
 	}
 
+	UProtoEquipmentComponent* EquipmentComponent = AttackingPlayer->GetEquipmentComponent();
+	if (!IsValid(EquipmentComponent) || !EquipmentComponent->CanFireEquippedWeapon())
+	{
+		if (IsValid(EquipmentComponent) && EquipmentComponent->CanReloadEquippedWeapon() && AttackingPlayer->TryStartReload())
+		{
+			K2_OnAttackRejected(AttackingPlayer, NSLOCTEXT("ProtoAttackAbility", "ReloadingEmptyWeapon", "Reloading."));
+			if (bLogAttack)
+			{
+				UE_LOG(LogTemp, Log, TEXT("Attack triggered reload: %s has an empty clip and reserve ammo."), *GetNameSafe(WeaponData));
+			}
+			EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
+			return;
+		}
+
+		K2_OnAttackRejected(AttackingPlayer, NSLOCTEXT("ProtoAttackAbility", "OutOfAmmo", "Out of ammo."));
+		if (bLogAttack)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Attack rejected: %s has an empty clip."), *GetNameSafe(WeaponData));
+		}
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
+		return;
+	}
+
+	if (!EquipmentComponent->ConsumeEquippedWeaponAmmo(1))
+	{
+		K2_OnAttackRejected(AttackingPlayer, NSLOCTEXT("ProtoAttackAbility", "OutOfAmmoConsumeFailed", "Out of ammo."));
+		if (bLogAttack)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Attack rejected: failed to consume ammo for %s."), *GetNameSafe(WeaponData));
+		}
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
+		return;
+	}
+
 	LastAttackTime = GetWorld() ? GetWorld()->GetTimeSeconds() : LastAttackTime;
 
 	K2_OnAttackStarted(AttackingPlayer, WeaponData);

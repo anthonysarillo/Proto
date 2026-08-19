@@ -58,6 +58,7 @@ void AProtoPlayer::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 	EnsureAttackAbilityGranted();
+	EnsureReloadAbilityGranted();
 }
 
 void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -75,16 +76,19 @@ void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EnhancedInputComponent->BindAction(Input_Aim, ETriggerEvent::Started, this, &ThisClass::StartAiming);
 	EnhancedInputComponent->BindAction(Input_Aim, ETriggerEvent::Completed, this, &ThisClass::StopAiming);
 	EnhancedInputComponent->BindAction(Input_Contact, ETriggerEvent::Started, this, &ThisClass::ToggleContact);
-	EnhancedInputComponent->BindAction(Input_Attack, ETriggerEvent::Started, this, &ThisClass::StartAttack);
 	EnhancedInputComponent->BindAction(Input_ChangeView, ETriggerEvent::Started, this, &ThisClass::ToggleChangeView);
 	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Started, this, &ThisClass::StartReady);
 	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Completed, this, &ThisClass::StopReady);
 	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Canceled, this, &ThisClass::StopReady);
 	EnhancedInputComponent->BindAction(Input_QuickSave, ETriggerEvent::Started, this, &ThisClass::ToggleQuickSave);
-	if (IsValid(Input_PlayerMenu))
-	{
-		EnhancedInputComponent->BindAction(Input_PlayerMenu, ETriggerEvent::Started, this, &ThisClass::TogglePlayerMenu);
-	}
+	
+	// Abilities
+	EnhancedInputComponent->BindAction(Input_Attack, ETriggerEvent::Started, this, &ThisClass::StartAttack);
+	EnhancedInputComponent->BindAction(Input_Attack, ETriggerEvent::Completed, this, &ThisClass::StopAttack);
+	EnhancedInputComponent->BindAction(Input_Attack, ETriggerEvent::Canceled, this, &ThisClass::StopAttack);
+	
+	// UI
+	EnhancedInputComponent->BindAction(Input_PlayerMenu, ETriggerEvent::Started, this, &ThisClass::TogglePlayerMenu);
 }
 
 void AProtoPlayer::SetGameplayInputBlocked(bool bNewGameplayInputBlocked)
@@ -96,6 +100,8 @@ void AProtoPlayer::SetGameplayInputBlocked(bool bNewGameplayInputBlocked)
 
 	if (bNewGameplayInputBlocked)
 	{
+		StopAttack();
+
 		if (bIsAiming)
 		{
 			StopAiming();
@@ -254,6 +260,44 @@ void AProtoPlayer::ToggleContact()
 
 void AProtoPlayer::StartAttack()
 {
+	if (bGameplayInputBlocked)
+	{
+		return;
+	}
+
+	bAttackInputHeld = true;
+	TryActivateAttackAbility();
+
+	if (!ShouldUseAutomaticFire())
+	{
+		return;
+	}
+
+	const UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent();
+	const UProtoWeaponData* WeaponData = IsValid(CharacterEquipment) ? CharacterEquipment->GetEquippedWeaponData() : nullptr;
+	const float AutomaticFireInterval = IsValid(WeaponData) ? WeaponData->GetSecondsPerAttack() : 0.f;
+	if (AutomaticFireInterval <= 0.f)
+	{
+		return;
+	}
+
+	GetWorldTimerManager().ClearTimer(AutomaticAttackTimerHandle);
+	GetWorldTimerManager().SetTimer(
+		AutomaticAttackTimerHandle,
+		this,
+		&ThisClass::HandleAutomaticAttackTick,
+		AutomaticFireInterval,
+		true);
+}
+
+void AProtoPlayer::StopAttack()
+{
+	bAttackInputHeld = false;
+	GetWorldTimerManager().ClearTimer(AutomaticAttackTimerHandle);
+}
+
+void AProtoPlayer::TryActivateAttackAbility()
+{
 	if (bGameplayInputBlocked || !AttackAbilityClass)
 	{
 		return;
@@ -266,6 +310,36 @@ void AProtoPlayer::StartAttack()
 	}
 
 	CharacterAbilitySystem->TryActivateAbilityByClass(AttackAbilityClass);
+}
+
+void AProtoPlayer::HandleAutomaticAttackTick()
+{
+	if (!bAttackInputHeld || !ShouldUseAutomaticFire())
+	{
+		StopAttack();
+		return;
+	}
+
+	TryActivateAttackAbility();
+}
+
+bool AProtoPlayer::ShouldUseAutomaticFire() const
+{
+	if (bGameplayInputBlocked || !bCombatReady || !bWeaponReadyAnimationPose || bIsDrawingWeapon || bIsHolsteringWeapon)
+	{
+		return false;
+	}
+
+	const UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent();
+	const UProtoWeaponData* WeaponData = IsValid(CharacterEquipment) ? CharacterEquipment->GetEquippedWeaponData() : nullptr;
+	if (!IsValid(WeaponData) || !WeaponData->bAutomaticFire || !WeaponData->UsesAmmo())
+	{
+		return false;
+	}
+
+	return WeaponData->WeaponItemType == EProtoWeaponItemType::Pistol
+		|| WeaponData->WeaponItemType == EProtoWeaponItemType::Rifle
+		|| WeaponData->WeaponItemType == EProtoWeaponItemType::Shotgun;
 }
 
 void AProtoPlayer::EnsureAttackAbilityGranted()
@@ -290,6 +364,51 @@ void AProtoPlayer::EnsureAttackAbilityGranted()
 	}
 
 	CharacterAbilitySystem->GiveAbility(FGameplayAbilitySpec(AttackAbilityClass, 1));
+}
+
+void AProtoPlayer::StartReload()
+{
+	TryStartReload();
+}
+
+bool AProtoPlayer::TryStartReload()
+{
+	if (bGameplayInputBlocked || !ReloadAbilityClass)
+	{
+		return false;
+	}
+
+	UAbilitySystemComponent* CharacterAbilitySystem = GetAbilitySystemComponent();
+	if (!IsValid(CharacterAbilitySystem))
+	{
+		return false;
+	}
+
+	return CharacterAbilitySystem->TryActivateAbilityByClass(ReloadAbilityClass);
+}
+
+void AProtoPlayer::EnsureReloadAbilityGranted()
+{
+	if (!ReloadAbilityClass)
+	{
+		return;
+	}
+
+	UAbilitySystemComponent* CharacterAbilitySystem = GetAbilitySystemComponent();
+	if (!IsValid(CharacterAbilitySystem))
+	{
+		return;
+	}
+
+	for (const FGameplayAbilitySpec& AbilitySpec : CharacterAbilitySystem->GetActivatableAbilities())
+	{
+		if (AbilitySpec.Ability && AbilitySpec.Ability->GetClass() == ReloadAbilityClass)
+		{
+			return;
+		}
+	}
+
+	CharacterAbilitySystem->GiveAbility(FGameplayAbilitySpec(ReloadAbilityClass, 1));
 }
 
 void AProtoPlayer::ToggleChangeView()
@@ -340,6 +459,8 @@ void AProtoPlayer::StartReady()
 		return;
 	}
 
+	bReadyHoldCompleted = false;
+
 	if (ReadyHoldTime <= 0.f)
 	{
 		CompleteReadyHold();
@@ -356,7 +477,13 @@ void AProtoPlayer::StartReady()
 
 void AProtoPlayer::StopReady()
 {
+	const bool bReadyHoldWasActive = GetWorldTimerManager().IsTimerActive(ReadyHoldTimerHandle);
 	GetWorldTimerManager().ClearTimer(ReadyHoldTimerHandle);
+
+	if (!bReadyHoldCompleted && bReadyHoldWasActive && bCombatReady && !bIsDrawingWeapon && !bIsHolsteringWeapon)
+	{
+		TryStartReload();
+	}
 }
 
 void AProtoPlayer::CompleteReadyHold()
@@ -366,6 +493,7 @@ void AProtoPlayer::CompleteReadyHold()
 		return;
 	}
 
+	bReadyHoldCompleted = true;
 	ToggleReady();
 }
 

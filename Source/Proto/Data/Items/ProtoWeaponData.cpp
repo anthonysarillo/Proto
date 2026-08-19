@@ -53,6 +53,19 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "CapacityWithoutAmmoType", "Capacity is set but AmmoType is None."));
 	}
 
+	if (bAutomaticFire && !UsesAmmo())
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "AutomaticFireWithoutAmmo", "AutomaticFire is enabled but the weapon does not use ammo."));
+	}
+
+	if (bAutomaticFire
+		&& WeaponItemType != EProtoWeaponItemType::Pistol
+		&& WeaponItemType != EProtoWeaponItemType::Rifle
+		&& WeaponItemType != EProtoWeaponItemType::Shotgun)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "AutomaticFireInvalidWeaponType", "AutomaticFire is only supported for pistol, rifle, and shotgun weapons."));
+	}
+
 	if (WeaponItemType == EProtoWeaponItemType::Explosive && ExplosiveWeaponItemType == EProtoExplosiveWeaponItemType::None)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingExplosiveWeaponItemType", "ExplosiveWeaponItemType is None for explosive weapon."));
