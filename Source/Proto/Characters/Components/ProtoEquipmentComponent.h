@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
 #include "Components/ActorComponent.h"
 #include "ProtoEquipmentComponent.generated.h"
 
@@ -14,6 +15,7 @@ class UStaticMeshComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoEquippedWeaponChanged, UProtoWeaponData*, EquippedWeaponData);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnProtoWeaponAmmoChanged, UProtoWeaponData*, EquippedWeaponData, int32, ClipAmmo, int32, ReserveAmmo);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnProtoWeaponConditionChanged, UProtoWeaponData*, EquippedWeaponData, float, Condition, float, MaxCondition);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProtoEquipmentChanged);
 
 UCLASS(ClassGroup=(Proto), meta=(BlueprintSpawnableComponent))
@@ -28,6 +30,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Equipment")
 	bool EquipWeapon(UProtoWeaponData* WeaponData);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Equipment")
+	bool EquipWeaponFromInventoryEntry(const FProtoInventoryEntry& InventoryEntry);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Equipment")
 	void UnequipWeapon();
@@ -68,6 +73,18 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Ammo")
 	bool CanFireEquippedWeapon() const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
+	float GetEquippedWeaponCondition() const { return EquippedWeaponCondition; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
+	float GetEquippedWeaponMaxCondition() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
+	bool IsEquippedWeaponBroken() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Equipment|Condition")
+	bool DamageEquippedWeaponCondition(float DamageAmount);
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Equipment|Ammo")
 	bool ConsumeEquippedWeaponAmmo(int32 Quantity = 1);
 
@@ -82,6 +99,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|Equipment|Ammo")
 	FOnProtoWeaponAmmoChanged OnWeaponAmmoChanged;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|Equipment|Condition")
+	FOnProtoWeaponConditionChanged OnWeaponConditionChanged;
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|Equipment")
 	FOnProtoEquipmentChanged OnEquipmentChanged;
@@ -98,6 +118,9 @@ private:
 
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment|Ammo", meta=(AllowPrivateAccess="true"))
 	int32 EquippedWeaponClipAmmo = 0;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment|Condition", meta=(AllowPrivateAccess="true"))
+	float EquippedWeaponCondition = -1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Equipment|Debug", meta=(AllowPrivateAccess="true"))
 	bool bLogWeaponVisualAttachment = false;
@@ -119,6 +142,7 @@ private:
 
 	void NotifyEquippedWeaponChanged();
 	void NotifyWeaponAmmoChanged();
+	void NotifyWeaponConditionChanged();
 	void NotifyEquipmentChanged();
 	void EnsureWeaponVisualComponent();
 	void RefreshWeaponVisual(bool bReady);

@@ -69,6 +69,7 @@ void AProtoPlayerController::CreatePlayerDisplay()
 	if (IsValid(PlayerDisplay))
 	{
 		PlayerDisplay->AddToViewport(5);
+		PlayerDisplay->SetOwningProtoPlayer(Cast<AProtoPlayer>(GetPawn()));
 		PlayerDisplay->HideContactPrompt();
 	}
 }
@@ -127,6 +128,7 @@ void AProtoPlayerController::ShowPlayerMenu()
 	PlayerMenu->SetOwningProtoCharacter(Cast<AProtoCharacter>(GetPawn()));
 	PlayerMenu->SetVisibility(ESlateVisibility::Visible);
 	bIsPlayerMenuVisible = true;
+	HidePlayerDisplay();
 
 	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
 	{
@@ -152,6 +154,7 @@ void AProtoPlayerController::HidePlayerMenu()
 
 	PlayerMenu->SetVisibility(ESlateVisibility::Collapsed);
 	bIsPlayerMenuVisible = false;
+	ShowPlayerDisplay();
 
 	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
 	{

@@ -5,6 +5,25 @@
 
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
+#include "UI/PlayerDisplay/ProtoEquippedWeaponDisplay.h"
+
+void UProtoPlayerDisplay::SetOwningProtoPlayer(AProtoPlayer* NewOwningProtoPlayer)
+{
+	if (IsValid(EquippedWeaponDisplay))
+	{
+		EquippedWeaponDisplay->SetOwningProtoPlayer(NewOwningProtoPlayer);
+	}
+}
+
+void UProtoPlayerDisplay::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	if (IsValid(EquippedWeaponDisplay))
+	{
+		EquippedWeaponDisplay->RefreshEquippedWeaponDisplay();
+	}
+}
 
 void UProtoPlayerDisplay::ShowContactPrompt(const FText& ActionText, const FText& DisplayName, const FText& DetailText)
 {

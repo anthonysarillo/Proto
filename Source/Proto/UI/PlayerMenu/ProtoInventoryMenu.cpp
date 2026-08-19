@@ -363,7 +363,7 @@ void UProtoInventoryMenu::HandleInventoryEntryClicked(FProtoInventoryEntry Inven
 			}
 			else
 			{
-				EquipmentComponent->EquipWeapon(WeaponData);
+				EquipmentComponent->EquipWeaponFromInventoryEntry(InventoryEntry);
 			}
 		}
 	}

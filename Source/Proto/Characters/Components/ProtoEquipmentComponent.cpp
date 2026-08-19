@@ -43,12 +43,53 @@ bool UProtoEquipmentComponent::EquipWeapon(UProtoWeaponData* WeaponData)
 
 	EquippedWeaponData = WeaponData;
 	EquippedWeaponClipAmmo = WeaponData->UsesAmmo() && WeaponData->bStartWithFullClip ? WeaponData->Capacity : 0;
+	EquippedWeaponCondition = WeaponData->MaxCondition > 0.f
+		? FMath::Clamp(WeaponData->StartingCondition, 0.f, WeaponData->MaxCondition)
+		: -1.f;
 	NotifyEquippedWeaponChanged();
 	NotifyWeaponAmmoChanged();
+	NotifyWeaponConditionChanged();
 	NotifyEquipmentChanged();
 	RefreshWeaponVisual(IsValid(OwningCharacter) ? OwningCharacter->IsWeaponReadyVisualActive() : false);
 
 	UE_LOG(LogTemp, Log, TEXT("Equipped weapon data: %s."), *GetNameSafe(WeaponData));
+	return true;
+}
+
+bool UProtoEquipmentComponent::EquipWeaponFromInventoryEntry(const FProtoInventoryEntry& InventoryEntry)
+{
+	UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(InventoryEntry.ItemData);
+	if (!IsValid(WeaponData))
+	{
+		return false;
+	}
+
+	EquippedWeaponData = WeaponData;
+	EquippedWeaponCondition = WeaponData->MaxCondition > 0.f
+		? FMath::Clamp(InventoryEntry.Condition >= 0.f ? InventoryEntry.Condition : WeaponData->StartingCondition, 0.f, WeaponData->MaxCondition)
+		: -1.f;
+	if (WeaponData->UsesAmmo())
+	{
+		EquippedWeaponClipAmmo = InventoryEntry.ClipAmmo != INDEX_NONE
+			? FMath::Clamp(InventoryEntry.ClipAmmo, 0, WeaponData->Capacity)
+			: (WeaponData->bStartWithFullClip ? WeaponData->Capacity : 0);
+	}
+	else
+	{
+		EquippedWeaponClipAmmo = 0;
+	}
+
+	NotifyEquippedWeaponChanged();
+	NotifyWeaponAmmoChanged();
+	NotifyWeaponConditionChanged();
+	NotifyEquipmentChanged();
+	RefreshWeaponVisual(IsValid(OwningCharacter) ? OwningCharacter->IsWeaponReadyVisualActive() : false);
+
+	UE_LOG(LogTemp, Log, TEXT("Equipped weapon from inventory: %s Clip=%d Reserve=%d."),
+		*GetNameSafe(WeaponData),
+		EquippedWeaponClipAmmo,
+		GetEquippedWeaponReserveAmmo());
+
 	return true;
 }
 
@@ -62,6 +103,7 @@ void UProtoEquipmentComponent::UnequipWeapon()
 
 	EquippedWeaponData = nullptr;
 	EquippedWeaponClipAmmo = 0;
+	EquippedWeaponCondition = -1.f;
 	if (IsValid(WeaponVisualComponent))
 	{
 		WeaponVisualComponent->SetStaticMesh(nullptr);
@@ -70,6 +112,7 @@ void UProtoEquipmentComponent::UnequipWeapon()
 
 	NotifyEquippedWeaponChanged();
 	NotifyWeaponAmmoChanged();
+	NotifyWeaponConditionChanged();
 	NotifyEquipmentChanged();
 }
 
@@ -179,7 +222,46 @@ bool UProtoEquipmentComponent::CanEquippedWeaponUseAmmo() const
 
 bool UProtoEquipmentComponent::CanFireEquippedWeapon() const
 {
-	return !CanEquippedWeaponUseAmmo() || EquippedWeaponClipAmmo > 0;
+	return !IsEquippedWeaponBroken() && (!CanEquippedWeaponUseAmmo() || EquippedWeaponClipAmmo > 0);
+}
+
+float UProtoEquipmentComponent::GetEquippedWeaponMaxCondition() const
+{
+	return IsValid(EquippedWeaponData) ? EquippedWeaponData->MaxCondition : 0.f;
+}
+
+bool UProtoEquipmentComponent::IsEquippedWeaponBroken() const
+{
+	return IsValid(EquippedWeaponData)
+		&& EquippedWeaponData->MaxCondition > 0.f
+		&& EquippedWeaponCondition <= 0.f;
+}
+
+bool UProtoEquipmentComponent::DamageEquippedWeaponCondition(float DamageAmount)
+{
+	if (!IsValid(EquippedWeaponData) || EquippedWeaponData->MaxCondition <= 0.f || DamageAmount <= 0.f)
+	{
+		return false;
+	}
+
+	EquippedWeaponCondition = FMath::Clamp(EquippedWeaponCondition - DamageAmount, 0.f, EquippedWeaponData->MaxCondition);
+	if (IsValid(OwningCharacter))
+	{
+		if (UProtoInventoryComponent* CharacterInventory = OwningCharacter->GetInventoryComponent())
+		{
+			CharacterInventory->SetItemCondition(EquippedWeaponData, EquippedWeaponCondition);
+		}
+	}
+
+	NotifyWeaponConditionChanged();
+
+	UE_LOG(LogTemp, Log, TEXT("Weapon condition damaged: Weapon=%s Condition=%.2f/%.2f Loss=%.2f."),
+		*GetNameSafe(EquippedWeaponData),
+		EquippedWeaponCondition,
+		EquippedWeaponData->MaxCondition,
+		DamageAmount);
+
+	return true;
 }
 
 bool UProtoEquipmentComponent::ConsumeEquippedWeaponAmmo(int32 Quantity)
@@ -200,6 +282,13 @@ bool UProtoEquipmentComponent::ConsumeEquippedWeaponAmmo(int32 Quantity)
 	}
 
 	EquippedWeaponClipAmmo -= Quantity;
+	if (IsValid(OwningCharacter))
+	{
+		if (UProtoInventoryComponent* CharacterInventory = OwningCharacter->GetInventoryComponent())
+		{
+			CharacterInventory->SetWeaponClipAmmo(EquippedWeaponData, EquippedWeaponClipAmmo);
+		}
+	}
 	NotifyWeaponAmmoChanged();
 
 	UE_LOG(LogTemp, Log, TEXT("Weapon ammo consumed: Weapon=%s Clip=%d Reserve=%d."),
@@ -238,6 +327,7 @@ bool UProtoEquipmentComponent::ReloadEquippedWeaponFromInventory()
 	}
 
 	EquippedWeaponClipAmmo += RemovedAmmo;
+	CharacterInventory->SetWeaponClipAmmo(EquippedWeaponData, EquippedWeaponClipAmmo);
 	NotifyWeaponAmmoChanged();
 
 	UE_LOG(LogTemp, Log, TEXT("Weapon reloaded: Weapon=%s Clip=%d Reserve=%d Removed=%d."),
@@ -264,6 +354,11 @@ void UProtoEquipmentComponent::NotifyEquippedWeaponChanged()
 void UProtoEquipmentComponent::NotifyWeaponAmmoChanged()
 {
 	OnWeaponAmmoChanged.Broadcast(EquippedWeaponData, EquippedWeaponClipAmmo, GetEquippedWeaponReserveAmmo());
+}
+
+void UProtoEquipmentComponent::NotifyWeaponConditionChanged()
+{
+	OnWeaponConditionChanged.Broadcast(EquippedWeaponData, EquippedWeaponCondition, GetEquippedWeaponMaxCondition());
 }
 
 void UProtoEquipmentComponent::NotifyEquipmentChanged()

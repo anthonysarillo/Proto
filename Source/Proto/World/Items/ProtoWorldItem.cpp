@@ -91,11 +91,13 @@ void AProtoWorldItem::ApplyItemData()
 	}
 }
 
-void AProtoWorldItem::ConfigureWorldItem(UProtoItemData* NewItemData, int32 NewQuantity, bool bNewDestroyOnContact)
+void AProtoWorldItem::ConfigureWorldItem(UProtoItemData* NewItemData, int32 NewQuantity, bool bNewDestroyOnContact, int32 NewClipAmmo, float NewCondition)
 {
 	ItemData = NewItemData;
 	Quantity = FMath::Max(1, NewQuantity);
 	bDestroyOnContact = bNewDestroyOnContact;
+	ClipAmmo = NewClipAmmo;
+	Condition = NewCondition;
 	ApplyItemData();
 }
 
@@ -171,7 +173,7 @@ void AProtoWorldItem::HandleContacted(UProtoContactableComponent* ContactedCompo
 		return;
 	}
 
-	if (!InventoryComponent->AddItem(ItemData, Quantity))
+	if (!InventoryComponent->AddItemWithInstanceData(ItemData, Quantity, ClipAmmo, Condition))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("World item pickup failed for %s: inventory rejected item."),
 			*ItemData->DisplayName.ToString());

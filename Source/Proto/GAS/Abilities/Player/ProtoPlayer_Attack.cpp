@@ -39,9 +39,10 @@ bool UProtoPlayer_Attack::CanActivateAbility(
 		return false;
 	}
 
+	const UProtoEquipmentComponent* EquipmentComponent = AttackingPlayer->GetEquipmentComponent();
 	UProtoWeaponData* WeaponData = GetWeaponData(AttackingPlayer);
 	return IsValid(WeaponData)
-		&& !IsWeaponBroken(WeaponData)
+		&& IsValid(EquipmentComponent)
 		&& IsAttackRateReady(AttackingPlayer, WeaponData);
 }
 
@@ -59,13 +60,14 @@ void UProtoPlayer_Attack::ActivateAbility(
 		return;
 	}
 
-	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
+	UProtoEquipmentComponent* EquipmentComponent = AttackingPlayer->GetEquipmentComponent();
+	if (!IsValid(EquipmentComponent))
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
 		return;
 	}
 
-	if (IsWeaponBroken(WeaponData))
+	if (EquipmentComponent->IsEquippedWeaponBroken())
 	{
 		K2_OnAttackRejected(AttackingPlayer, NSLOCTEXT("ProtoAttackAbility", "WeaponBroken", "Weapon is broken."));
 		if (bLogAttack)
@@ -82,7 +84,6 @@ void UProtoPlayer_Attack::ActivateAbility(
 		return;
 	}
 
-	UProtoEquipmentComponent* EquipmentComponent = AttackingPlayer->GetEquipmentComponent();
 	if (!IsValid(EquipmentComponent) || !EquipmentComponent->CanFireEquippedWeapon())
 	{
 		if (IsValid(EquipmentComponent) && EquipmentComponent->CanReloadEquippedWeapon() && AttackingPlayer->TryStartReload())
@@ -105,6 +106,12 @@ void UProtoPlayer_Attack::ActivateAbility(
 		return;
 	}
 
+	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
+
 	if (!EquipmentComponent->ConsumeEquippedWeaponAmmo(1))
 	{
 		K2_OnAttackRejected(AttackingPlayer, NSLOCTEXT("ProtoAttackAbility", "OutOfAmmoConsumeFailed", "Out of ammo."));
@@ -115,6 +122,8 @@ void UProtoPlayer_Attack::ActivateAbility(
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
 		return;
 	}
+
+	EquipmentComponent->DamageEquippedWeaponCondition(1.f);
 
 	LastAttackTime = GetWorld() ? GetWorld()->GetTimeSeconds() : LastAttackTime;
 
@@ -183,13 +192,6 @@ bool UProtoPlayer_Attack::IsRangedWeapon(const UProtoWeaponData* WeaponData) con
 		|| WeaponData->WeaponItemType == EProtoWeaponItemType::Rifle
 		|| WeaponData->WeaponItemType == EProtoWeaponItemType::Shotgun
 		|| WeaponData->WeaponItemType == EProtoWeaponItemType::Explosive;
-}
-
-bool UProtoPlayer_Attack::IsWeaponBroken(const UProtoWeaponData* WeaponData) const
-{
-	return IsValid(WeaponData)
-		&& WeaponData->MaxCondition > 0.f
-		&& WeaponData->StartingCondition <= 0.f;
 }
 
 bool UProtoPlayer_Attack::IsAttackRateReady(const AProtoPlayer* AttackingPlayer, const UProtoWeaponData* WeaponData) const

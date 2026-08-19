@@ -20,6 +20,12 @@ struct FProtoInventoryEntry
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Inventory", meta=(ClampMin="1"))
 	int32 Quantity = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Inventory")
+	int32 ClipAmmo = INDEX_NONE;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Inventory")
+	float Condition = -1.f;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProtoInventoryChanged);
@@ -40,10 +46,25 @@ public:
 	bool AddItem(UProtoItemData* ItemData, int32 Quantity = 1);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
+	bool AddItemWithClipAmmo(UProtoItemData* ItemData, int32 Quantity, int32 ClipAmmo);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
+	bool AddItemWithInstanceData(UProtoItemData* ItemData, int32 Quantity, int32 ClipAmmo, float Condition);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
 	bool RemoveItem(UProtoItemData* ItemData, int32 Quantity = 1);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
 	bool DropItem(UProtoItemData* ItemData, int32 Quantity = 1);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
+	bool SetWeaponClipAmmo(UProtoItemData* ItemData, int32 ClipAmmo);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
+	bool SetItemCondition(UProtoItemData* ItemData, float Condition);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory")
+	float GetItemCondition(UProtoItemData* ItemData) const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Ammo")
 	int32 CountAmmo(EProtoAmmoItemType AmmoItemType) const;
@@ -118,4 +139,7 @@ private:
 	void RecalculateBackpack();
 	void BroadcastInventoryChanged();
 	int32 FindItemIndex(UProtoItemData* ItemData) const;
+	static int32 GetDefaultClipAmmo(UProtoItemData* ItemData);
+	static float GetDefaultCondition(UProtoItemData* ItemData);
+	static float GetMaxCondition(UProtoItemData* ItemData);
 };

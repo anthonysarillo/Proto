@@ -103,12 +103,12 @@ void UProtoInventoryEntryWidget::RefreshDurabilityBar()
 	if (const UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(InventoryEntry.ItemData))
 	{
 		MaxCondition = WeaponData->MaxCondition;
-		CurrentCondition = WeaponData->StartingCondition;
+		CurrentCondition = InventoryEntry.Condition >= 0.f ? InventoryEntry.Condition : WeaponData->StartingCondition;
 	}
 	else if (const UProtoArmorData* ArmorData = Cast<UProtoArmorData>(InventoryEntry.ItemData))
 	{
 		MaxCondition = ArmorData->MaxCondition;
-		CurrentCondition = ArmorData->StartingCondition;
+		CurrentCondition = InventoryEntry.Condition >= 0.f ? InventoryEntry.Condition : ArmorData->StartingCondition;
 	}
 
 	if (MaxCondition <= 0.f)

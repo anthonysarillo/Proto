@@ -3,8 +3,10 @@
 #include "Characters/Components/ProtoInventoryComponent.h"
 
 #include "Characters/ProtoCharacter.h"
+#include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoResourceData.h"
+#include "Data/Items/ProtoWeaponData.h"
 #include "World/Items/ProtoWorldItem.h"
 
 UProtoInventoryComponent::UProtoInventoryComponent()
@@ -23,6 +25,16 @@ void UProtoInventoryComponent::BeginPlay()
 
 bool UProtoInventoryComponent::AddItem(UProtoItemData* ItemData, int32 Quantity)
 {
+	return AddItemWithClipAmmo(ItemData, Quantity, GetDefaultClipAmmo(ItemData));
+}
+
+bool UProtoInventoryComponent::AddItemWithClipAmmo(UProtoItemData* ItemData, int32 Quantity, int32 ClipAmmo)
+{
+	return AddItemWithInstanceData(ItemData, Quantity, ClipAmmo, GetDefaultCondition(ItemData));
+}
+
+bool UProtoInventoryComponent::AddItemWithInstanceData(UProtoItemData* ItemData, int32 Quantity, int32 ClipAmmo, float Condition)
+{
 	if (!IsValid(ItemData) || Quantity <= 0)
 	{
 		return false;
@@ -38,6 +50,8 @@ bool UProtoInventoryComponent::AddItem(UProtoItemData* ItemData, int32 Quantity)
 		FProtoInventoryEntry NewEntry;
 		NewEntry.ItemData = ItemData;
 		NewEntry.Quantity = Quantity;
+		NewEntry.ClipAmmo = ClipAmmo;
+		NewEntry.Condition = Condition;
 		Items.Add(NewEntry);
 	}
 
@@ -88,6 +102,9 @@ bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity
 		return false;
 	}
 
+	const int32 DroppedClipAmmo = Items[ExistingIndex].ClipAmmo;
+	const float DroppedCondition = Items[ExistingIndex].Condition;
+
 	UWorld* World = GetWorld();
 	if (!IsValid(World))
 	{
@@ -115,7 +132,7 @@ bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity
 		return false;
 	}
 
-	DroppedWorldItem->ConfigureWorldItem(ItemData, Quantity, true);
+	DroppedWorldItem->ConfigureWorldItem(ItemData, Quantity, true, DroppedClipAmmo, DroppedCondition);
 
 	const FVector DropImpulse =
 		OwningCharacter->GetActorForwardVector() * DropForwardImpulse
@@ -134,6 +151,65 @@ bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity
 		*GetNameSafe(DroppedWorldItem),
 		*DropLocation.ToString(),
 		*DropImpulse.ToString());
+	return true;
+}
+
+bool UProtoInventoryComponent::SetItemCondition(UProtoItemData* ItemData, float Condition)
+{
+	if (!IsValid(ItemData))
+	{
+		return false;
+	}
+
+	const float MaxCondition = GetMaxCondition(ItemData);
+	if (MaxCondition <= 0.f)
+	{
+		return false;
+	}
+
+	const int32 ExistingIndex = FindItemIndex(ItemData);
+	if (!Items.IsValidIndex(ExistingIndex))
+	{
+		return false;
+	}
+
+	Items[ExistingIndex].Condition = FMath::Clamp(Condition, 0.f, MaxCondition);
+	BroadcastInventoryChanged();
+	return true;
+}
+
+float UProtoInventoryComponent::GetItemCondition(UProtoItemData* ItemData) const
+{
+	const int32 ExistingIndex = FindItemIndex(ItemData);
+	if (Items.IsValidIndex(ExistingIndex))
+	{
+		return Items[ExistingIndex].Condition;
+	}
+
+	return GetDefaultCondition(ItemData);
+}
+
+bool UProtoInventoryComponent::SetWeaponClipAmmo(UProtoItemData* ItemData, int32 ClipAmmo)
+{
+	if (!IsValid(ItemData))
+	{
+		return false;
+	}
+
+	const UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(ItemData);
+	if (!IsValid(WeaponData) || !WeaponData->UsesAmmo())
+	{
+		return false;
+	}
+
+	const int32 ExistingIndex = FindItemIndex(ItemData);
+	if (!Items.IsValidIndex(ExistingIndex))
+	{
+		return false;
+	}
+
+	Items[ExistingIndex].ClipAmmo = FMath::Clamp(ClipAmmo, 0, WeaponData->Capacity);
+	BroadcastInventoryChanged();
 	return true;
 }
 
@@ -274,4 +350,45 @@ int32 UProtoInventoryComponent::FindItemIndex(UProtoItemData* ItemData) const
 	}
 
 	return INDEX_NONE;
+}
+
+int32 UProtoInventoryComponent::GetDefaultClipAmmo(UProtoItemData* ItemData)
+{
+	const UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(ItemData);
+	if (!IsValid(WeaponData) || !WeaponData->UsesAmmo())
+	{
+		return INDEX_NONE;
+	}
+
+	return WeaponData->bStartWithFullClip ? WeaponData->Capacity : 0;
+}
+
+float UProtoInventoryComponent::GetDefaultCondition(UProtoItemData* ItemData)
+{
+	if (const UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(ItemData))
+	{
+		return WeaponData->MaxCondition > 0.f ? FMath::Clamp(WeaponData->StartingCondition, 0.f, WeaponData->MaxCondition) : -1.f;
+	}
+
+	if (const UProtoArmorData* ArmorData = Cast<UProtoArmorData>(ItemData))
+	{
+		return ArmorData->MaxCondition > 0.f ? FMath::Clamp(ArmorData->StartingCondition, 0.f, ArmorData->MaxCondition) : -1.f;
+	}
+
+	return -1.f;
+}
+
+float UProtoInventoryComponent::GetMaxCondition(UProtoItemData* ItemData)
+{
+	if (const UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(ItemData))
+	{
+		return WeaponData->MaxCondition;
+	}
+
+	if (const UProtoArmorData* ArmorData = Cast<UProtoArmorData>(ItemData))
+	{
+		return ArmorData->MaxCondition;
+	}
+
+	return 0.f;
 }

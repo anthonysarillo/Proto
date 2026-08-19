@@ -1,0 +1,156 @@
+﻿// Sarillo Creative Co.
+
+#include "UI/PlayerDisplay/ProtoEquippedWeaponDisplay.h"
+
+#include "Characters/Components/ProtoEquipmentComponent.h"
+#include "Characters/Player/ProtoPlayer.h"
+#include "Components/Border.h"
+#include "Components/ProgressBar.h"
+#include "Components/TextBlock.h"
+#include "Data/Items/ProtoWeaponData.h"
+
+void UProtoEquippedWeaponDisplay::NativeConstruct()
+{
+	Super::NativeConstruct();
+
+	SetVisibility(ESlateVisibility::HitTestInvisible);
+	RefreshBorderVisibility();
+	RefreshEquippedWeaponDisplay();
+}
+
+void UProtoEquippedWeaponDisplay::NativeDestruct()
+{
+	UnbindEquipmentDelegates();
+
+	Super::NativeDestruct();
+}
+
+void UProtoEquippedWeaponDisplay::SetOwningProtoPlayer(AProtoPlayer* NewOwningProtoPlayer)
+{
+	if (OwningProtoPlayer == NewOwningProtoPlayer)
+	{
+		RefreshEquippedWeaponDisplay();
+		return;
+	}
+
+	UnbindEquipmentDelegates();
+	OwningProtoPlayer = NewOwningProtoPlayer;
+	BindEquipmentDelegates();
+	RefreshEquippedWeaponDisplay();
+}
+
+void UProtoEquippedWeaponDisplay::RefreshEquippedWeaponDisplay()
+{
+	UProtoWeaponData* EquippedWeaponData = nullptr;
+	int32 ClipAmmo = 0;
+	int32 ReserveAmmo = 0;
+	float Condition = -1.f;
+	float MaxCondition = 0.f;
+	const bool bShouldShowWeaponInfo = IsValid(OwningProtoPlayer) && OwningProtoPlayer->IsCombatReady();
+
+	if (bShouldShowWeaponInfo)
+	{
+		if (UProtoEquipmentComponent* EquipmentComponent = OwningProtoPlayer->GetEquipmentComponent())
+		{
+			EquippedWeaponData = EquipmentComponent->GetEquippedWeaponData();
+			ClipAmmo = EquipmentComponent->GetEquippedWeaponClipAmmo();
+			ReserveAmmo = EquipmentComponent->GetEquippedWeaponReserveAmmo();
+			Condition = EquipmentComponent->GetEquippedWeaponCondition();
+			MaxCondition = EquipmentComponent->GetEquippedWeaponMaxCondition();
+		}
+	}
+
+	if (IsValid(EquippedWeaponNameText))
+	{
+		EquippedWeaponNameText->SetText(bShouldShowWeaponInfo && IsValid(EquippedWeaponData)
+			? EquippedWeaponData->DisplayName
+			: FText::GetEmpty());
+	}
+
+	if (IsValid(EquippedWeaponAmmoText))
+	{
+		if (bShouldShowWeaponInfo && IsValid(EquippedWeaponData) && EquippedWeaponData->UsesAmmo())
+		{
+			EquippedWeaponAmmoText->SetText(FText::Format(
+				NSLOCTEXT("ProtoEquippedWeaponDisplay", "AmmoFormat", "{0} / {1}"),
+				FText::AsNumber(ClipAmmo),
+				FText::AsNumber(ReserveAmmo)));
+			EquippedWeaponAmmoText->SetVisibility(ESlateVisibility::HitTestInvisible);
+		}
+		else
+		{
+			EquippedWeaponAmmoText->SetText(FText::GetEmpty());
+			EquippedWeaponAmmoText->SetVisibility(ESlateVisibility::HitTestInvisible);
+		}
+	}
+
+	if (IsValid(EquippedWeaponDurabilityBar))
+	{
+		const bool bShowDurability = bShouldShowWeaponInfo && MaxCondition > 0.f;
+		EquippedWeaponDurabilityBar->SetPercent(bShowDurability ? FMath::Clamp(Condition / MaxCondition, 0.f, 1.f) : 0.f);
+		EquippedWeaponDurabilityBar->SetVisibility(bShowDurability ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+
+	RefreshBorderVisibility();
+}
+
+void UProtoEquippedWeaponDisplay::HandleEquippedWeaponChanged(UProtoWeaponData* EquippedWeaponData)
+{
+	RefreshEquippedWeaponDisplay();
+}
+
+void UProtoEquippedWeaponDisplay::HandleWeaponAmmoChanged(UProtoWeaponData* EquippedWeaponData, int32 ClipAmmo, int32 ReserveAmmo)
+{
+	RefreshEquippedWeaponDisplay();
+}
+
+void UProtoEquippedWeaponDisplay::HandleWeaponConditionChanged(UProtoWeaponData* EquippedWeaponData, float Condition, float MaxCondition)
+{
+	RefreshEquippedWeaponDisplay();
+}
+
+void UProtoEquippedWeaponDisplay::BindEquipmentDelegates()
+{
+	BoundEquipmentComponent = IsValid(OwningProtoPlayer) ? OwningProtoPlayer->GetEquipmentComponent() : nullptr;
+	if (!IsValid(BoundEquipmentComponent))
+	{
+		return;
+	}
+
+	BoundEquipmentComponent->OnEquippedWeaponChanged.AddUniqueDynamic(this, &ThisClass::HandleEquippedWeaponChanged);
+	BoundEquipmentComponent->OnWeaponAmmoChanged.AddUniqueDynamic(this, &ThisClass::HandleWeaponAmmoChanged);
+	BoundEquipmentComponent->OnWeaponConditionChanged.AddUniqueDynamic(this, &ThisClass::HandleWeaponConditionChanged);
+}
+
+void UProtoEquippedWeaponDisplay::UnbindEquipmentDelegates()
+{
+	if (!IsValid(BoundEquipmentComponent))
+	{
+		return;
+	}
+
+	BoundEquipmentComponent->OnEquippedWeaponChanged.RemoveDynamic(this, &ThisClass::HandleEquippedWeaponChanged);
+	BoundEquipmentComponent->OnWeaponAmmoChanged.RemoveDynamic(this, &ThisClass::HandleWeaponAmmoChanged);
+	BoundEquipmentComponent->OnWeaponConditionChanged.RemoveDynamic(this, &ThisClass::HandleWeaponConditionChanged);
+	BoundEquipmentComponent = nullptr;
+}
+
+void UProtoEquippedWeaponDisplay::RefreshBorderVisibility()
+{
+	SetVisibility(ESlateVisibility::HitTestInvisible);
+
+	if (IsValid(EquippedWeaponDurabilityBorder))
+	{
+		EquippedWeaponDurabilityBorder->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+
+	if (IsValid(EquippedWeaponNameBorder))
+	{
+		EquippedWeaponNameBorder->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+
+	if (IsValid(EquippedWeaponAmmoBorder))
+	{
+		EquippedWeaponAmmoBorder->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+}

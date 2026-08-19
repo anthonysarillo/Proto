@@ -78,7 +78,6 @@ private:
 	AProtoPlayer* GetAttackingPlayer(const FGameplayAbilityActorInfo* ActorInfo) const;
 	UProtoWeaponData* GetWeaponData(const AProtoPlayer* AttackingPlayer) const;
 	bool IsRangedWeapon(const UProtoWeaponData* WeaponData) const;
-	bool IsWeaponBroken(const UProtoWeaponData* WeaponData) const;
 	bool IsAttackRateReady(const AProtoPlayer* AttackingPlayer, const UProtoWeaponData* WeaponData) const;
 	UAnimMontage* GetAttackMontage(const AProtoPlayer* AttackingPlayer, const UProtoWeaponData* WeaponData) const;
 	float GetAttackMontagePlayRate(const UProtoWeaponData* WeaponData, const UAnimMontage* AttackMontage) const;
