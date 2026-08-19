@@ -56,19 +56,35 @@ void UProtoPlayerAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	IsBlocking = ProtoPlayer->IsBlocking();
 	WeaponAnimType = ProtoPlayer->GetWeaponAnimType();
 
-	UseStealthLocomotion = IsStealthed && !IsFalling;
-	UseUpperBodyCombat = ProtoPlayer->IsWeaponReadyAnimationPoseActive() && !IsFalling;
+	const bool bWeaponReadyPoseActive = ProtoPlayer->IsWeaponReadyAnimationPoseActive() && !IsFalling;
+	const bool bUsesFullBodyCombat =
+		WeaponAnimType == EProtoPlayerWeaponAnimType::Fists
+		|| WeaponAnimType == EProtoPlayerWeaponAnimType::OneHandedMelee
+		|| WeaponAnimType == EProtoPlayerWeaponAnimType::TwoHandedMelee;
+	const bool bUsesUpperBodyCombat =
+		WeaponAnimType == EProtoPlayerWeaponAnimType::Pistol
+		|| WeaponAnimType == EProtoPlayerWeaponAnimType::Rifle
+		|| WeaponAnimType == EProtoPlayerWeaponAnimType::Shotgun
+		|| WeaponAnimType == EProtoPlayerWeaponAnimType::Explosive;
+
+	const bool bAnySlotAction = IsDrawing || IsHolstering || IsAttacking || IsReloading || IsThrowing;
+
+	UseFullBodySlot = bAnySlotAction && bUsesFullBodyCombat;
+	UseUpperBodySlot = bAnySlotAction && bUsesUpperBodyCombat;
+	UseFullBodyCombat = bWeaponReadyPoseActive && bUsesFullBodyCombat;
+	UseStealthLocomotion = IsStealthed && !IsFalling && !UseFullBodyCombat && !UseFullBodySlot;
+	UseUpperBodyCombat = bWeaponReadyPoseActive && bUsesUpperBodyCombat;
 	UseUpperBodyAim = UseUpperBodyCombat && IsAiming;
 	UseUpperBodyBlock = UseUpperBodyCombat && IsBlocking;
-	UseUpperBodySlot = IsDrawing || IsHolstering || IsAttacking || IsReloading || IsThrowing;
-	UseLowerBodyOnly = !UseUpperBodyCombat && !UseUpperBodySlot;
+	UseLowerBodyOnly = !UseFullBodyCombat && !UseUpperBodyCombat && !UseFullBodySlot && !UseUpperBodySlot;
 	UpperBodyWeaponAnimType = UseUpperBodyCombat ? WeaponAnimType : EProtoPlayerWeaponAnimType::Unarmed;
 
-	const bool bCanUseReadyWeaponMovement = UseUpperBodyCombat && !UseStealthLocomotion;
-	UseFistsMovement = bCanUseReadyWeaponMovement && WeaponAnimType == EProtoPlayerWeaponAnimType::Fists;
-	UsePistolMovement = bCanUseReadyWeaponMovement && WeaponAnimType == EProtoPlayerWeaponAnimType::Pistol;
-	UseRifleMovement = bCanUseReadyWeaponMovement && WeaponAnimType == EProtoPlayerWeaponAnimType::Rifle;
-	UseMeleeMovement = bCanUseReadyWeaponMovement && WeaponAnimType == EProtoPlayerWeaponAnimType::OneHandedMelee;
+	UseFistsMovement = UseFullBodyCombat && WeaponAnimType == EProtoPlayerWeaponAnimType::Fists;
+	UsePistolMovement = UseUpperBodyCombat && WeaponAnimType == EProtoPlayerWeaponAnimType::Pistol;
+	UseRifleMovement = UseUpperBodyCombat && WeaponAnimType == EProtoPlayerWeaponAnimType::Rifle;
+	UseMeleeMovement = UseFullBodyCombat
+		&& (WeaponAnimType == EProtoPlayerWeaponAnimType::OneHandedMelee
+			|| WeaponAnimType == EProtoPlayerWeaponAnimType::TwoHandedMelee);
 	UseDefaultMovement = !UseFistsMovement && !UsePistolMovement && !UseRifleMovement && !UseMeleeMovement;
 
 	UsePistolAimPose = UseUpperBodyAim && WeaponAnimType == EProtoPlayerWeaponAnimType::Pistol;

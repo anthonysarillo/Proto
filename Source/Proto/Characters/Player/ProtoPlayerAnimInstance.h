@@ -75,6 +75,9 @@ private:
 	bool UseStealthLocomotion = false;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Layering", meta=(AllowPrivateAccess="true"))
+	bool UseFullBodyCombat = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Layering", meta=(AllowPrivateAccess="true"))
 	bool UseUpperBodyCombat = false;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Layering", meta=(AllowPrivateAccess="true"))
@@ -82,6 +85,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Layering", meta=(AllowPrivateAccess="true"))
 	bool UseUpperBodyBlock = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Layering", meta=(AllowPrivateAccess="true"))
+	bool UseFullBodySlot = false;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|Layering", meta=(AllowPrivateAccess="true"))
 	bool UseUpperBodySlot = false;

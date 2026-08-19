@@ -533,7 +533,8 @@ bool AProtoPlayer::ShouldAimInputBlock() const
 	}
 
 	return WeaponAnimType == EProtoPlayerWeaponAnimType::Fists
-		|| WeaponAnimType == EProtoPlayerWeaponAnimType::OneHandedMelee;
+		|| WeaponAnimType == EProtoPlayerWeaponAnimType::OneHandedMelee
+		|| WeaponAnimType == EProtoPlayerWeaponAnimType::TwoHandedMelee;
 }
 
 bool AProtoPlayer::ShouldAimInputWeaponAim() const
@@ -544,7 +545,8 @@ bool AProtoPlayer::ShouldAimInputWeaponAim() const
 	}
 
 	return WeaponAnimType == EProtoPlayerWeaponAnimType::Pistol
-		|| WeaponAnimType == EProtoPlayerWeaponAnimType::Rifle;
+		|| WeaponAnimType == EProtoPlayerWeaponAnimType::Rifle
+		|| WeaponAnimType == EProtoPlayerWeaponAnimType::Shotgun;
 }
 
 void AProtoPlayer::FinishHolsterWeapon()
