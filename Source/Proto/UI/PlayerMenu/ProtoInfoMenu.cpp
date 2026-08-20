@@ -5,6 +5,7 @@
 
 #include "Components/Button.h"
 #include "Components/WidgetSwitcher.h"
+#include "UI/PlayerMenu/InfoMenu/ProtoMapMenu.h"
 #include "UI/PlayerMenu/InfoMenu/ProtoQuestsMenu.h"
 
 void UProtoInfoMenu::NativeOnInitialized()
@@ -30,10 +31,19 @@ void UProtoInfoMenu::SetQuestComponent(UProtoQuestComponent* NewQuestComponent)
 	}
 }
 
+void UProtoInfoMenu::SetLocationComponent(UProtoLocationComponent* NewLocationComponent)
+{
+	if (IsValid(MapMenu))
+	{
+		MapMenu->SetLocationComponent(NewLocationComponent);
+	}
+}
+
 void UProtoInfoMenu::ShowMapMenu()
 {
 	if (IsValid(InfoMenuSwitcher) && IsValid(MapMenu))
 	{
+		MapMenu->RefreshLocations();
 		InfoMenuSwitcher->SetActiveWidget(MapMenu);
 	}
 }

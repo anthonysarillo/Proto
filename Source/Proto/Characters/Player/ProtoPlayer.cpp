@@ -4,6 +4,7 @@
 #include "ProtoPlayer.h"
 
 #include "EnhancedInputComponent.h"
+#include "Components/ProtoLocationComponent.h"
 #include "Components/ProtoPlayerCameraComponent.h"
 #include "Components/ProtoQuestComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
@@ -30,6 +31,7 @@ AProtoPlayer::AProtoPlayer()
 	GetCharacterMovement()->JumpZVelocity = 320.f;
 	
 	QuestComponent = CreateDefaultSubobject<UProtoQuestComponent>("QuestComponent");
+	LocationComponent = CreateDefaultSubobject<UProtoLocationComponent>("LocationComponent");
 
 	SpringArm = CreateDefaultSubobject<UProtoPlayerSpringArmComponent>("SpringArm");
 	SpringArm->SetupAttachment(GetRootComponent());

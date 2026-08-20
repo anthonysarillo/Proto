@@ -13,6 +13,7 @@ class UGameplayAbility;
 class UProtoWeaponData;
 class UProtoPlayerCameraComponent;
 class UProtoPlayerSpringArmComponent;
+class UProtoLocationComponent;
 class UProtoQuestComponent;
 
 UCLASS()
@@ -76,6 +77,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Player|Components")
 	UProtoQuestComponent* GetQuestComponent() const { return QuestComponent; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Components")
+	UProtoLocationComponent* GetLocationComponent() const { return LocationComponent; }
 	
 protected:
 
@@ -83,6 +87,10 @@ private:
 	// Player | Components | Quest
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoQuestComponent> QuestComponent;
+
+	// Player | Components | Location
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoLocationComponent> LocationComponent;
 
 	// Player | Components | SpringArm
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))

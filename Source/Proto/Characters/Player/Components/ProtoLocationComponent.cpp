@@ -1,0 +1,139 @@
+﻿// Sarillo Creative Co.
+
+
+#include "Characters/Player/Components/ProtoLocationComponent.h"
+
+#include "Characters/Player/ProtoPlayer.h"
+#include "Characters/Player/Core/ProtoPlayerController.h"
+
+UProtoLocationComponent::UProtoLocationComponent()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+}
+
+bool UProtoLocationComponent::DiscoverLocation(UProtoLocationData* LocationData)
+{
+	if (!IsValid(LocationData) || LocationData->LocationId.IsNone())
+	{
+		return false;
+	}
+
+	if (IsLocationDiscovered(LocationData))
+	{
+		SetCurrentLocation(LocationData);
+		return false;
+	}
+
+	FProtoDiscoveredLocation DiscoveredLocation;
+	DiscoveredLocation.LocationData = LocationData;
+	DiscoveredLocations.Add(DiscoveredLocation);
+
+	SetCurrentLocation(LocationData);
+	QueueLocationDiscoveredPopup(LocationData);
+	OnLocationsChanged.Broadcast();
+	return true;
+}
+
+bool UProtoLocationComponent::SetCurrentLocation(UProtoLocationData* LocationData)
+{
+	if (CurrentLocation == LocationData)
+	{
+		return false;
+	}
+
+	CurrentLocation = LocationData;
+	OnCurrentLocationChanged.Broadcast(CurrentLocation);
+	return true;
+}
+
+bool UProtoLocationComponent::IsLocationDiscovered(UProtoLocationData* LocationData) const
+{
+	if (!IsValid(LocationData))
+	{
+		return false;
+	}
+
+	for (const FProtoDiscoveredLocation& DiscoveredLocation : DiscoveredLocations)
+	{
+		if (DiscoveredLocation.LocationData == LocationData)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+FProtoSavedLocationState UProtoLocationComponent::MakeSaveData() const
+{
+	FProtoSavedLocationState SaveData;
+	SaveData.CurrentLocation = CurrentLocation.Get();
+
+	for (const FProtoDiscoveredLocation& DiscoveredLocation : DiscoveredLocations)
+	{
+		if (IsValid(DiscoveredLocation.LocationData))
+		{
+			SaveData.DiscoveredLocations.Add(DiscoveredLocation.LocationData.Get());
+		}
+	}
+
+	return SaveData;
+}
+
+void UProtoLocationComponent::ApplySaveData(const FProtoSavedLocationState& SaveData)
+{
+	DiscoveredLocations.Reset();
+	CurrentLocation = nullptr;
+
+	for (const TSoftObjectPtr<UProtoLocationData>& SavedLocationData : SaveData.DiscoveredLocations)
+	{
+		UProtoLocationData* LocationData = ResolveSavedLocationData(SavedLocationData);
+		if (!IsValid(LocationData))
+		{
+			continue;
+		}
+
+		FProtoDiscoveredLocation DiscoveredLocation;
+		DiscoveredLocation.LocationData = LocationData;
+		DiscoveredLocations.Add(DiscoveredLocation);
+	}
+
+	UProtoLocationData* SavedCurrentLocation = ResolveSavedLocationData(SaveData.CurrentLocation);
+	CurrentLocation = IsLocationDiscovered(SavedCurrentLocation) ? SavedCurrentLocation : nullptr;
+
+	OnCurrentLocationChanged.Broadcast(CurrentLocation);
+	OnLocationsChanged.Broadcast();
+}
+
+UProtoLocationData* UProtoLocationComponent::ResolveSavedLocationData(const TSoftObjectPtr<UProtoLocationData>& SavedLocationData) const
+{
+	if (SavedLocationData.IsNull())
+	{
+		return nullptr;
+	}
+
+	UProtoLocationData* LocationData = SavedLocationData.Get();
+	if (IsValid(LocationData))
+	{
+		return LocationData;
+	}
+
+	TSoftObjectPtr<UProtoLocationData> LocationDataToLoad = SavedLocationData;
+	return LocationDataToLoad.LoadSynchronous();
+}
+
+void UProtoLocationComponent::QueueLocationDiscoveredPopup(UProtoLocationData* LocationData) const
+{
+	if (!IsValid(LocationData))
+	{
+		return;
+	}
+
+	if (const AProtoPlayer* OwningPlayer = Cast<AProtoPlayer>(GetOwner()))
+	{
+		if (AProtoPlayerController* PlayerController = OwningPlayer->GetProtoPlayerController())
+		{
+			PlayerController->QueueLocationDiscoveredPopup(LocationData->DisplayName);
+		}
+	}
+}

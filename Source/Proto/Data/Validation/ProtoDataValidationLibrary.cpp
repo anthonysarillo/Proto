@@ -1,0 +1,112 @@
+﻿// Sarillo Creative Co.
+
+
+#include "Data/Validation/ProtoDataValidationLibrary.h"
+
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "Contact/ProtoContactableData.h"
+#include "Data/Items/ProtoItemData.h"
+#include "Data/Locations/ProtoLocationData.h"
+#include "Data/Quests/ProtoQuestData.h"
+#include "Modules/ModuleManager.h"
+
+TArray<FText> UProtoDataValidationLibrary::ValidateProtoDataAsset(const UObject* DataAsset)
+{
+	if (const UProtoItemData* ItemData = Cast<UProtoItemData>(DataAsset))
+	{
+		return ItemData->ValidateData();
+	}
+
+	if (const UProtoContactableData* ContactableData = Cast<UProtoContactableData>(DataAsset))
+	{
+		return ContactableData->ValidateData();
+	}
+
+	if (const UProtoQuestData* QuestData = Cast<UProtoQuestData>(DataAsset))
+	{
+		return QuestData->ValidateData();
+	}
+
+	if (const UProtoLocationData* LocationData = Cast<UProtoLocationData>(DataAsset))
+	{
+		return LocationData->ValidateData();
+	}
+
+	return TArray<FText>();
+}
+
+FProtoDataValidationResult UProtoDataValidationLibrary::ValidateAllProtoDataAssets()
+{
+	return ValidateProtoDataAssetsInPath(FName(TEXT("/Game/Proto")));
+}
+
+FProtoDataValidationResult UProtoDataValidationLibrary::ValidateProtoDataAssetsInPath(FName PackagePath)
+{
+	FProtoDataValidationResult Result;
+
+	if (PackagePath.IsNone())
+	{
+		Result.Warnings.Add(NSLOCTEXT("ProtoDataValidation", "MissingPackagePath", "PackagePath is None."));
+		Result.WarningCount = Result.Warnings.Num();
+		Result.bPassed = false;
+		return Result;
+	}
+
+	FAssetRegistryModule& AssetRegistryModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry");
+	IAssetRegistry& AssetRegistry = AssetRegistryModule.Get();
+
+	TArray<FAssetData> AssetDataList;
+	AssetRegistry.GetAssetsByPath(PackagePath, AssetDataList, true);
+
+	for (const FAssetData& AssetData : AssetDataList)
+	{
+		UObject* Asset = AssetData.GetAsset();
+		if (!IsValid(Asset) || !IsSupportedProtoDataAsset(Asset))
+		{
+			continue;
+		}
+
+		++Result.CheckedAssetCount;
+
+		const TArray<FText> AssetWarnings = ValidateProtoDataAsset(Asset);
+		for (const FText& AssetWarning : AssetWarnings)
+		{
+			Result.Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoDataValidation", "AssetWarningFormat", "{0}: {1}"),
+				FText::FromName(AssetData.AssetName),
+				AssetWarning));
+		}
+	}
+
+	Result.WarningCount = Result.Warnings.Num();
+	Result.bPassed = Result.WarningCount == 0;
+
+	if (Result.bPassed)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Proto data validation passed. CheckedAssets=%d Path=%s."),
+			Result.CheckedAssetCount,
+			*PackagePath.ToString());
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Proto data validation found %d warning(s). CheckedAssets=%d Path=%s."),
+			Result.WarningCount,
+			Result.CheckedAssetCount,
+			*PackagePath.ToString());
+
+		for (const FText& Warning : Result.Warnings)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("%s"), *Warning.ToString());
+		}
+	}
+
+	return Result;
+}
+
+bool UProtoDataValidationLibrary::IsSupportedProtoDataAsset(const UObject* DataAsset)
+{
+	return DataAsset->IsA<UProtoItemData>()
+		|| DataAsset->IsA<UProtoContactableData>()
+		|| DataAsset->IsA<UProtoQuestData>()
+		|| DataAsset->IsA<UProtoLocationData>();
+}

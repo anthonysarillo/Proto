@@ -4,6 +4,7 @@
 
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Player/ProtoPlayer.h"
+#include "Characters/Player/Components/ProtoLocationComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Blueprint/WidgetTree.h"
@@ -51,6 +52,8 @@ void UProtoPlayerMenu::NativeDestruct()
 {
 	BindInventoryComponent(nullptr);
 	BindEquipmentComponent(nullptr);
+	BindQuestComponent(nullptr);
+	BindLocationComponent(nullptr);
 	Super::NativeDestruct();
 }
 
@@ -61,6 +64,7 @@ void UProtoPlayerMenu::SetOwningProtoCharacter(AProtoCharacter* NewOwningCharact
 	BindEquipmentComponent(IsValid(OwningCharacter) ? OwningCharacter->GetEquipmentComponent() : nullptr);
 	AProtoPlayer* OwningPlayer = Cast<AProtoPlayer>(OwningCharacter);
 	BindQuestComponent(IsValid(OwningPlayer) ? OwningPlayer->GetQuestComponent() : nullptr);
+	BindLocationComponent(IsValid(OwningPlayer) ? OwningPlayer->GetLocationComponent() : nullptr);
 
 	if (IsValid(InventoryMenu))
 	{
@@ -71,6 +75,7 @@ void UProtoPlayerMenu::SetOwningProtoCharacter(AProtoCharacter* NewOwningCharact
 	if (IsValid(InfoMenu))
 	{
 		InfoMenu->SetQuestComponent(QuestComponent);
+		InfoMenu->SetLocationComponent(LocationComponent);
 	}
 
 	RefreshStatHeader();
@@ -151,6 +156,11 @@ void UProtoPlayerMenu::BindEquipmentComponent(UProtoEquipmentComponent* NewEquip
 void UProtoPlayerMenu::BindQuestComponent(UProtoQuestComponent* NewQuestComponent)
 {
 	QuestComponent = NewQuestComponent;
+}
+
+void UProtoPlayerMenu::BindLocationComponent(UProtoLocationComponent* NewLocationComponent)
+{
+	LocationComponent = NewLocationComponent;
 }
 
 void UProtoPlayerMenu::RefreshStatHeader()

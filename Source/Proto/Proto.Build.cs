@@ -14,20 +14,21 @@ public class Proto : ModuleRules
 		});
 	
 		PublicDependencyModuleNames.AddRange(new string[]
-			{ 
-				"Core",
-				"CoreUObject",
-				"Engine",
-				"InputCore",
-				"EnhancedInput",
-				"GameplayTags",
-				"GameplayTasks",
-				"GameplayAbilities",
-				"SlateCore",
-				"Slate",
-				"UMG",
-				"AIModule",
-			});
+		{ 
+			"Core",
+			"CoreUObject",
+			"Engine",
+			"InputCore",
+			"EnhancedInput",
+			"GameplayTags",
+			"GameplayTasks",
+			"GameplayAbilities",
+			"SlateCore",
+			"Slate",
+			"UMG",
+			"AIModule",
+			"AssetRegistry",
+		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });
 	}

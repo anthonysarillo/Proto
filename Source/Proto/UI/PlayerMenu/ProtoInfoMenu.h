@@ -7,9 +7,10 @@
 #include "ProtoInfoMenu.generated.h"
 
 class UButton;
+class UProtoLocationComponent;
+class UProtoMapMenu;
 class UProtoQuestComponent;
 class UProtoQuestsMenu;
-class UWidget;
 class UWidgetSwitcher;
 
 UCLASS()
@@ -22,6 +23,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
 	void SetQuestComponent(UProtoQuestComponent* NewQuestComponent);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
+	void SetLocationComponent(UProtoLocationComponent* NewLocationComponent);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
 	void ShowMapMenu();
@@ -40,7 +44,7 @@ private:
 	TObjectPtr<UWidgetSwitcher> InfoMenuSwitcher;
 
 	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UWidget> MapMenu;
+	TObjectPtr<UProtoMapMenu> MapMenu;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoQuestsMenu> QuestsMenu;

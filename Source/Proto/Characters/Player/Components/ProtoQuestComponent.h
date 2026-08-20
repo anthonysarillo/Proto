@@ -34,6 +34,33 @@ struct FProtoActiveQuest
 	EProtoQuestRuntimeStatus Status = EProtoQuestRuntimeStatus::Inactive;
 };
 
+USTRUCT(BlueprintType)
+struct FProtoSavedQuest
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Quest|Save")
+	TSoftObjectPtr<UProtoQuestData> QuestData;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Quest|Save")
+	int32 CurrentStageNumber = INDEX_NONE;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Quest|Save")
+	EProtoQuestRuntimeStatus Status = EProtoQuestRuntimeStatus::Inactive;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoSavedQuestState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Quest|Save")
+	TArray<FProtoSavedQuest> Quests;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Quest|Save")
+	TSoftObjectPtr<UProtoQuestData> CurrentQuestData;
+};
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FProtoQuestListChanged);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FProtoCurrentQuestChanged, UProtoQuestData*, CurrentQuestData);
 
@@ -75,6 +102,12 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Quest")
 	FProtoActiveQuest GetCurrentQuest() const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Quest|Save")
+	FProtoSavedQuestState MakeSaveData() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Quest|Save")
+	void ApplySaveData(const FProtoSavedQuestState& SaveData);
+
 	UPROPERTY(BlueprintAssignable, Category="Proto|Quest")
 	FProtoQuestListChanged OnQuestsChanged;
 
@@ -95,6 +128,7 @@ private:
 
 	FProtoActiveQuest* FindQuest(UProtoQuestData* QuestData);
 	const FProtoActiveQuest* FindQuest(UProtoQuestData* QuestData) const;
+	UProtoQuestData* ResolveSavedQuestData(const TSoftObjectPtr<UProtoQuestData>& SavedQuestData) const;
 	void SetCurrentQuestInternal(UProtoQuestData* NewCurrentQuestData);
 	void RefreshCurrentQuestAfterStatusChange(UProtoQuestData* ChangedQuestData);
 	UProtoQuestData* FindFirstActiveQuestData() const;

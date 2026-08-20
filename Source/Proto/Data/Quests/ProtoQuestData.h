@@ -49,6 +49,9 @@ class PROTO_API UProtoQuestData : public UDataAsset
 	GENERATED_BODY()
 
 public:
+	UFUNCTION(BlueprintCallable, Category="Proto|Quest|Validation")
+	TArray<FText> ValidateData() const;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Quest")
 	FName QuestId = NAME_None;
 

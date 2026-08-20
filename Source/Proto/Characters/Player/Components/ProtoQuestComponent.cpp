@@ -187,6 +187,70 @@ FProtoActiveQuest UProtoQuestComponent::GetCurrentQuest() const
 	return Quest ? *Quest : FProtoActiveQuest();
 }
 
+FProtoSavedQuestState UProtoQuestComponent::MakeSaveData() const
+{
+	FProtoSavedQuestState SaveData;
+	SaveData.CurrentQuestData = CurrentQuestData.Get();
+
+	for (const FProtoActiveQuest& Quest : Quests)
+	{
+		if (!IsValid(Quest.QuestData))
+		{
+			continue;
+		}
+
+		FProtoSavedQuest SavedQuest;
+		SavedQuest.QuestData = Quest.QuestData.Get();
+		SavedQuest.CurrentStageNumber = Quest.CurrentStageNumber;
+		SavedQuest.Status = Quest.Status;
+		SaveData.Quests.Add(SavedQuest);
+	}
+
+	return SaveData;
+}
+
+void UProtoQuestComponent::ApplySaveData(const FProtoSavedQuestState& SaveData)
+{
+	Quests.Reset();
+	CurrentQuestData = nullptr;
+
+	for (const FProtoSavedQuest& SavedQuest : SaveData.Quests)
+	{
+		UProtoQuestData* QuestData = ResolveSavedQuestData(SavedQuest.QuestData);
+		if (!IsValid(QuestData))
+		{
+			continue;
+		}
+
+		const int32 SavedStageNumber = SavedQuest.CurrentStageNumber;
+		const bool bHasSavedStage = QuestData->FindStageByNumber(SavedStageNumber) != nullptr;
+		const int32 RuntimeStageNumber = bHasSavedStage ? SavedStageNumber : QuestData->GetFirstStageNumber();
+		if (RuntimeStageNumber == INDEX_NONE)
+		{
+			continue;
+		}
+
+		FProtoActiveQuest RuntimeQuest;
+		RuntimeQuest.QuestData = QuestData;
+		RuntimeQuest.CurrentStageNumber = RuntimeStageNumber;
+		RuntimeQuest.Status = SavedQuest.Status;
+		Quests.Add(RuntimeQuest);
+	}
+
+	UProtoQuestData* SavedCurrentQuestData = ResolveSavedQuestData(SaveData.CurrentQuestData);
+	if (IsQuestActive(SavedCurrentQuestData))
+	{
+		CurrentQuestData = SavedCurrentQuestData;
+	}
+	else
+	{
+		CurrentQuestData = FindFirstActiveQuestData();
+	}
+
+	OnCurrentQuestChanged.Broadcast(CurrentQuestData);
+	OnQuestsChanged.Broadcast();
+}
+
 FProtoActiveQuest* UProtoQuestComponent::FindQuest(UProtoQuestData* QuestData)
 {
 	if (!IsValid(QuestData))
@@ -221,6 +285,23 @@ const FProtoActiveQuest* UProtoQuestComponent::FindQuest(UProtoQuestData* QuestD
 	}
 
 	return nullptr;
+}
+
+UProtoQuestData* UProtoQuestComponent::ResolveSavedQuestData(const TSoftObjectPtr<UProtoQuestData>& SavedQuestData) const
+{
+	if (SavedQuestData.IsNull())
+	{
+		return nullptr;
+	}
+
+	UProtoQuestData* QuestData = SavedQuestData.Get();
+	if (IsValid(QuestData))
+	{
+		return QuestData;
+	}
+
+	TSoftObjectPtr<UProtoQuestData> QuestDataToLoad = SavedQuestData;
+	return QuestDataToLoad.LoadSynchronous();
 }
 
 void UProtoQuestComponent::SetCurrentQuestInternal(UProtoQuestData* NewCurrentQuestData)

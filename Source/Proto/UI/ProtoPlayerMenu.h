@@ -12,6 +12,7 @@ class UProtoEquipmentComponent;
 class UProtoInfoMenu;
 class UProtoInventoryComponent;
 class UProtoInventoryMenu;
+class UProtoLocationComponent;
 class UProtoQuestComponent;
 class UProtoStatHeader;
 class UWidgetSwitcher;
@@ -67,6 +68,9 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoQuestComponent> QuestComponent;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoLocationComponent> LocationComponent;
+
 	UFUNCTION()
 	void HandleInventoryButtonClicked();
 
@@ -82,5 +86,6 @@ private:
 	void BindInventoryComponent(UProtoInventoryComponent* NewInventoryComponent);
 	void BindEquipmentComponent(UProtoEquipmentComponent* NewEquipmentComponent);
 	void BindQuestComponent(UProtoQuestComponent* NewQuestComponent);
+	void BindLocationComponent(UProtoLocationComponent* NewLocationComponent);
 	void RefreshStatHeader();
 };
