@@ -18,6 +18,7 @@ void UProtoInventoryEntryWidget::NativeOnInitialized()
 
 	if (IsValid(EntryButton))
 	{
+		EntryButton->IsFocusable = false;
 		EntryButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleEntryButtonClicked);
 	}
 

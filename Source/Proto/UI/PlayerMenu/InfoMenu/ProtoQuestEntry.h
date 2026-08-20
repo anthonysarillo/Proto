@@ -22,7 +22,7 @@ public:
 	virtual void NativeOnInitialized() override;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Quests")
-	void SetQuest(const FProtoActiveQuest& NewQuest);
+	void SetQuest(const FProtoActiveQuest& NewQuest, bool bIsCurrentQuest);
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|UI|Quests")
 	FOnProtoQuestEntryClicked OnQuestEntryClicked;
@@ -39,6 +39,9 @@ private:
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Quests", meta=(AllowPrivateAccess="true"))
 	FProtoActiveQuest Quest;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Quests", meta=(AllowPrivateAccess="true"))
+	bool bCurrentQuest = false;
 
 	UFUNCTION()
 	void HandleQuestButtonClicked();

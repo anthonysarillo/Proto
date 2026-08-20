@@ -6,7 +6,9 @@
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
+#include "Components/Widget.h"
 #include "Components/WidgetSwitcher.h"
 #include "UI/PlayerMenu/ProtoInfoMenu.h"
 #include "UI/PlayerMenu/ProtoInventoryMenu.h"
@@ -15,6 +17,8 @@
 void UProtoPlayerMenu::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
+
+	DisableButtonKeyboardFocus();
 
 	if (IsValid(InventoryButton))
 	{
@@ -25,6 +29,22 @@ void UProtoPlayerMenu::NativeOnInitialized()
 	{
 		InfoButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleInfoButtonClicked);
 	}
+}
+
+void UProtoPlayerMenu::DisableButtonKeyboardFocus() const
+{
+	if (!IsValid(WidgetTree))
+	{
+		return;
+	}
+
+	WidgetTree->ForEachWidget([](UWidget* Widget)
+	{
+		if (UButton* Button = Cast<UButton>(Widget))
+		{
+			Button->IsFocusable = false;
+		}
+	});
 }
 
 void UProtoPlayerMenu::NativeDestruct()

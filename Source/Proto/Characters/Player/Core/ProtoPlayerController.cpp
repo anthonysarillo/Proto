@@ -196,6 +196,7 @@ void AProtoPlayerController::ShowPlayerMenu()
 	bShowMouseCursor = true;
 
 	FInputModeGameAndUI InputMode;
+	InputMode.SetWidgetToFocus(PlayerMenu->TakeWidget());
 	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 	InputMode.SetHideCursorDuringCapture(false);
 	SetInputMode(InputMode);

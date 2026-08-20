@@ -35,6 +35,7 @@ struct FProtoActiveQuest
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FProtoQuestListChanged);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FProtoCurrentQuestChanged, UProtoQuestData*, CurrentQuestData);
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class PROTO_API UProtoQuestComponent : public UActorComponent
@@ -65,8 +66,20 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Quest")
 	bool IsQuestActive(UProtoQuestData* QuestData) const;
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Quest")
+	bool SetCurrentQuest(UProtoQuestData* NewCurrentQuestData);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Quest")
+	UProtoQuestData* GetCurrentQuestData() const { return CurrentQuestData; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Quest")
+	FProtoActiveQuest GetCurrentQuest() const;
+
 	UPROPERTY(BlueprintAssignable, Category="Proto|Quest")
 	FProtoQuestListChanged OnQuestsChanged;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|Quest")
+	FProtoCurrentQuestChanged OnCurrentQuestChanged;
 
 private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
@@ -75,10 +88,16 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
 	TArray<FProtoActiveQuest> Quests;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoQuestData> CurrentQuestData = nullptr;
+
 	virtual void BeginPlay() override;
 
 	FProtoActiveQuest* FindQuest(UProtoQuestData* QuestData);
 	const FProtoActiveQuest* FindQuest(UProtoQuestData* QuestData) const;
+	void SetCurrentQuestInternal(UProtoQuestData* NewCurrentQuestData);
+	void RefreshCurrentQuestAfterStatusChange(UProtoQuestData* ChangedQuestData);
+	UProtoQuestData* FindFirstActiveQuestData() const;
 	void QueueQuestStartedPopup(UProtoQuestData* QuestData, const FProtoQuestStage* FirstStage) const;
 	void QueueQuestAdvancedPopup(UProtoQuestData* QuestData, const FProtoQuestStage& CompletedStage, const FProtoQuestStage* NextStage) const;
 	void QueueQuestFinishedPopup(UProtoQuestData* QuestData, const FProtoQuestStage& FinalStage) const;

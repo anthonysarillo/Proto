@@ -39,6 +39,11 @@ bool UProtoQuestComponent::StartQuest(UProtoQuestData* QuestData)
 	NewQuest.Status = EProtoQuestRuntimeStatus::Active;
 	Quests.Add(NewQuest);
 
+	if (!IsValid(CurrentQuestData))
+	{
+		SetCurrentQuestInternal(QuestData);
+	}
+
 	QueueQuestStartedPopup(QuestData, QuestData->FindStageByNumber(NewQuest.CurrentStageNumber));
 	OnQuestsChanged.Broadcast();
 	return true;
@@ -68,6 +73,7 @@ bool UProtoQuestComponent::CompleteQuest(UProtoQuestData* QuestData)
 			}
 		}
 	}
+	RefreshCurrentQuestAfterStatusChange(QuestData);
 	OnQuestsChanged.Broadcast();
 	return true;
 }
@@ -83,6 +89,7 @@ bool UProtoQuestComponent::FailQuest(UProtoQuestData* QuestData)
 	const FProtoQuestStage* CurrentStage = QuestData->FindStageByNumber(ActiveQuest->CurrentStageNumber);
 	ActiveQuest->Status = EProtoQuestRuntimeStatus::Failed;
 	QueueQuestFailedPopup(QuestData, CurrentStage);
+	RefreshCurrentQuestAfterStatusChange(QuestData);
 	OnQuestsChanged.Broadcast();
 	return true;
 }
@@ -125,6 +132,7 @@ bool UProtoQuestComponent::AdvanceSpecificQuestByEvent(UProtoQuestData* QuestDat
 	{
 		ActiveQuest->Status = EProtoQuestRuntimeStatus::Completed;
 		QueueQuestFinishedPopup(QuestData, *CurrentStage);
+		RefreshCurrentQuestAfterStatusChange(QuestData);
 		OnQuestsChanged.Broadcast();
 		return true;
 	}
@@ -133,6 +141,7 @@ bool UProtoQuestComponent::AdvanceSpecificQuestByEvent(UProtoQuestData* QuestDat
 	{
 		ActiveQuest->Status = EProtoQuestRuntimeStatus::Failed;
 		QueueQuestFailedPopup(QuestData, CurrentStage);
+		RefreshCurrentQuestAfterStatusChange(QuestData);
 		OnQuestsChanged.Broadcast();
 		return true;
 	}
@@ -142,6 +151,7 @@ bool UProtoQuestComponent::AdvanceSpecificQuestByEvent(UProtoQuestData* QuestDat
 	{
 		ActiveQuest->Status = EProtoQuestRuntimeStatus::Completed;
 		QueueQuestFinishedPopup(QuestData, *CurrentStage);
+		RefreshCurrentQuestAfterStatusChange(QuestData);
 		OnQuestsChanged.Broadcast();
 		return true;
 	}
@@ -156,6 +166,25 @@ bool UProtoQuestComponent::IsQuestActive(UProtoQuestData* QuestData) const
 {
 	const FProtoActiveQuest* Quest = FindQuest(QuestData);
 	return Quest && Quest->Status == EProtoQuestRuntimeStatus::Active;
+}
+
+bool UProtoQuestComponent::SetCurrentQuest(UProtoQuestData* NewCurrentQuestData)
+{
+	const FProtoActiveQuest* Quest = FindQuest(NewCurrentQuestData);
+	if (!Quest || Quest->Status != EProtoQuestRuntimeStatus::Active)
+	{
+		return false;
+	}
+
+	SetCurrentQuestInternal(NewCurrentQuestData);
+	OnQuestsChanged.Broadcast();
+	return true;
+}
+
+FProtoActiveQuest UProtoQuestComponent::GetCurrentQuest() const
+{
+	const FProtoActiveQuest* Quest = FindQuest(CurrentQuestData);
+	return Quest ? *Quest : FProtoActiveQuest();
 }
 
 FProtoActiveQuest* UProtoQuestComponent::FindQuest(UProtoQuestData* QuestData)
@@ -188,6 +217,40 @@ const FProtoActiveQuest* UProtoQuestComponent::FindQuest(UProtoQuestData* QuestD
 		if (Quest.QuestData == QuestData)
 		{
 			return &Quest;
+		}
+	}
+
+	return nullptr;
+}
+
+void UProtoQuestComponent::SetCurrentQuestInternal(UProtoQuestData* NewCurrentQuestData)
+{
+	if (CurrentQuestData == NewCurrentQuestData)
+	{
+		return;
+	}
+
+	CurrentQuestData = NewCurrentQuestData;
+	OnCurrentQuestChanged.Broadcast(CurrentQuestData);
+}
+
+void UProtoQuestComponent::RefreshCurrentQuestAfterStatusChange(UProtoQuestData* ChangedQuestData)
+{
+	if (CurrentQuestData != ChangedQuestData)
+	{
+		return;
+	}
+
+	SetCurrentQuestInternal(FindFirstActiveQuestData());
+}
+
+UProtoQuestData* UProtoQuestComponent::FindFirstActiveQuestData() const
+{
+	for (const FProtoActiveQuest& Quest : Quests)
+	{
+		if (Quest.Status == EProtoQuestRuntimeStatus::Active && IsValid(Quest.QuestData))
+		{
+			return Quest.QuestData;
 		}
 	}
 

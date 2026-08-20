@@ -51,6 +51,7 @@ void UProtoQuestsMenu::RefreshQuests()
 	}
 
 	QuestScrollBox->ClearChildren();
+	SelectedQuest = FProtoActiveQuest();
 
 	if (!IsValid(QuestComponent) || !QuestEntryClass)
 	{
@@ -58,8 +59,8 @@ void UProtoQuestsMenu::RefreshQuests()
 		return;
 	}
 
-	bool bSelectedQuestStillVisible = false;
 	FProtoActiveQuest FirstActiveQuest;
+	FProtoActiveQuest CurrentQuest = QuestComponent->GetCurrentQuest();
 
 	for (const FProtoActiveQuest& Quest : QuestComponent->GetQuests())
 	{
@@ -74,7 +75,8 @@ void UProtoQuestsMenu::RefreshQuests()
 			continue;
 		}
 
-		QuestEntry->SetQuest(Quest);
+		const bool bIsCurrentQuest = IsValid(CurrentQuest.QuestData) && CurrentQuest.QuestData == Quest.QuestData;
+		QuestEntry->SetQuest(Quest, bIsCurrentQuest);
 		QuestEntry->OnQuestEntryClicked.AddUniqueDynamic(this, &ThisClass::HandleQuestEntryClicked);
 
 		if (UScrollBoxSlot* EntrySlot = Cast<UScrollBoxSlot>(QuestScrollBox->AddChild(QuestEntry)))
@@ -87,19 +89,23 @@ void UProtoQuestsMenu::RefreshQuests()
 			FirstActiveQuest = Quest;
 		}
 
-		if (IsValid(SelectedQuest.QuestData) && SelectedQuest.QuestData == Quest.QuestData)
+		if (bIsCurrentQuest)
 		{
 			SelectedQuest = Quest;
-			bSelectedQuestStillVisible = true;
 		}
 	}
 
-	if (bSelectedQuestStillVisible)
+	if (IsValid(SelectedQuest.QuestData))
 	{
 		RefreshSelectedQuestInfo();
 	}
 	else if (IsValid(FirstActiveQuest.QuestData))
 	{
+		if (QuestComponent->SetCurrentQuest(FirstActiveQuest.QuestData))
+		{
+			return;
+		}
+
 		SetSelectedQuest(FirstActiveQuest);
 	}
 	else
@@ -115,6 +121,12 @@ void UProtoQuestsMenu::HandleQuestsChanged()
 
 void UProtoQuestsMenu::HandleQuestEntryClicked(FProtoActiveQuest Quest)
 {
+	if (IsValid(QuestComponent) && Quest.Status == EProtoQuestRuntimeStatus::Active)
+	{
+		QuestComponent->SetCurrentQuest(Quest.QuestData);
+		return;
+	}
+
 	SetSelectedQuest(Quest);
 }
 

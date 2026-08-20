@@ -35,6 +35,8 @@ public:
 	void ShowInfoMenu();
 
 private:
+	void DisableButtonKeyboardFocus() const;
+
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoStatHeader> StatHeader;
 

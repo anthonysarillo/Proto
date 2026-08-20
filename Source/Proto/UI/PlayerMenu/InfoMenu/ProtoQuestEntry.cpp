@@ -14,13 +14,15 @@ void UProtoQuestEntry::NativeOnInitialized()
 
 	if (IsValid(QuestButton))
 	{
+		QuestButton->IsFocusable = false;
 		QuestButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleQuestButtonClicked);
 	}
 }
 
-void UProtoQuestEntry::SetQuest(const FProtoActiveQuest& NewQuest)
+void UProtoQuestEntry::SetQuest(const FProtoActiveQuest& NewQuest, bool bIsCurrentQuest)
 {
 	Quest = NewQuest;
+	bCurrentQuest = bIsCurrentQuest;
 
 	if (IsValid(QuestNameText))
 	{
@@ -38,7 +40,7 @@ void UProtoQuestEntry::SetQuest(const FProtoActiveQuest& NewQuest)
 	if (IsValid(QuestStatusImage))
 	{
 		QuestStatusImage->SetVisibility(ESlateVisibility::HitTestInvisible);
-		QuestStatusImage->SetRenderOpacity(bCanSelectQuest ? 1.f : 0.35f);
+		QuestStatusImage->SetRenderOpacity(bCurrentQuest ? 1.f : 0.25f);
 	}
 
 	SetRenderOpacity(bCanSelectQuest ? 1.f : 0.45f);
