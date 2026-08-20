@@ -1,0 +1,26 @@
+﻿// Sarillo Creative Co.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Characters/Player/Components/ProtoLocationComponent.h"
+#include "Characters/Player/Components/ProtoQuestComponent.h"
+#include "GameFramework/SaveGame.h"
+#include "Save/ProtoSaveTypes.h"
+#include "ProtoSaveGame.generated.h"
+
+UCLASS()
+class PROTO_API UProtoSaveGame : public USaveGame
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
+	FProtoSaveMetadata Metadata;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Quest")
+	FProtoSavedQuestState QuestState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Location")
+	FProtoSavedLocationState LocationState;
+};
