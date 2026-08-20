@@ -3,10 +3,12 @@
 #include "UI/ProtoPlayerMenu.h"
 
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Components/Button.h"
 #include "Components/WidgetSwitcher.h"
+#include "UI/PlayerMenu/ProtoInfoMenu.h"
 #include "UI/PlayerMenu/ProtoInventoryMenu.h"
 #include "UI/PlayerMenu/ProtoStatHeader.h"
 
@@ -17,6 +19,11 @@ void UProtoPlayerMenu::NativeOnInitialized()
 	if (IsValid(InventoryButton))
 	{
 		InventoryButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleInventoryButtonClicked);
+	}
+
+	if (IsValid(InfoButton))
+	{
+		InfoButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleInfoButtonClicked);
 	}
 }
 
@@ -32,11 +39,18 @@ void UProtoPlayerMenu::SetOwningProtoCharacter(AProtoCharacter* NewOwningCharact
 	OwningCharacter = NewOwningCharacter;
 	BindInventoryComponent(IsValid(OwningCharacter) ? OwningCharacter->GetInventoryComponent() : nullptr);
 	BindEquipmentComponent(IsValid(OwningCharacter) ? OwningCharacter->GetEquipmentComponent() : nullptr);
+	AProtoPlayer* OwningPlayer = Cast<AProtoPlayer>(OwningCharacter);
+	BindQuestComponent(IsValid(OwningPlayer) ? OwningPlayer->GetQuestComponent() : nullptr);
 
 	if (IsValid(InventoryMenu))
 	{
 		InventoryMenu->SetInventoryComponent(InventoryComponent);
 		InventoryMenu->SetEquipmentComponent(EquipmentComponent);
+	}
+
+	if (IsValid(InfoMenu))
+	{
+		InfoMenu->SetQuestComponent(QuestComponent);
 	}
 
 	RefreshStatHeader();
@@ -52,9 +66,23 @@ void UProtoPlayerMenu::ShowInventoryMenu()
 	}
 }
 
+void UProtoPlayerMenu::ShowInfoMenu()
+{
+	if (IsValid(PlayerMenuSwitcher) && IsValid(InfoMenu))
+	{
+		InfoMenu->ShowQuestsMenu();
+		PlayerMenuSwitcher->SetActiveWidget(InfoMenu);
+	}
+}
+
 void UProtoPlayerMenu::HandleInventoryButtonClicked()
 {
 	ShowInventoryMenu();
+}
+
+void UProtoPlayerMenu::HandleInfoButtonClicked()
+{
+	ShowInfoMenu();
 }
 
 void UProtoPlayerMenu::HandleBackpackChanged(float Backpack, float BackpackMax)
@@ -98,6 +126,11 @@ void UProtoPlayerMenu::HandleCurrencyChanged(int32 Currency)
 void UProtoPlayerMenu::BindEquipmentComponent(UProtoEquipmentComponent* NewEquipmentComponent)
 {
 	EquipmentComponent = NewEquipmentComponent;
+}
+
+void UProtoPlayerMenu::BindQuestComponent(UProtoQuestComponent* NewQuestComponent)
+{
+	QuestComponent = NewQuestComponent;
 }
 
 void UProtoPlayerMenu::RefreshStatHeader()

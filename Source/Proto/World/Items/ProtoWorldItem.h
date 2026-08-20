@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "GameplayTagContainer.h"
 #include "ProtoWorldItem.generated.h"
 
 class UProtoContactableComponent;
@@ -75,6 +76,9 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Contact", meta=(AllowPrivateAccess="true"))
 	bool bDestroyOnContact = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Quest", meta=(AllowPrivateAccess="true"))
+	FGameplayTag PickupQuestEventTag;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Physics", meta=(AllowPrivateAccess="true"))
 	bool bSimulatePhysics = true;

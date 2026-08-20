@@ -1,0 +1,48 @@
+﻿// Sarillo Creative Co.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "GameplayTagContainer.h"
+#include "ProtoQuestEventTrigger.generated.h"
+
+class UBoxComponent;
+class UProtoQuestData;
+
+UCLASS()
+class PROTO_API AProtoQuestEventTrigger : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AProtoQuestEventTrigger();
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Quest|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<USceneComponent> SceneRoot;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Quest|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UBoxComponent> TriggerBox;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoQuestData> QuestToStart;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoQuestData> QuestToAdvance;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
+	FGameplayTag QuestEventTag;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
+	bool bTriggerOnce = true;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
+	bool bHasTriggered = false;
+
+	UFUNCTION()
+	void HandleTriggerBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
+};

@@ -9,8 +9,10 @@
 class AProtoCharacter;
 class UButton;
 class UProtoEquipmentComponent;
+class UProtoInfoMenu;
 class UProtoInventoryComponent;
 class UProtoInventoryMenu;
+class UProtoQuestComponent;
 class UProtoStatHeader;
 class UWidgetSwitcher;
 
@@ -29,6 +31,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
 	void ShowInventoryMenu();
 
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
+	void ShowInfoMenu();
+
 private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoStatHeader> StatHeader;
@@ -40,7 +45,13 @@ private:
 	TObjectPtr<UProtoInventoryMenu> InventoryMenu;
 
 	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoInfoMenu> InfoMenu;
+
+	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UButton> InventoryButton;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UButton> InfoButton;
 
 	UPROPERTY(Transient)
 	TObjectPtr<AProtoCharacter> OwningCharacter;
@@ -51,8 +62,14 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoEquipmentComponent> EquipmentComponent;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoQuestComponent> QuestComponent;
+
 	UFUNCTION()
 	void HandleInventoryButtonClicked();
+
+	UFUNCTION()
+	void HandleInfoButtonClicked();
 
 	UFUNCTION()
 	void HandleBackpackChanged(float Backpack, float BackpackMax);
@@ -62,5 +79,6 @@ private:
 
 	void BindInventoryComponent(UProtoInventoryComponent* NewInventoryComponent);
 	void BindEquipmentComponent(UProtoEquipmentComponent* NewEquipmentComponent);
+	void BindQuestComponent(UProtoQuestComponent* NewQuestComponent);
 	void RefreshStatHeader();
 };

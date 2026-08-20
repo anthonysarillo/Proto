@@ -6,6 +6,8 @@
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
 #include "UI/PlayerDisplay/ProtoEquippedWeaponDisplay.h"
+#include "UI/PlayerDisplay/ProtoGameplayPopup.h"
+#include "UI/PlayerDisplay/ProtoQuestLocationPopup.h"
 
 void UProtoPlayerDisplay::SetOwningProtoPlayer(AProtoPlayer* NewOwningProtoPlayer)
 {
@@ -85,5 +87,61 @@ void UProtoPlayerDisplay::HideContactSwitcher()
 	if (IsValid(ContactSwitcher))
 	{
 		ContactSwitcher->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void UProtoPlayerDisplay::QueueGameplayPopupMessage(const FText& Message, float DisplayTimeOverride)
+{
+	if (IsValid(GameplayPopup))
+	{
+		GameplayPopup->QueueGameplayMessage(Message, DisplayTimeOverride);
+	}
+}
+
+void UProtoPlayerDisplay::QueueQuestAddedPopup(const FText& QuestName, float DisplayTimeOverride)
+{
+	if (IsValid(QuestLocationPopup))
+	{
+		QuestLocationPopup->QueueQuestAdded(QuestName, DisplayTimeOverride);
+	}
+}
+
+void UProtoPlayerDisplay::QueueQuestCompletedPopup(const FText& QuestName, float DisplayTimeOverride)
+{
+	if (IsValid(QuestLocationPopup))
+	{
+		QuestLocationPopup->QueueQuestCompleted(QuestName, DisplayTimeOverride);
+	}
+}
+
+void UProtoPlayerDisplay::QueueQuestFailedPopup(const FText& QuestName, float DisplayTimeOverride)
+{
+	if (IsValid(QuestLocationPopup))
+	{
+		QuestLocationPopup->QueueQuestFailed(QuestName, DisplayTimeOverride);
+	}
+}
+
+void UProtoPlayerDisplay::QueueQuestObjectivePopup(const FText& ObjectiveText, bool bCompleted, float DisplayTimeOverride)
+{
+	if (IsValid(QuestLocationPopup))
+	{
+		QuestLocationPopup->QueueQuestObjective(ObjectiveText, bCompleted, DisplayTimeOverride);
+	}
+}
+
+void UProtoPlayerDisplay::QueueQuestObjectiveAdvancedPopup(const FText& ObjectiveText, bool bCompleted, const FText& NextObjectiveText, float DisplayTimeOverride)
+{
+	if (IsValid(QuestLocationPopup))
+	{
+		QuestLocationPopup->QueueQuestObjectiveAdvanced(ObjectiveText, bCompleted, NextObjectiveText, DisplayTimeOverride);
+	}
+}
+
+void UProtoPlayerDisplay::QueueLocationDiscoveredPopup(const FText& LocationName, float DisplayTimeOverride)
+{
+	if (IsValid(QuestLocationPopup))
+	{
+		QuestLocationPopup->QueueLocationDiscovered(LocationName, DisplayTimeOverride);
 	}
 }

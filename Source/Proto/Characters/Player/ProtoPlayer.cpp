@@ -5,6 +5,7 @@
 
 #include "EnhancedInputComponent.h"
 #include "Components/ProtoPlayerCameraComponent.h"
+#include "Components/ProtoQuestComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Components/ProtoPlayerSpringArmComponent.h"
@@ -28,6 +29,8 @@ AProtoPlayer::AProtoPlayer()
 	GetCharacterMovement()->SetCrouchedHalfHeight(60.f);
 	GetCharacterMovement()->JumpZVelocity = 320.f;
 	
+	QuestComponent = CreateDefaultSubobject<UProtoQuestComponent>("QuestComponent");
+
 	SpringArm = CreateDefaultSubobject<UProtoPlayerSpringArmComponent>("SpringArm");
 	SpringArm->SetupAttachment(GetRootComponent());
 	SpringArm->bUsePawnControlRotation = true;

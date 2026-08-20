@@ -30,6 +30,27 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerDisplay")
 	void HidePlayerDisplay();
 
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|GameplayPopup")
+	void QueueGameplayPopupMessage(const FText& Message, float DisplayTimeOverride = -1.f);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|QuestLocationPopup")
+	void QueueQuestAddedPopup(const FText& QuestName, float DisplayTimeOverride = -1.f);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|QuestLocationPopup")
+	void QueueQuestCompletedPopup(const FText& QuestName, float DisplayTimeOverride = -1.f);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|QuestLocationPopup")
+	void QueueQuestFailedPopup(const FText& QuestName, float DisplayTimeOverride = -1.f);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|QuestLocationPopup")
+	void QueueQuestObjectivePopup(const FText& ObjectiveText, bool bCompleted, float DisplayTimeOverride = -1.f);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|QuestLocationPopup")
+	void QueueQuestObjectiveAdvancedPopup(const FText& ObjectiveText, bool bCompleted, const FText& NextObjectiveText, float DisplayTimeOverride = -1.f);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|QuestLocationPopup")
+	void QueueLocationDiscoveredPopup(const FText& LocationName, float DisplayTimeOverride = -1.f);
+
 	// PlayerMenu
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
 	void TogglePlayerMenu();

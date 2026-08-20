@@ -3,6 +3,8 @@
 #include "World/Items/ProtoWorldItem.h"
 
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/Player/ProtoPlayer.h"
+#include "Characters/Player/Components/ProtoQuestComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Contact/ProtoContactableComponent.h"
@@ -184,6 +186,17 @@ void AProtoWorldItem::HandleContacted(UProtoContactableComponent* ContactedCompo
 		*ItemData->DisplayName.ToString(),
 		Quantity,
 		*GetNameSafe(ContactingActor));
+
+	if (PickupQuestEventTag.IsValid())
+	{
+		if (AProtoPlayer* Player = Cast<AProtoPlayer>(ContactingActor))
+		{
+			if (UProtoQuestComponent* QuestComponent = Player->GetQuestComponent())
+			{
+				QuestComponent->AdvanceQuestByEvent(PickupQuestEventTag);
+			}
+		}
+	}
 
 	if (bDestroyOnContact)
 	{

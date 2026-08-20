@@ -13,6 +13,7 @@ class UGameplayAbility;
 class UProtoWeaponData;
 class UProtoPlayerCameraComponent;
 class UProtoPlayerSpringArmComponent;
+class UProtoQuestComponent;
 
 UCLASS()
 class PROTO_API AProtoPlayer : public AProtoCharacter
@@ -72,10 +73,17 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Player|Combat")
 	bool TryStartReload();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Components")
+	UProtoQuestComponent* GetQuestComponent() const { return QuestComponent; }
 	
 protected:
 
 private:
+	// Player | Components | Quest
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoQuestComponent> QuestComponent;
+
 	// Player | Components | SpringArm
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoPlayerSpringArmComponent> SpringArm;

@@ -90,6 +90,62 @@ void AProtoPlayerController::HidePlayerDisplay()
 	IsPlayerDisplayVisible = false;
 }
 
+void AProtoPlayerController::QueueGameplayPopupMessage(const FText& Message, float DisplayTimeOverride)
+{
+	if (IsValid(PlayerDisplay))
+	{
+		PlayerDisplay->QueueGameplayPopupMessage(Message, DisplayTimeOverride);
+	}
+}
+
+void AProtoPlayerController::QueueQuestAddedPopup(const FText& QuestName, float DisplayTimeOverride)
+{
+	if (IsValid(PlayerDisplay))
+	{
+		PlayerDisplay->QueueQuestAddedPopup(QuestName, DisplayTimeOverride);
+	}
+}
+
+void AProtoPlayerController::QueueQuestCompletedPopup(const FText& QuestName, float DisplayTimeOverride)
+{
+	if (IsValid(PlayerDisplay))
+	{
+		PlayerDisplay->QueueQuestCompletedPopup(QuestName, DisplayTimeOverride);
+	}
+}
+
+void AProtoPlayerController::QueueQuestFailedPopup(const FText& QuestName, float DisplayTimeOverride)
+{
+	if (IsValid(PlayerDisplay))
+	{
+		PlayerDisplay->QueueQuestFailedPopup(QuestName, DisplayTimeOverride);
+	}
+}
+
+void AProtoPlayerController::QueueQuestObjectivePopup(const FText& ObjectiveText, bool bCompleted, float DisplayTimeOverride)
+{
+	if (IsValid(PlayerDisplay))
+	{
+		PlayerDisplay->QueueQuestObjectivePopup(ObjectiveText, bCompleted, DisplayTimeOverride);
+	}
+}
+
+void AProtoPlayerController::QueueQuestObjectiveAdvancedPopup(const FText& ObjectiveText, bool bCompleted, const FText& NextObjectiveText, float DisplayTimeOverride)
+{
+	if (IsValid(PlayerDisplay))
+	{
+		PlayerDisplay->QueueQuestObjectiveAdvancedPopup(ObjectiveText, bCompleted, NextObjectiveText, DisplayTimeOverride);
+	}
+}
+
+void AProtoPlayerController::QueueLocationDiscoveredPopup(const FText& LocationName, float DisplayTimeOverride)
+{
+	if (IsValid(PlayerDisplay))
+	{
+		PlayerDisplay->QueueLocationDiscoveredPopup(LocationName, DisplayTimeOverride);
+	}
+}
+
 void AProtoPlayerController::CreatePlayerMenu()
 {
 	PlayerMenu = CreateWidget<UProtoPlayerMenu>(this, PlayerMenuClass);
@@ -140,8 +196,8 @@ void AProtoPlayerController::ShowPlayerMenu()
 	bShowMouseCursor = true;
 
 	FInputModeGameAndUI InputMode;
-	InputMode.SetWidgetToFocus(PlayerMenu->TakeWidget());
 	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	InputMode.SetHideCursorDuringCapture(false);
 	SetInputMode(InputMode);
 }
 
