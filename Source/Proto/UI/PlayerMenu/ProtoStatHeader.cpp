@@ -6,6 +6,7 @@
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
+#include "Components/Border.h"
 #include "Components/TextBlock.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
 
@@ -163,34 +164,58 @@ void UProtoStatHeader::RefreshInventoryStats()
 
 void UProtoStatHeader::ShowAttributeTexts()
 {
+	SetBorderVisibility(StatHeaderBorder, ESlateVisibility::SelfHitTestInvisible);
+	SetBorderVisibility(LevelBorder, ESlateVisibility::SelfHitTestInvisible);
 	SetTextVisibility(LevelText, ESlateVisibility::SelfHitTestInvisible);
+	SetBorderVisibility(HealthBorder, ESlateVisibility::SelfHitTestInvisible);
 	SetTextVisibility(HealthText, ESlateVisibility::SelfHitTestInvisible);
+	SetBorderVisibility(ExperienceBorder, ESlateVisibility::SelfHitTestInvisible);
 	SetTextVisibility(ExperienceText, ESlateVisibility::SelfHitTestInvisible);
+	SetBorderVisibility(BackpackBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(BackpackText, ESlateVisibility::Collapsed);
+	SetBorderVisibility(DamageResistanceBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(DamageResistanceText, ESlateVisibility::Collapsed);
+	SetBorderVisibility(DamageThresholdBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(DamageThresholdText, ESlateVisibility::Collapsed);
+	SetBorderVisibility(CurrencyBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(CurrencyText, ESlateVisibility::Collapsed);
 }
 
 void UProtoStatHeader::ShowInventoryTexts()
 {
+	SetBorderVisibility(StatHeaderBorder, ESlateVisibility::SelfHitTestInvisible);
+	SetBorderVisibility(LevelBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(LevelText, ESlateVisibility::Collapsed);
+	SetBorderVisibility(HealthBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(HealthText, ESlateVisibility::Collapsed);
+	SetBorderVisibility(ExperienceBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(ExperienceText, ESlateVisibility::Collapsed);
+	SetBorderVisibility(BackpackBorder, ESlateVisibility::SelfHitTestInvisible);
 	SetTextVisibility(BackpackText, ESlateVisibility::SelfHitTestInvisible);
+	SetBorderVisibility(DamageResistanceBorder, ESlateVisibility::SelfHitTestInvisible);
 	SetTextVisibility(DamageResistanceText, ESlateVisibility::SelfHitTestInvisible);
+	SetBorderVisibility(DamageThresholdBorder, ESlateVisibility::SelfHitTestInvisible);
 	SetTextVisibility(DamageThresholdText, ESlateVisibility::SelfHitTestInvisible);
+	SetBorderVisibility(CurrencyBorder, ESlateVisibility::SelfHitTestInvisible);
 	SetTextVisibility(CurrencyText, ESlateVisibility::SelfHitTestInvisible);
 }
 
 void UProtoStatHeader::HideAllTexts()
 {
+	SetBorderVisibility(StatHeaderBorder, ESlateVisibility::Collapsed);
+	SetBorderVisibility(LevelBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(LevelText, ESlateVisibility::Collapsed);
+	SetBorderVisibility(HealthBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(HealthText, ESlateVisibility::Collapsed);
+	SetBorderVisibility(ExperienceBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(ExperienceText, ESlateVisibility::Collapsed);
+	SetBorderVisibility(BackpackBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(BackpackText, ESlateVisibility::Collapsed);
+	SetBorderVisibility(DamageResistanceBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(DamageResistanceText, ESlateVisibility::Collapsed);
+	SetBorderVisibility(DamageThresholdBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(DamageThresholdText, ESlateVisibility::Collapsed);
+	SetBorderVisibility(CurrencyBorder, ESlateVisibility::Collapsed);
 	SetTextVisibility(CurrencyText, ESlateVisibility::Collapsed);
 }
 
@@ -199,5 +224,13 @@ void UProtoStatHeader::SetTextVisibility(UTextBlock* TextBlock, ESlateVisibility
 	if (IsValid(TextBlock))
 	{
 		TextBlock->SetVisibility(NewVisibility);
+	}
+}
+
+void UProtoStatHeader::SetBorderVisibility(UBorder* Border, ESlateVisibility NewVisibility)
+{
+	if (IsValid(Border))
+	{
+		Border->SetVisibility(NewVisibility);
 	}
 }

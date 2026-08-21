@@ -13,6 +13,13 @@ class UProtoQuestComponent;
 class UProtoQuestsMenu;
 class UWidgetSwitcher;
 
+UENUM()
+enum class EProtoInfoMenuPage : uint8
+{
+	Map,
+	Quests
+};
+
 UCLASS()
 class PROTO_API UProtoInfoMenu : public UUserWidget
 {
@@ -33,6 +40,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
 	void ShowQuestsMenu();
 
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
+	void ShowLastOpenedMenu();
+
 private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UButton> MapButton;
@@ -48,6 +58,12 @@ private:
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoQuestsMenu> QuestsMenu;
+
+	UPROPERTY(Transient)
+	EProtoInfoMenuPage LastOpenedPage = EProtoInfoMenuPage::Map;
+
+	UPROPERTY(Transient)
+	bool bHasOpenedInfoMenuPage = false;
 
 	UFUNCTION()
 	void HandleMapButtonClicked();

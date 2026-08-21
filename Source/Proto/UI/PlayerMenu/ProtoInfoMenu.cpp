@@ -41,6 +41,9 @@ void UProtoInfoMenu::SetLocationComponent(UProtoLocationComponent* NewLocationCo
 
 void UProtoInfoMenu::ShowMapMenu()
 {
+	LastOpenedPage = EProtoInfoMenuPage::Map;
+	bHasOpenedInfoMenuPage = true;
+
 	if (IsValid(InfoMenuSwitcher) && IsValid(MapMenu))
 	{
 		MapMenu->RefreshLocations();
@@ -50,10 +53,35 @@ void UProtoInfoMenu::ShowMapMenu()
 
 void UProtoInfoMenu::ShowQuestsMenu()
 {
+	LastOpenedPage = EProtoInfoMenuPage::Quests;
+	bHasOpenedInfoMenuPage = true;
+
 	if (IsValid(InfoMenuSwitcher) && IsValid(QuestsMenu))
 	{
 		QuestsMenu->RefreshQuests();
 		InfoMenuSwitcher->SetActiveWidget(QuestsMenu);
+	}
+}
+
+void UProtoInfoMenu::ShowLastOpenedMenu()
+{
+	if (!bHasOpenedInfoMenuPage)
+	{
+		ShowMapMenu();
+		return;
+	}
+
+	switch (LastOpenedPage)
+	{
+	case EProtoInfoMenuPage::Map:
+		ShowMapMenu();
+		break;
+	case EProtoInfoMenuPage::Quests:
+		ShowQuestsMenu();
+		break;
+	default:
+		ShowMapMenu();
+		break;
 	}
 }
 

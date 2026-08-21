@@ -90,11 +90,35 @@ void UProtoPlayerMenu::SetOwningProtoCharacter(AProtoCharacter* NewOwningCharact
 	}
 
 	RefreshStatHeader();
-	ShowInventoryMenu();
+	if (!bHasOpenedPlayerMenuPage)
+	{
+		ShowAttributeMenu();
+	}
+	else
+	{
+		switch (LastOpenedPage)
+		{
+		case EProtoPlayerMenuPage::Attribute:
+			ShowAttributeMenu();
+			break;
+		case EProtoPlayerMenuPage::Inventory:
+			ShowInventoryMenu();
+			break;
+		case EProtoPlayerMenuPage::Info:
+			ShowInfoMenu();
+			break;
+		default:
+			ShowAttributeMenu();
+			break;
+		}
+	}
 }
 
 void UProtoPlayerMenu::ShowAttributeMenu()
 {
+	LastOpenedPage = EProtoPlayerMenuPage::Attribute;
+	bHasOpenedPlayerMenuPage = true;
+
 	if (IsValid(PlayerMenuSwitcher) && IsValid(AttributeMenu))
 	{
 		PlayerMenuSwitcher->SetActiveWidget(AttributeMenu);
@@ -108,6 +132,9 @@ void UProtoPlayerMenu::ShowAttributeMenu()
 
 void UProtoPlayerMenu::ShowInventoryMenu()
 {
+	LastOpenedPage = EProtoPlayerMenuPage::Inventory;
+	bHasOpenedPlayerMenuPage = true;
+
 	if (IsValid(PlayerMenuSwitcher) && IsValid(InventoryMenu))
 	{
 		InventoryMenu->ResetSelectedItemToEquipped();
@@ -122,9 +149,12 @@ void UProtoPlayerMenu::ShowInventoryMenu()
 
 void UProtoPlayerMenu::ShowInfoMenu()
 {
+	LastOpenedPage = EProtoPlayerMenuPage::Info;
+	bHasOpenedPlayerMenuPage = true;
+
 	if (IsValid(PlayerMenuSwitcher) && IsValid(InfoMenu))
 	{
-		InfoMenu->ShowQuestsMenu();
+		InfoMenu->ShowLastOpenedMenu();
 		PlayerMenuSwitcher->SetActiveWidget(InfoMenu);
 	}
 

@@ -28,6 +28,11 @@ AProtoPlayerController::AProtoPlayerController()
 void AProtoPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
+
+	if (IsCurrentMapMainMenuMap())
+	{
+		return;
+	}
 	
 	UEnhancedInputLocalPlayerSubsystem* InputSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
 	{
@@ -167,6 +172,11 @@ void AProtoPlayerController::QueueLocationDiscoveredPopup(const FText& LocationN
 
 bool AProtoPlayerController::ManualSaveGame()
 {
+	if (ShouldBlockInGameActions())
+	{
+		return false;
+	}
+
 	UProtoSaveSubsystem* SaveSubsystem = GetGameInstance()
 		? GetGameInstance()->GetSubsystem<UProtoSaveSubsystem>()
 		: nullptr;
@@ -185,6 +195,11 @@ bool AProtoPlayerController::ManualSaveGame()
 
 bool AProtoPlayerController::QuickSaveGame()
 {
+	if (ShouldBlockInGameActions())
+	{
+		return false;
+	}
+
 	UProtoSaveSubsystem* SaveSubsystem = GetGameInstance()
 		? GetGameInstance()->GetSubsystem<UProtoSaveSubsystem>()
 		: nullptr;
@@ -203,6 +218,11 @@ bool AProtoPlayerController::QuickSaveGame()
 
 bool AProtoPlayerController::AutoSaveGame()
 {
+	if (ShouldBlockInGameActions())
+	{
+		return false;
+	}
+
 	UProtoSaveSubsystem* SaveSubsystem = GetGameInstance()
 		? GetGameInstance()->GetSubsystem<UProtoSaveSubsystem>()
 		: nullptr;
@@ -270,6 +290,11 @@ void AProtoPlayerController::CreatePlayerMenu()
 
 void AProtoPlayerController::TogglePlayerMenu()
 {
+	if (ShouldBlockInGameActions())
+	{
+		return;
+	}
+
 	if (bIsPlayerMenuVisible)
 	{
 		HidePlayerMenu();
@@ -282,6 +307,11 @@ void AProtoPlayerController::TogglePlayerMenu()
 
 void AProtoPlayerController::ShowPlayerMenu()
 {
+	if (ShouldBlockInGameActions())
+	{
+		return;
+	}
+
 	if (!IsValid(PlayerMenu))
 	{
 		CreatePlayerMenu();
@@ -380,10 +410,9 @@ void AProtoPlayerController::ShowMainMenu()
 	SetIgnoreLookInput(true);
 	bShowMouseCursor = true;
 
-	FInputModeGameAndUI InputMode;
+	FInputModeUIOnly InputMode;
 	InputMode.SetWidgetToFocus(MainMenu->TakeWidget());
 	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-	InputMode.SetHideCursorDuringCapture(false);
 	SetInputMode(InputMode);
 }
 
@@ -426,6 +455,11 @@ bool AProtoPlayerController::IsCurrentMapMainMenuMap() const
 	return MainMenuMapNames.Contains(CurrentMapName);
 }
 
+bool AProtoPlayerController::ShouldBlockInGameActions() const
+{
+	return bIsMainMenuVisible || IsCurrentMapMainMenuMap();
+}
+
 void AProtoPlayerController::ApplyGameplayInputMode()
 {
 	bIsMainMenuVisible = false;
@@ -461,6 +495,11 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 
 void AProtoPlayerController::TogglePauseMenu()
 {
+	if (ShouldBlockInGameActions())
+	{
+		return;
+	}
+
 	if (bIsPauseMenuVisible)
 	{
 		HidePauseMenu();
@@ -473,6 +512,11 @@ void AProtoPlayerController::TogglePauseMenu()
 
 void AProtoPlayerController::ShowPauseMenu()
 {
+	if (ShouldBlockInGameActions())
+	{
+		return;
+	}
+
 	if (bIsPlayerMenuVisible)
 	{
 		HidePlayerMenu();
@@ -624,6 +668,11 @@ void AProtoPlayerController::TraceForContactable()
 
 bool AProtoPlayerController::ContactActor()
 {
+	if (ShouldBlockInGameActions())
+	{
+		return false;
+	}
+
 	UProtoContactableComponent* FocusedContactable = ThisContactable.Get();
 	if (!IsValid(FocusedContactable))
 	{

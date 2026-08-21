@@ -18,6 +18,14 @@ class UProtoQuestComponent;
 class UProtoStatHeader;
 class UWidgetSwitcher;
 
+UENUM()
+enum class EProtoPlayerMenuPage : uint8
+{
+	Attribute,
+	Inventory,
+	Info
+};
+
 UCLASS()
 class PROTO_API UProtoPlayerMenu : public UUserWidget
 {
@@ -80,6 +88,12 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoLocationComponent> LocationComponent;
+
+	UPROPERTY(Transient)
+	EProtoPlayerMenuPage LastOpenedPage = EProtoPlayerMenuPage::Attribute;
+
+	UPROPERTY(Transient)
+	bool bHasOpenedPlayerMenuPage = false;
 
 	UFUNCTION()
 	void HandleAttributeButtonClicked();

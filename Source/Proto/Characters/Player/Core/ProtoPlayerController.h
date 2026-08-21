@@ -178,6 +178,7 @@ private:
 
 	void CreateMainMenu();
 	bool IsCurrentMapMainMenuMap() const;
+	bool ShouldBlockInGameActions() const;
 	void ApplyGameplayInputMode();
 
 	bool bIsMainMenuVisible = false;

@@ -7,6 +7,7 @@
 #include "ProtoStatHeader.generated.h"
 
 class AProtoCharacter;
+class UBorder;
 class UTextBlock;
 
 UENUM(BlueprintType)
@@ -41,22 +42,46 @@ public:
 
 private:
 	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UBorder> StatHeaderBorder;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UBorder> LevelBorder;
+
+	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> LevelText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UBorder> HealthBorder;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> HealthText;
 
 	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UBorder> ExperienceBorder;
+
+	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> ExperienceText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UBorder> BackpackBorder;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> BackpackText;
 
 	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UBorder> DamageResistanceBorder;
+
+	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> DamageResistanceText;
 
 	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UBorder> DamageThresholdBorder;
+
+	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> DamageThresholdText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UBorder> CurrencyBorder;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> CurrencyText;
@@ -74,4 +99,5 @@ private:
 	void ShowInventoryTexts();
 	void HideAllTexts();
 	static void SetTextVisibility(UTextBlock* TextBlock, ESlateVisibility NewVisibility);
+	static void SetBorderVisibility(UBorder* Border, ESlateVisibility NewVisibility);
 };
