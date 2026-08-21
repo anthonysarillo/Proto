@@ -7,8 +7,12 @@
 #include "ProtoPauseMenu.generated.h"
 
 class UButton;
+class UProtoActionMappingMenu;
+class UProtoAudioSettingsMenu;
 class UProtoConfirmationPopup;
 class UProtoControlsSettingsMenu;
+class UProtoDisplaySettingsMenu;
+class UProtoGameplaySettingsMenu;
 class UProtoSaveLoadMenu;
 class UWidget;
 class UWidgetSwitcher;
@@ -76,20 +80,20 @@ private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UWidget> SecondaryButtonBorder;
 
-	UPROPERTY(meta=(BindWidgetOptional))
-	TObjectPtr<UWidget> GameplayMenu;
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoGameplaySettingsMenu> GameplayMenu;
 
-	UPROPERTY(meta=(BindWidgetOptional))
-	TObjectPtr<UWidget> DisplayMenu;
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoDisplaySettingsMenu> DisplayMenu;
 
-	UPROPERTY(meta=(BindWidgetOptional))
-	TObjectPtr<UWidget> AudioMenu;
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoAudioSettingsMenu> AudioMenu;
 
-	UPROPERTY(meta=(BindWidgetOptional))
+	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoControlsSettingsMenu> ControlsMenu;
 
-	UPROPERTY(meta=(BindWidgetOptional))
-	TObjectPtr<UWidget> ProtoActionMappingMenu;
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoActionMappingMenu> ProtoActionMappingMenu;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|UI|PauseMenu", meta=(AllowPrivateAccess="true"))
 	TSubclassOf<UProtoConfirmationPopup> ConfirmationPopupClass;

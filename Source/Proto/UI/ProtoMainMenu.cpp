@@ -11,7 +11,11 @@
 #include "Subsystems/ProtoSaveSubsystem.h"
 #include "UI/Popups/ProtoConfirmationPopup.h"
 #include "UI/SaveLoad/ProtoSaveLoadMenu.h"
+#include "UI/Settings/ProtoActionMappingMenu.h"
+#include "UI/Settings/ProtoAudioSettingsMenu.h"
 #include "UI/Settings/ProtoControlsSettingsMenu.h"
+#include "UI/Settings/ProtoDisplaySettingsMenu.h"
+#include "UI/Settings/ProtoGameplaySettingsMenu.h"
 
 void UProtoMainMenu::NativeOnInitialized()
 {
@@ -239,7 +243,10 @@ void UProtoMainMenu::SetMenuState(EProtoMainMenuState NewMenuState)
 
 	if (IsValid(BackButton))
 	{
-		BackButton->SetVisibility(MenuState == EProtoMainMenuState::Primary ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+		BackButton->SetVisibility(
+			MenuState == EProtoMainMenuState::SettingsButtons || MenuState == EProtoMainMenuState::SettingsMenu
+				? ESlateVisibility::Visible
+				: ESlateVisibility::Collapsed);
 	}
 
 	if (IsValid(MenuSwitcher))

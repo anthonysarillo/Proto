@@ -25,6 +25,9 @@ struct FProtoSaveMetadata
 	FString CharacterName = TEXT("Player");
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
+	int32 PlayerLevel = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
 	FString SlotName;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
@@ -38,6 +41,15 @@ struct FProtoSaveMetadata
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
 	FName MapName = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
+	FText LocationName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
+	float PlayTimeSeconds = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
+	TSoftObjectPtr<UTexture2D> Screenshot;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
 	FVector PlayerLocation = FVector::ZeroVector;

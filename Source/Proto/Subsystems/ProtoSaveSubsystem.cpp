@@ -265,6 +265,8 @@ UProtoSaveGame* UProtoSaveSubsystem::BuildSaveGame(APlayerController* PlayerCont
 	SaveGame->Metadata.RealSaveTime = FDateTime::Now();
 	SaveGame->Metadata.PlayerLocation = Player->GetActorLocation();
 	SaveGame->Metadata.MapName = GetCurrentMapName(PlayerController->GetWorld());
+	SaveGame->Metadata.LocationName = FText::FromName(SaveGame->Metadata.MapName);
+	SaveGame->Metadata.PlayTimeSeconds = UGameplayStatics::GetRealTimeSeconds(PlayerController);
 
 	if (const UProtoQuestComponent* QuestComponent = Player->GetQuestComponent())
 	{

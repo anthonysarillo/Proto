@@ -9,7 +9,11 @@
 #include "Kismet/GameplayStatics.h"
 #include "UI/Popups/ProtoConfirmationPopup.h"
 #include "UI/SaveLoad/ProtoSaveLoadMenu.h"
+#include "UI/Settings/ProtoActionMappingMenu.h"
+#include "UI/Settings/ProtoAudioSettingsMenu.h"
 #include "UI/Settings/ProtoControlsSettingsMenu.h"
+#include "UI/Settings/ProtoDisplaySettingsMenu.h"
+#include "UI/Settings/ProtoGameplaySettingsMenu.h"
 
 void UProtoPauseMenu::NativeOnInitialized()
 {
@@ -184,7 +188,10 @@ void UProtoPauseMenu::SetMenuState(EProtoPauseMenuState NewMenuState)
 
 	if (IsValid(BackButton))
 	{
-		BackButton->SetVisibility(MenuState == EProtoPauseMenuState::Primary ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+		BackButton->SetVisibility(
+			MenuState == EProtoPauseMenuState::SettingsButtons || MenuState == EProtoPauseMenuState::SettingsMenu
+				? ESlateVisibility::Visible
+				: ESlateVisibility::Collapsed);
 	}
 
 	if (IsValid(MenuSwitcher))

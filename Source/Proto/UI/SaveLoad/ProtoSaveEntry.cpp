@@ -3,9 +3,11 @@
 #include "UI/SaveLoad/ProtoSaveEntry.h"
 
 #include "Components/Button.h"
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Input/Events.h"
 #include "InputCoreTypes.h"
+#include "Engine/Texture2D.h"
 
 void UProtoSaveEntry::NativeOnInitialized()
 {
@@ -33,19 +35,36 @@ void UProtoSaveEntry::SetSaveMetadata(const FProtoSaveMetadata& NewSaveMetadata)
 {
 	SaveMetadata = NewSaveMetadata;
 
-	if (IsValid(SaveTypeText))
+	if (IsValid(SaveScreenshotImage))
 	{
-		SaveTypeText->SetText(GetSlotTypeText());
+		UTexture2D* ScreenshotTexture = SaveMetadata.Screenshot.LoadSynchronous();
+		UTexture2D* BrushTexture = IsValid(ScreenshotTexture) ? ScreenshotTexture : DefaultScreenshotTexture.Get();
+		SaveScreenshotImage->SetBrushFromTexture(BrushTexture);
 	}
 
-	if (IsValid(SaveNameText))
+	if (IsValid(PlayerNameText))
 	{
-		SaveNameText->SetText(GetSaveNameText());
+		PlayerNameText->SetText(FText::FromString(SaveMetadata.CharacterName));
 	}
 
-	if (IsValid(SaveDetailText))
+	if (IsValid(PlayerLevelText))
 	{
-		SaveDetailText->SetText(GetSaveDetailText());
+		PlayerLevelText->SetText(GetPlayerLevelText());
+	}
+
+	if (IsValid(PlayTimeText))
+	{
+		PlayTimeText->SetText(GetPlayTimeText());
+	}
+
+	if (IsValid(SaveLabelText))
+	{
+		SaveLabelText->SetText(GetSlotTypeText());
+	}
+
+	if (IsValid(LocationText))
+	{
+		LocationText->SetText(GetLocationText());
 	}
 }
 
@@ -59,25 +78,40 @@ FText UProtoSaveEntry::GetSlotTypeText() const
 	switch (SaveMetadata.SlotType)
 	{
 	case EProtoSaveSlotType::Quick:
-		return NSLOCTEXT("ProtoSave", "SaveEntryQuick", "Quick");
+		return NSLOCTEXT("ProtoSave", "SaveEntryQuick", "QUICK");
 	case EProtoSaveSlotType::Auto:
-		return FText::Format(NSLOCTEXT("ProtoSave", "SaveEntryAuto", "Auto {0}"), FText::AsNumber(SaveMetadata.SaveIndex + 1));
+		return NSLOCTEXT("ProtoSave", "SaveEntryAuto", "AUTO");
 	case EProtoSaveSlotType::Manual:
 	default:
-		return FText::Format(NSLOCTEXT("ProtoSave", "SaveEntryManual", "#{0}"), FText::AsNumber(SaveMetadata.SaveIndex));
+		return FText::Format(NSLOCTEXT("ProtoSave", "SaveEntryManual", "#{0}"), FText::AsNumber(SaveMetadata.SaveIndex + 1));
 	}
 }
 
-FText UProtoSaveEntry::GetSaveNameText() const
+FText UProtoSaveEntry::GetPlayerLevelText() const
 {
-	return FText::Format(
-		NSLOCTEXT("ProtoSave", "SaveEntryNameFormat", "{0} - {1}"),
-		FText::FromString(SaveMetadata.CharacterName),
-		FText::FromName(SaveMetadata.MapName));
+	return FText::Format(PlayerLevelFormat, FText::AsNumber(FMath::Max(1, SaveMetadata.PlayerLevel)));
 }
 
-FText UProtoSaveEntry::GetSaveDetailText() const
+FText UProtoSaveEntry::GetPlayTimeText() const
 {
-	const FString SaveDateText = SaveMetadata.RealSaveTime.ToString(*SaveDateFormat);
-	return FText::FromString(SaveDateText);
+	const int32 TotalSeconds = FMath::Max(0, FMath::RoundToInt(SaveMetadata.PlayTimeSeconds));
+	const int32 Hours = TotalSeconds / 3600;
+	const int32 Minutes = (TotalSeconds % 3600) / 60;
+	const int32 Seconds = TotalSeconds % 60;
+	return FText::FromString(FString::Printf(TEXT("%02d:%02d:%02d"), Hours, Minutes, Seconds));
+}
+
+FText UProtoSaveEntry::GetLocationText() const
+{
+	if (!SaveMetadata.LocationName.IsEmpty())
+	{
+		return SaveMetadata.LocationName;
+	}
+
+	if (SaveMetadata.MapName != NAME_None)
+	{
+		return FText::FromName(SaveMetadata.MapName);
+	}
+
+	return EmptyLocationText;
 }

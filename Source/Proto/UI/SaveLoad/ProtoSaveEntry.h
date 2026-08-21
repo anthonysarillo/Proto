@@ -8,7 +8,9 @@
 #include "ProtoSaveEntry.generated.h"
 
 class UButton;
+class UImage;
 class UTextBlock;
+class UTexture2D;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoSaveEntrySelected, const FProtoSaveMetadata&, SaveMetadata);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoSaveEntryRightClicked, const FProtoSaveMetadata&, SaveMetadata);
@@ -36,16 +38,31 @@ private:
 	TObjectPtr<UButton> SaveEntryButton;
 
 	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UTextBlock> SaveTypeText;
+	TObjectPtr<UImage> SaveScreenshotImage;
 
 	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UTextBlock> SaveNameText;
+	TObjectPtr<UTextBlock> PlayerNameText;
 
 	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UTextBlock> SaveDetailText;
+	TObjectPtr<UTextBlock> PlayerLevelText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> PlayTimeText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> SaveLabelText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> LocationText;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Save", meta=(AllowPrivateAccess="true"))
-	FString SaveDateFormat = TEXT("%m/%d/%Y %I:%M %p");
+	FText PlayerLevelFormat = NSLOCTEXT("ProtoSave", "SaveEntryPlayerLevelFormat", "Level {0}");
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Save", meta=(AllowPrivateAccess="true"))
+	FText EmptyLocationText = NSLOCTEXT("ProtoSave", "SaveEntryUnknownLocation", "Unknown Location");
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Save", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UTexture2D> DefaultScreenshotTexture;
 
 	UPROPERTY(Transient)
 	FProtoSaveMetadata SaveMetadata;
@@ -54,6 +71,7 @@ private:
 	void HandleSaveEntryButtonClicked();
 
 	FText GetSlotTypeText() const;
-	FText GetSaveNameText() const;
-	FText GetSaveDetailText() const;
+	FText GetPlayerLevelText() const;
+	FText GetPlayTimeText() const;
+	FText GetLocationText() const;
 };
