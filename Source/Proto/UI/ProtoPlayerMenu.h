@@ -9,6 +9,7 @@
 class AProtoCharacter;
 class UButton;
 class UProtoEquipmentComponent;
+class UProtoAttributeMenu;
 class UProtoInfoMenu;
 class UProtoInventoryComponent;
 class UProtoInventoryMenu;
@@ -30,6 +31,9 @@ public:
 	void SetOwningProtoCharacter(AProtoCharacter* NewOwningCharacter);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
+	void ShowAttributeMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
 	void ShowInventoryMenu();
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
@@ -45,10 +49,16 @@ private:
 	TObjectPtr<UWidgetSwitcher> PlayerMenuSwitcher;
 
 	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoAttributeMenu> AttributeMenu;
+
+	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoInventoryMenu> InventoryMenu;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoInfoMenu> InfoMenu;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UButton> AttributeButton;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UButton> InventoryButton;
@@ -70,6 +80,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoLocationComponent> LocationComponent;
+
+	UFUNCTION()
+	void HandleAttributeButtonClicked();
 
 	UFUNCTION()
 	void HandleInventoryButtonClicked();

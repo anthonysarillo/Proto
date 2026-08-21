@@ -11,6 +11,7 @@
 #include "Components/Button.h"
 #include "Components/Widget.h"
 #include "Components/WidgetSwitcher.h"
+#include "UI/PlayerMenu/ProtoAttributeMenu.h"
 #include "UI/PlayerMenu/ProtoInfoMenu.h"
 #include "UI/PlayerMenu/ProtoInventoryMenu.h"
 #include "UI/PlayerMenu/ProtoStatHeader.h"
@@ -20,6 +21,11 @@ void UProtoPlayerMenu::NativeOnInitialized()
 	Super::NativeOnInitialized();
 
 	DisableButtonKeyboardFocus();
+
+	if (IsValid(AttributeButton))
+	{
+		AttributeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAttributeButtonClicked);
+	}
 
 	if (IsValid(InventoryButton))
 	{
@@ -78,8 +84,26 @@ void UProtoPlayerMenu::SetOwningProtoCharacter(AProtoCharacter* NewOwningCharact
 		InfoMenu->SetLocationComponent(LocationComponent);
 	}
 
+	if (IsValid(StatHeader))
+	{
+		StatHeader->SetOwningProtoCharacter(OwningCharacter);
+	}
+
 	RefreshStatHeader();
 	ShowInventoryMenu();
+}
+
+void UProtoPlayerMenu::ShowAttributeMenu()
+{
+	if (IsValid(PlayerMenuSwitcher) && IsValid(AttributeMenu))
+	{
+		PlayerMenuSwitcher->SetActiveWidget(AttributeMenu);
+	}
+
+	if (IsValid(StatHeader))
+	{
+		StatHeader->SetHeaderMode(EProtoStatHeaderMode::Attribute);
+	}
 }
 
 void UProtoPlayerMenu::ShowInventoryMenu()
@@ -88,6 +112,11 @@ void UProtoPlayerMenu::ShowInventoryMenu()
 	{
 		InventoryMenu->ResetSelectedItemToEquipped();
 		PlayerMenuSwitcher->SetActiveWidget(InventoryMenu);
+	}
+
+	if (IsValid(StatHeader))
+	{
+		StatHeader->SetHeaderMode(EProtoStatHeaderMode::Inventory);
 	}
 }
 
@@ -98,6 +127,16 @@ void UProtoPlayerMenu::ShowInfoMenu()
 		InfoMenu->ShowQuestsMenu();
 		PlayerMenuSwitcher->SetActiveWidget(InfoMenu);
 	}
+
+	if (IsValid(StatHeader))
+	{
+		StatHeader->SetHeaderMode(EProtoStatHeaderMode::Info);
+	}
+}
+
+void UProtoPlayerMenu::HandleAttributeButtonClicked()
+{
+	ShowAttributeMenu();
 }
 
 void UProtoPlayerMenu::HandleInventoryButtonClicked()

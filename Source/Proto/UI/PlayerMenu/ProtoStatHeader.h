@@ -6,7 +6,17 @@
 #include "Blueprint/UserWidget.h"
 #include "ProtoStatHeader.generated.h"
 
+class AProtoCharacter;
 class UTextBlock;
+
+UENUM(BlueprintType)
+enum class EProtoStatHeaderMode : uint8
+{
+	None,
+	Attribute,
+	Inventory,
+	Info
+};
 
 UCLASS()
 class PROTO_API UProtoStatHeader : public UUserWidget
@@ -14,6 +24,15 @@ class PROTO_API UProtoStatHeader : public UUserWidget
 	GENERATED_BODY()
 
 public:
+	virtual void NativeConstruct() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Stats")
+	void SetOwningProtoCharacter(AProtoCharacter* NewOwningCharacter);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Stats")
+	void SetHeaderMode(EProtoStatHeaderMode NewHeaderMode);
+
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Stats")
 	void SetBackpackStats(float Backpack, float BackpackMax);
 
@@ -22,8 +41,37 @@ public:
 
 private:
 	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> LevelText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> HealthText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> ExperienceText;
+
+	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> BackpackText;
 
 	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> DamageResistanceText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> DamageThresholdText;
+
+	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> CurrencyText;
+
+	UPROPERTY(Transient)
+	TObjectPtr<AProtoCharacter> OwningCharacter;
+
+	UPROPERTY(Transient)
+	EProtoStatHeaderMode HeaderMode = EProtoStatHeaderMode::Inventory;
+
+	void RefreshStats();
+	void RefreshAttributeStats();
+	void RefreshInventoryStats();
+	void ShowAttributeTexts();
+	void ShowInventoryTexts();
+	void HideAllTexts();
+	static void SetTextVisibility(UTextBlock* TextBlock, ESlateVisibility NewVisibility);
 };
