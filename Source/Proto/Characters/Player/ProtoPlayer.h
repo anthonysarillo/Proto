@@ -240,7 +240,7 @@ private:
 	TObjectPtr<UInputAction> Input_QuickSave;
 	
 	void ToggleQuickSave();
-	
+
 	// Player | Input | Abilities | Attack
 	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Abilities")
 	TObjectPtr<UInputAction> Input_Attack;
@@ -268,11 +268,17 @@ private:
 
 	void EnsureReloadAbilityGranted();
 
-	// Player | Input | Default | PlayerMenu
+	// Player | Input | UI | PlayerMenu
 	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|UI")
 	TObjectPtr<UInputAction> Input_PlayerMenu;
 
 	void TogglePlayerMenu();
+	
+	// Player | Input | UI | PauseMenu
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|UI")
+	TObjectPtr<UInputAction> Input_PauseMenu;
+
+	void TogglePauseMenu();
 	
 	
 

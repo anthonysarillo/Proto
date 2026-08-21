@@ -94,6 +94,7 @@ void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	
 	// UI
 	EnhancedInputComponent->BindAction(Input_PlayerMenu, ETriggerEvent::Started, this, &ThisClass::TogglePlayerMenu);
+	EnhancedInputComponent->BindAction(Input_PauseMenu, ETriggerEvent::Started, this, &ThisClass::TogglePauseMenu);
 }
 
 void AProtoPlayer::SetGameplayInputBlocked(bool bNewGameplayInputBlocked)
@@ -730,7 +731,7 @@ void AProtoPlayer::ToggleQuickSave()
 
 	if (AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController())
 	{
-		
+		ProtoPlayerController->QuickSaveGame();
 	}
 }
 
@@ -739,6 +740,14 @@ void AProtoPlayer::TogglePlayerMenu()
 	if (AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController())
 	{
 		ProtoPlayerController->TogglePlayerMenu();
+	}
+}
+
+void AProtoPlayer::TogglePauseMenu()
+{
+	if (AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController())
+	{
+		ProtoPlayerController->TogglePauseMenu();
 	}
 }
 

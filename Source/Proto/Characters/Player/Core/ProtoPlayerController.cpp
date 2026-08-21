@@ -11,8 +11,11 @@
 #include "Contact/ProtoContactableComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Subsystems/ProtoSaveSubsystem.h"
 #include "UI/ProtoPlayerDisplay.h"
+#include "UI/ProtoMainMenu.h"
 #include "UI/ProtoPlayerMenu.h"
+#include "UI/ProtoPauseMenu.h"
 
 AProtoPlayerController::AProtoPlayerController()
 {
@@ -43,6 +46,13 @@ void AProtoPlayerController::BeginPlay()
 	
 	CreatePlayerDisplay();
 	CreatePlayerMenu();
+	CreatePauseMenu();
+	CreateMainMenu();
+
+	if (bShowMainMenuOnBeginPlay)
+	{
+		ShowMainMenu();
+	}
 }
 
 void AProtoPlayerController::Tick(float DeltaSeconds)
@@ -146,6 +156,60 @@ void AProtoPlayerController::QueueLocationDiscoveredPopup(const FText& LocationN
 	}
 }
 
+bool AProtoPlayerController::ManualSaveGame()
+{
+	UProtoSaveSubsystem* SaveSubsystem = GetGameInstance()
+		? GetGameInstance()->GetSubsystem<UProtoSaveSubsystem>()
+		: nullptr;
+	if (!IsValid(SaveSubsystem))
+	{
+		QueueGameplayPopupMessage(NSLOCTEXT("ProtoSave", "ManualSaveFailedMissingSubsystem", "Save failed."));
+		return false;
+	}
+
+	const bool bSaved = SaveSubsystem->SaveManual(this, SaveCharacterId, SaveCharacterName);
+	QueueGameplayPopupMessage(bSaved
+		? NSLOCTEXT("ProtoSave", "ManualSaveSucceeded", "Game saved.")
+		: NSLOCTEXT("ProtoSave", "ManualSaveFailed", "Save failed."));
+	return bSaved;
+}
+
+bool AProtoPlayerController::QuickSaveGame()
+{
+	UProtoSaveSubsystem* SaveSubsystem = GetGameInstance()
+		? GetGameInstance()->GetSubsystem<UProtoSaveSubsystem>()
+		: nullptr;
+	if (!IsValid(SaveSubsystem))
+	{
+		QueueGameplayPopupMessage(NSLOCTEXT("ProtoSave", "QuickSaveFailedMissingSubsystem", "Quicksave failed."));
+		return false;
+	}
+
+	const bool bSaved = SaveSubsystem->QuickSave(this, SaveCharacterId, SaveCharacterName);
+	QueueGameplayPopupMessage(bSaved
+		? NSLOCTEXT("ProtoSave", "QuickSaveSucceeded", "Quicksaved.")
+		: NSLOCTEXT("ProtoSave", "QuickSaveFailed", "Quicksave failed."));
+	return bSaved;
+}
+
+bool AProtoPlayerController::AutoSaveGame()
+{
+	UProtoSaveSubsystem* SaveSubsystem = GetGameInstance()
+		? GetGameInstance()->GetSubsystem<UProtoSaveSubsystem>()
+		: nullptr;
+	if (!IsValid(SaveSubsystem))
+	{
+		QueueGameplayPopupMessage(NSLOCTEXT("ProtoSave", "AutoSaveFailedMissingSubsystem", "Autosave failed."));
+		return false;
+	}
+
+	const bool bSaved = SaveSubsystem->AutoSave(this, SaveCharacterId, SaveCharacterName);
+	QueueGameplayPopupMessage(bSaved
+		? NSLOCTEXT("ProtoSave", "AutoSaveSucceeded", "Autosaved.")
+		: NSLOCTEXT("ProtoSave", "AutoSaveFailed", "Autosave failed."));
+	return bSaved;
+}
+
 void AProtoPlayerController::CreatePlayerMenu()
 {
 	PlayerMenu = CreateWidget<UProtoPlayerMenu>(this, PlayerMenuClass);
@@ -200,6 +264,180 @@ void AProtoPlayerController::ShowPlayerMenu()
 	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 	InputMode.SetHideCursorDuringCapture(false);
 	SetInputMode(InputMode);
+}
+
+void AProtoPlayerController::CreatePauseMenu()
+{
+	if (!PauseMenuClass)
+	{
+		return;
+	}
+
+	PauseMenu = CreateWidget<UProtoPauseMenu>(this, PauseMenuClass);
+	if (IsValid(PauseMenu))
+	{
+		PauseMenu->AddToViewport(30);
+		PauseMenu->OnCloseRequested.AddUniqueDynamic(this, &ThisClass::HandlePauseMenuCloseRequested);
+		PauseMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void AProtoPlayerController::CreateMainMenu()
+{
+	if (!MainMenuClass)
+	{
+		return;
+	}
+
+	MainMenu = CreateWidget<UProtoMainMenu>(this, MainMenuClass);
+	if (IsValid(MainMenu))
+	{
+		MainMenu->AddToViewport(40);
+		MainMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void AProtoPlayerController::ShowMainMenu()
+{
+	if (bIsPlayerMenuVisible)
+	{
+		HidePlayerMenu();
+	}
+
+	if (bIsPauseMenuVisible)
+	{
+		HidePauseMenu();
+	}
+
+	if (!IsValid(MainMenu))
+	{
+		CreateMainMenu();
+	}
+
+	if (!IsValid(MainMenu))
+	{
+		return;
+	}
+
+	UGameplayStatics::SetGamePaused(this, false);
+	MainMenu->SetVisibility(ESlateVisibility::Visible);
+	bIsMainMenuVisible = true;
+	HidePlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(true);
+	}
+
+	SetIgnoreMoveInput(true);
+	SetIgnoreLookInput(true);
+	bShowMouseCursor = true;
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetWidgetToFocus(MainMenu->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	InputMode.SetHideCursorDuringCapture(false);
+	SetInputMode(InputMode);
+}
+
+void AProtoPlayerController::HideMainMenu()
+{
+	if (!IsValid(MainMenu))
+	{
+		return;
+	}
+
+	MainMenu->SetVisibility(ESlateVisibility::Collapsed);
+	bIsMainMenuVisible = false;
+	ShowPlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(false);
+	}
+
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
+}
+
+void AProtoPlayerController::TogglePauseMenu()
+{
+	if (bIsPauseMenuVisible)
+	{
+		HidePauseMenu();
+	}
+	else
+	{
+		ShowPauseMenu();
+	}
+}
+
+void AProtoPlayerController::ShowPauseMenu()
+{
+	if (bIsPlayerMenuVisible)
+	{
+		HidePlayerMenu();
+	}
+
+	if (!IsValid(PauseMenu))
+	{
+		CreatePauseMenu();
+	}
+
+	if (!IsValid(PauseMenu))
+	{
+		return;
+	}
+
+	UGameplayStatics::SetGamePaused(this, true);
+	PauseMenu->SetVisibility(ESlateVisibility::Visible);
+	bIsPauseMenuVisible = true;
+	HidePlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(true);
+	}
+
+	SetIgnoreMoveInput(true);
+	SetIgnoreLookInput(true);
+	bShowMouseCursor = true;
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetWidgetToFocus(PauseMenu->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	InputMode.SetHideCursorDuringCapture(false);
+	SetInputMode(InputMode);
+}
+
+void AProtoPlayerController::HidePauseMenu()
+{
+	if (!IsValid(PauseMenu))
+	{
+		return;
+	}
+
+	PauseMenu->SetVisibility(ESlateVisibility::Collapsed);
+	bIsPauseMenuVisible = false;
+	UGameplayStatics::SetGamePaused(this, false);
+	ShowPlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(false);
+	}
+
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
+}
+
+void AProtoPlayerController::HandlePauseMenuCloseRequested()
+{
+	HidePauseMenu();
 }
 
 void AProtoPlayerController::HidePlayerMenu()

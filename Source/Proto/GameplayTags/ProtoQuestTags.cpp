@@ -1,8 +1,6 @@
 ﻿// Sarillo Creative Co.
 
-#pragma once
-
-#include "ProtoQuestTags.h"
+#include "GameplayTags/ProtoQuestTags.h"
 
 namespace ProtoQuestTags
 {

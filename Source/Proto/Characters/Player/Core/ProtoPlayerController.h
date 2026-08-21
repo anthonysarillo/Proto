@@ -10,8 +10,10 @@
 class AProtoPlayer;
 class AActor;
 class UProtoContactableComponent;
+class UProtoMainMenu;
 class UProtoPlayerDisplay;
 class UProtoPlayerMenu;
+class UProtoPauseMenu;
 class UInputMappingContext;
 
 UCLASS()
@@ -51,6 +53,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|QuestLocationPopup")
 	void QueueLocationDiscoveredPopup(const FText& LocationName, float DisplayTimeOverride = -1.f);
 
+	// Save
+	UFUNCTION(BlueprintCallable, Category="Proto|Save")
+	bool ManualSaveGame();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Save")
+	bool QuickSaveGame();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Save")
+	bool AutoSaveGame();
+
 	// PlayerMenu
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
 	void TogglePlayerMenu();
@@ -63,6 +75,29 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|UI|PlayerMenu")
 	bool IsPlayerMenuVisible() const { return bIsPlayerMenuVisible; }
+
+	// PauseMenu
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PauseMenu")
+	void TogglePauseMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PauseMenu")
+	void ShowPauseMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PauseMenu")
+	void HidePauseMenu();
+
+	UFUNCTION(BlueprintPure, Category="Proto|UI|PauseMenu")
+	bool IsPauseMenuVisible() const { return bIsPauseMenuVisible; }
+
+	// MainMenu
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|MainMenu")
+	void ShowMainMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|MainMenu")
+	void HideMainMenu();
+
+	UFUNCTION(BlueprintPure, Category="Proto|UI|MainMenu")
+	bool IsMainMenuVisible() const { return bIsMainMenuVisible; }
 	
 	// Contact
 	UFUNCTION(BlueprintCallable, Category="Proto|Contact")
@@ -98,6 +133,41 @@ private:
 	void CreatePlayerMenu();
 
 	bool bIsPlayerMenuVisible = false;
+
+	// Proto | UI | PauseMenu
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|PauseMenu", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoPauseMenu> PauseMenu;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|PauseMenu", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoPauseMenu> PauseMenuClass;
+
+	void CreatePauseMenu();
+
+	UFUNCTION()
+	void HandlePauseMenuCloseRequested();
+
+	bool bIsPauseMenuVisible = false;
+
+	// Proto | UI | MainMenu
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|MainMenu", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoMainMenu> MainMenu;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|MainMenu", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoMainMenu> MainMenuClass;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|MainMenu", meta=(AllowPrivateAccess="true"))
+	bool bShowMainMenuOnBeginPlay = false;
+
+	void CreateMainMenu();
+
+	bool bIsMainMenuVisible = false;
+
+	// Proto | Save
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save", meta=(AllowPrivateAccess="true"))
+	FString SaveCharacterId = TEXT("DefaultCharacter");
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save", meta=(AllowPrivateAccess="true"))
+	FString SaveCharacterName = TEXT("Player");
 	
 	// Proto | Contact
 	TWeakObjectPtr<UProtoContactableComponent> ThisContactable;
