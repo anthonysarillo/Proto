@@ -6,6 +6,7 @@
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Components/Button.h"
 #include "Components/ScrollBox.h"
+#include "Components/ScrollBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Components/Widget.h"
 #include "Kismet/GameplayStatics.h"
@@ -121,7 +122,10 @@ void UProtoSaveLoadMenu::RefreshSaveEntries()
 		SaveEntry->SetSaveMetadata(SaveMetadata);
 		SaveEntry->OnSaveEntrySelected.AddUniqueDynamic(this, &ThisClass::HandleSaveEntrySelected);
 		SaveEntry->OnSaveEntryRightClicked.AddUniqueDynamic(this, &ThisClass::HandleSaveEntryRightClicked);
-		SaveScrollBox->AddChild(SaveEntry);
+		if (UScrollBoxSlot* SaveEntrySlot = Cast<UScrollBoxSlot>(SaveScrollBox->AddChild(SaveEntry)))
+		{
+			SaveEntrySlot->SetPadding(SaveEntryPadding);
+		}
 	}
 
 	if (IsValid(EmptySavesText))

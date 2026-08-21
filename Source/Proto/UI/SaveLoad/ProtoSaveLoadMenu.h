@@ -90,6 +90,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Save", meta=(AllowPrivateAccess="true"))
 	FText CancelText = NSLOCTEXT("ProtoSave", "CancelText", "No");
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Save", meta=(AllowPrivateAccess="true"))
+	FMargin SaveEntryPadding = FMargin(0.f);
+
 	UPROPERTY(Transient)
 	FProtoSaveMetadata PendingSaveMetadata;
 
