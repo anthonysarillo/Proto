@@ -201,6 +201,11 @@ void UProtoPauseMenu::SetMenuState(EProtoPauseMenuState NewMenuState)
 				? ESlateVisibility::Visible
 				: ESlateVisibility::Collapsed);
 	}
+
+	if (MenuState == EProtoPauseMenuState::SettingsButtons)
+	{
+		RefreshSettingsButtonStates(nullptr);
+	}
 }
 
 void UProtoPauseMenu::ShowSaveMenu()
@@ -228,6 +233,7 @@ void UProtoPauseMenu::ShowSettingsMenu(UWidget* SettingsMenu)
 	}
 
 	SetMenuState(EProtoPauseMenuState::SettingsMenu);
+	RefreshSettingsButtonStates(SettingsMenu);
 }
 
 void UProtoPauseMenu::ShowActionMappingMenu()
@@ -244,6 +250,27 @@ void UProtoPauseMenu::ShowActionMappingMenu()
 	}
 
 	SetMenuState(EProtoPauseMenuState::SettingsMenu);
+	RefreshSettingsButtonStates(ControlsMenu);
+}
+
+void UProtoPauseMenu::RefreshSettingsButtonStates(UWidget* ActiveSettingsMenu)
+{
+	if (IsValid(GameplayButton))
+	{
+		GameplayButton->SetIsEnabled(ActiveSettingsMenu != GameplayMenu);
+	}
+	if (IsValid(DisplayButton))
+	{
+		DisplayButton->SetIsEnabled(ActiveSettingsMenu != DisplayMenu);
+	}
+	if (IsValid(AudioButton))
+	{
+		AudioButton->SetIsEnabled(ActiveSettingsMenu != AudioMenu);
+	}
+	if (IsValid(ControlsButton))
+	{
+		ControlsButton->SetIsEnabled(ActiveSettingsMenu != ControlsMenu);
+	}
 }
 
 void UProtoPauseMenu::ShowConfirmationPopup(const FText& Message)

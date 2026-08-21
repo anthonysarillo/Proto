@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Characters/Player/Components/ProtoLocationComponent.h"
+#include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
 #include "GameFramework/SaveGame.h"
 #include "Save/ProtoSaveTypes.h"
@@ -23,4 +24,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Location")
 	FProtoSavedLocationState LocationState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Progression")
+	FProtoSavedProgressionState ProgressionState;
 };

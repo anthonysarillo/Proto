@@ -4,7 +4,9 @@
 #include "Subsystems/ProtoSaveSubsystem.h"
 
 #include "Characters/Player/Components/ProtoLocationComponent.h"
+#include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Kismet/GameplayStatics.h"
 #include "Save/ProtoSaveCatalog.h"
@@ -268,6 +270,15 @@ UProtoSaveGame* UProtoSaveSubsystem::BuildSaveGame(APlayerController* PlayerCont
 	SaveGame->Metadata.LocationName = FText::FromName(SaveGame->Metadata.MapName);
 	SaveGame->Metadata.PlayTimeSeconds = UGameplayStatics::GetRealTimeSeconds(PlayerController);
 
+	if (const AProtoPlayerState* ProtoPlayerState = PlayerController->GetPlayerState<AProtoPlayerState>())
+	{
+		if (const UProtoProgressionComponent* ProgressionComponent = ProtoPlayerState->GetProgressionComponent())
+		{
+			SaveGame->ProgressionState = ProgressionComponent->MakeSaveData();
+			SaveGame->Metadata.PlayerLevel = ProgressionComponent->GetPlayerLevel();
+		}
+	}
+
 	if (const UProtoQuestComponent* QuestComponent = Player->GetQuestComponent())
 	{
 		SaveGame->QuestState = QuestComponent->MakeSaveData();
@@ -304,6 +315,14 @@ bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, con
 	if (UProtoLocationComponent* LocationComponent = Player->GetLocationComponent())
 	{
 		LocationComponent->ApplySaveData(SaveGame->LocationState);
+	}
+
+	if (AProtoPlayerState* ProtoPlayerState = PlayerController->GetPlayerState<AProtoPlayerState>())
+	{
+		if (UProtoProgressionComponent* ProgressionComponent = ProtoPlayerState->GetProgressionComponent())
+		{
+			ProgressionComponent->ApplySaveData(SaveGame->ProgressionState);
+		}
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("Loaded game from slot %s."), *SaveGame->Metadata.SlotName);

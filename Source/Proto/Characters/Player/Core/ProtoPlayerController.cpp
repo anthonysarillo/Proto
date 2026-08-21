@@ -45,17 +45,23 @@ void AProtoPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
 
-	CreateMainMenu();
-
-	if (bShowMainMenuOnBeginPlay || IsCurrentMapMainMenuMap())
+	const bool bCurrentMapIsMainMenu = IsCurrentMapMainMenuMap();
+	if (bCurrentMapIsMainMenu)
 	{
+		CreateMainMenu();
 		ShowMainMenu();
 		return;
+	}
+
+	if (bShowMainMenuOnBeginPlay)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("bShowMainMenuOnBeginPlay ignored on gameplay map %s. Add the map to MainMenuMapNames if this is intended."), *GetWorld()->GetMapName());
 	}
 
 	CreatePlayerDisplay();
 	CreatePlayerMenu();
 	CreatePauseMenu();
+	ApplyGameplayInputMode();
 }
 
 void AProtoPlayerController::Tick(float DeltaSeconds)
@@ -418,6 +424,39 @@ bool AProtoPlayerController::IsCurrentMapMainMenuMap() const
 	CurrentMapString.RemoveFromStart(World->StreamingLevelsPrefix);
 	const FName CurrentMapName(*CurrentMapString);
 	return MainMenuMapNames.Contains(CurrentMapName);
+}
+
+void AProtoPlayerController::ApplyGameplayInputMode()
+{
+	bIsMainMenuVisible = false;
+	bIsPlayerMenuVisible = false;
+	bIsPauseMenuVisible = false;
+
+	UGameplayStatics::SetGamePaused(this, false);
+
+	if (IsValid(MainMenu))
+	{
+		MainMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (IsValid(PlayerMenu))
+	{
+		PlayerMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (IsValid(PauseMenu))
+	{
+		PauseMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(false);
+	}
+
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
+	ShowPlayerDisplay();
 }
 
 void AProtoPlayerController::TogglePauseMenu()

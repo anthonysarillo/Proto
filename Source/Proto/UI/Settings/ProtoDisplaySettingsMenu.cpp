@@ -134,6 +134,7 @@ void UProtoDisplaySettingsMenu::RefreshFromSettings()
 	CrosshairCheckBox->SetIsChecked(Settings.bShowCrosshair);
 	ConversationSubtitlesCheckBox->SetIsChecked(Settings.bConversationSubtitles);
 	GeneralSubtitlesCheckBox->SetIsChecked(Settings.bGeneralSubtitles);
+	RefreshSelectedButtons(Settings);
 }
 
 void UProtoDisplaySettingsMenu::UpdateDisplaySettings(TFunctionRef<void(FProtoDisplaySettings&)> Mutator)
@@ -143,6 +144,7 @@ void UProtoDisplaySettingsMenu::UpdateDisplaySettings(TFunctionRef<void(FProtoDi
 		FProtoDisplaySettings Settings = SettingsSubsystem->GetDisplaySettings();
 		Mutator(Settings);
 		SettingsSubsystem->SetDisplaySettings(Settings);
+		RefreshSelectedButtons(Settings);
 	}
 }
 
@@ -159,4 +161,47 @@ void UProtoDisplaySettingsMenu::SetMenuColor(EProtoUIColor NewColor)
 void UProtoDisplaySettingsMenu::SetTextSize(EProtoTextSize NewTextSize)
 {
 	UpdateDisplaySettings([NewTextSize](FProtoDisplaySettings& Settings) { Settings.TextSize = NewTextSize; });
+}
+
+void UProtoDisplaySettingsMenu::RefreshSelectedButtons(const FProtoDisplaySettings& Settings)
+{
+	SetColorButtonGroupEnabled(Settings.HudColor, HudWhiteButton, HudRedButton, HudGreenButton, HudBlueButton);
+	SetColorButtonGroupEnabled(Settings.MenuColor, MenuWhiteButton, MenuRedButton, MenuGreenButton, MenuBlueButton);
+	SetTextSizeButtonGroupEnabled(Settings.TextSize);
+}
+
+void UProtoDisplaySettingsMenu::SetColorButtonGroupEnabled(EProtoUIColor SelectedColor, UButton* WhiteButton, UButton* RedButton, UButton* GreenButton, UButton* BlueButton)
+{
+	if (IsValid(WhiteButton))
+	{
+		WhiteButton->SetIsEnabled(SelectedColor != EProtoUIColor::White);
+	}
+	if (IsValid(RedButton))
+	{
+		RedButton->SetIsEnabled(SelectedColor != EProtoUIColor::Red);
+	}
+	if (IsValid(GreenButton))
+	{
+		GreenButton->SetIsEnabled(SelectedColor != EProtoUIColor::Green);
+	}
+	if (IsValid(BlueButton))
+	{
+		BlueButton->SetIsEnabled(SelectedColor != EProtoUIColor::Blue);
+	}
+}
+
+void UProtoDisplaySettingsMenu::SetTextSizeButtonGroupEnabled(EProtoTextSize SelectedTextSize)
+{
+	if (IsValid(SmallTextButton))
+	{
+		SmallTextButton->SetIsEnabled(SelectedTextSize != EProtoTextSize::Small);
+	}
+	if (IsValid(MediumTextButton))
+	{
+		MediumTextButton->SetIsEnabled(SelectedTextSize != EProtoTextSize::Medium);
+	}
+	if (IsValid(LargeTextButton))
+	{
+		LargeTextButton->SetIsEnabled(SelectedTextSize != EProtoTextSize::Large);
+	}
 }

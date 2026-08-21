@@ -124,4 +124,7 @@ private:
 	void SetHudColor(EProtoUIColor NewColor);
 	void SetMenuColor(EProtoUIColor NewColor);
 	void SetTextSize(EProtoTextSize NewTextSize);
+	void RefreshSelectedButtons(const FProtoDisplaySettings& Settings);
+	void SetColorButtonGroupEnabled(EProtoUIColor SelectedColor, UButton* WhiteButton, UButton* RedButton, UButton* GreenButton, UButton* BlueButton);
+	void SetTextSizeButtonGroupEnabled(EProtoTextSize SelectedTextSize);
 };

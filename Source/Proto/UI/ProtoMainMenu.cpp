@@ -142,7 +142,7 @@ void UProtoMainMenu::HandleNewGameButtonClicked()
 
 void UProtoMainMenu::HandleLoadGameButtonClicked()
 {
-	ShowConfirmationPopup(LoadGameConfirmMessage, GET_FUNCTION_NAME_CHECKED(ThisClass, HandleLoadGameConfirmed));
+	ShowLoadMenu();
 }
 
 void UProtoMainMenu::HandleSettingsButtonClicked()
@@ -261,6 +261,11 @@ void UProtoMainMenu::SetMenuState(EProtoMainMenuState NewMenuState)
 	{
 		RefreshContinueButton();
 	}
+
+	if (MenuState == EProtoMainMenuState::SettingsButtons)
+	{
+		RefreshSettingsButtonStates(nullptr);
+	}
 }
 
 void UProtoMainMenu::ShowLoadMenu()
@@ -288,6 +293,7 @@ void UProtoMainMenu::ShowSettingsMenu(UWidget* SettingsMenu)
 	}
 
 	SetMenuState(EProtoMainMenuState::SettingsMenu);
+	RefreshSettingsButtonStates(SettingsMenu);
 }
 
 void UProtoMainMenu::ShowActionMappingMenu()
@@ -304,6 +310,27 @@ void UProtoMainMenu::ShowActionMappingMenu()
 	}
 
 	SetMenuState(EProtoMainMenuState::SettingsMenu);
+	RefreshSettingsButtonStates(ControlsMenu);
+}
+
+void UProtoMainMenu::RefreshSettingsButtonStates(UWidget* ActiveSettingsMenu)
+{
+	if (IsValid(GameplayButton))
+	{
+		GameplayButton->SetIsEnabled(ActiveSettingsMenu != GameplayMenu);
+	}
+	if (IsValid(DisplayButton))
+	{
+		DisplayButton->SetIsEnabled(ActiveSettingsMenu != DisplayMenu);
+	}
+	if (IsValid(AudioButton))
+	{
+		AudioButton->SetIsEnabled(ActiveSettingsMenu != AudioMenu);
+	}
+	if (IsValid(ControlsButton))
+	{
+		ControlsButton->SetIsEnabled(ActiveSettingsMenu != ControlsMenu);
+	}
 }
 
 void UProtoMainMenu::StartNewGame()

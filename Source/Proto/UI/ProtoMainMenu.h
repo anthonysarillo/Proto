@@ -176,6 +176,7 @@ private:
 	void ShowLoadMenu();
 	void ShowSettingsMenu(UWidget* SettingsMenu);
 	void ShowActionMappingMenu();
+	void RefreshSettingsButtonStates(UWidget* ActiveSettingsMenu);
 	void StartNewGame();
 	void LoadSave(const FProtoSaveMetadata& SaveMetadata);
 	void ShowConfirmationPopup(const FText& Message, FName ConfirmHandlerName);

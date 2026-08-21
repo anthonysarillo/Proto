@@ -152,5 +152,6 @@ private:
 	void ShowSaveMenu();
 	void ShowSettingsMenu(UWidget* SettingsMenu);
 	void ShowActionMappingMenu();
+	void RefreshSettingsButtonStates(UWidget* ActiveSettingsMenu);
 	void ShowConfirmationPopup(const FText& Message);
 };
