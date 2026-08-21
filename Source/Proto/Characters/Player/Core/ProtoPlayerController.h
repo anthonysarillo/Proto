@@ -16,6 +16,15 @@ class UProtoPlayerMenu;
 class UProtoPauseMenu;
 class UInputMappingContext;
 
+UENUM(BlueprintType)
+enum class EProtoAutoSaveReason : uint8
+{
+	Sleep,
+	Wait,
+	Travel,
+	Manual
+};
+
 UCLASS()
 class PROTO_API AProtoPlayerController : public APlayerController
 {
@@ -62,6 +71,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Save")
 	bool AutoSaveGame();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Save")
+	bool TryAutoSave(EProtoAutoSaveReason AutoSaveReason);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Save")
+	bool ShouldAutoSave(EProtoAutoSaveReason AutoSaveReason) const;
 
 	// PlayerMenu
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
@@ -158,7 +173,11 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|MainMenu", meta=(AllowPrivateAccess="true"))
 	bool bShowMainMenuOnBeginPlay = false;
 
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|MainMenu", meta=(AllowPrivateAccess="true"))
+	TArray<FName> MainMenuMapNames = { TEXT("ProtoMainMenuMap") };
+
 	void CreateMainMenu();
+	bool IsCurrentMapMainMenuMap() const;
 
 	bool bIsMainMenuVisible = false;
 

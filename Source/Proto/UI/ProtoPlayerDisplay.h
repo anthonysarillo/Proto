@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "Settings/ProtoSettingsTypes.h"
 #include "ProtoPlayerDisplay.generated.h"
 
 class UTextBlock;
@@ -20,6 +21,8 @@ class PROTO_API UProtoPlayerDisplay : public UUserWidget
 	GENERATED_BODY()
 
 public:
+	virtual void NativeOnInitialized() override;
+
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerDisplay")
 	void SetOwningProtoPlayer(AProtoPlayer* NewOwningProtoPlayer);
 
@@ -59,7 +62,13 @@ public:
 protected:
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
+	UFUNCTION(BlueprintImplementableEvent, Category="Proto|UI|PlayerDisplay")
+	void K2_OnDisplaySettingsApplied(const FProtoDisplaySettings& DisplaySettings, FLinearColor HudColor);
+
 private:
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UWidget> CrosshairWidget;
+
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UWidgetSwitcher> ContactSwitcher;
 
@@ -89,4 +98,21 @@ private:
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoQuestLocationPopup> QuestLocationPopup;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|PlayerDisplay", meta=(AllowPrivateAccess="true", ClampMin="1"))
+	int32 SmallTextSize = 14;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|PlayerDisplay", meta=(AllowPrivateAccess="true", ClampMin="1"))
+	int32 MediumTextSize = 18;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|PlayerDisplay", meta=(AllowPrivateAccess="true", ClampMin="1"))
+	int32 LargeTextSize = 22;
+
+	UFUNCTION()
+	void HandleSettingsChanged();
+
+	void ApplyDisplaySettings();
+	FLinearColor GetHudColor(EProtoUIColor HudColorSetting) const;
+	int32 GetTextSize(EProtoTextSize TextSizeSetting) const;
+	void ApplyTextBlockStyle(UTextBlock* TextBlock, FLinearColor HudColor, int32 TextSize) const;
 };

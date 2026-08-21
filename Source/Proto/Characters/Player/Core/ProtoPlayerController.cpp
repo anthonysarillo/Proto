@@ -12,6 +12,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Subsystems/ProtoSaveSubsystem.h"
+#include "Subsystems/ProtoSettingsSubsystem.h"
 #include "UI/ProtoPlayerDisplay.h"
 #include "UI/ProtoMainMenu.h"
 #include "UI/ProtoPlayerMenu.h"
@@ -43,16 +44,18 @@ void AProtoPlayerController::SetupInputComponent()
 void AProtoPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
-	
+
+	CreateMainMenu();
+
+	if (bShowMainMenuOnBeginPlay || IsCurrentMapMainMenuMap())
+	{
+		ShowMainMenu();
+		return;
+	}
+
 	CreatePlayerDisplay();
 	CreatePlayerMenu();
 	CreatePauseMenu();
-	CreateMainMenu();
-
-	if (bShowMainMenuOnBeginPlay)
-	{
-		ShowMainMenu();
-	}
 }
 
 void AProtoPlayerController::Tick(float DeltaSeconds)
@@ -60,7 +63,7 @@ void AProtoPlayerController::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	const UWorld* World = GetWorld();
-	if (!IsValid(World))
+	if (!IsValid(World) || bIsMainMenuVisible)
 	{
 		return;
 	}
@@ -210,6 +213,44 @@ bool AProtoPlayerController::AutoSaveGame()
 	return bSaved;
 }
 
+bool AProtoPlayerController::TryAutoSave(EProtoAutoSaveReason AutoSaveReason)
+{
+	if (!ShouldAutoSave(AutoSaveReason))
+	{
+		return false;
+	}
+
+	return AutoSaveGame();
+}
+
+bool AProtoPlayerController::ShouldAutoSave(EProtoAutoSaveReason AutoSaveReason) const
+{
+	if (AutoSaveReason == EProtoAutoSaveReason::Manual)
+	{
+		return true;
+	}
+
+	const UProtoSettingsSubsystem* SettingsSubsystem = GetGameInstance()
+		? GetGameInstance()->GetSubsystem<UProtoSettingsSubsystem>()
+		: nullptr;
+	const FProtoGameplaySettings GameplaySettings = IsValid(SettingsSubsystem)
+		? SettingsSubsystem->GetGameplaySettings()
+		: FProtoGameplaySettings();
+
+	switch (AutoSaveReason)
+	{
+	case EProtoAutoSaveReason::Sleep:
+		return GameplaySettings.bSaveOnSleep;
+	case EProtoAutoSaveReason::Wait:
+		return GameplaySettings.bSaveOnWait;
+	case EProtoAutoSaveReason::Travel:
+		return GameplaySettings.bSaveOnTravel;
+	case EProtoAutoSaveReason::Manual:
+	default:
+		return true;
+	}
+}
+
 void AProtoPlayerController::CreatePlayerMenu()
 {
 	PlayerMenu = CreateWidget<UProtoPlayerMenu>(this, PlayerMenuClass);
@@ -349,7 +390,10 @@ void AProtoPlayerController::HideMainMenu()
 
 	MainMenu->SetVisibility(ESlateVisibility::Collapsed);
 	bIsMainMenuVisible = false;
-	ShowPlayerDisplay();
+	if (!IsCurrentMapMainMenuMap())
+	{
+		ShowPlayerDisplay();
+	}
 
 	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
 	{
@@ -360,6 +404,20 @@ void AProtoPlayerController::HideMainMenu()
 	ResetIgnoreLookInput();
 	bShowMouseCursor = false;
 	SetInputMode(FInputModeGameOnly());
+}
+
+bool AProtoPlayerController::IsCurrentMapMainMenuMap() const
+{
+	const UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return false;
+	}
+
+	FString CurrentMapString = World->GetMapName();
+	CurrentMapString.RemoveFromStart(World->StreamingLevelsPrefix);
+	const FName CurrentMapName(*CurrentMapString);
+	return MainMenuMapNames.Contains(CurrentMapName);
 }
 
 void AProtoPlayerController::TogglePauseMenu()

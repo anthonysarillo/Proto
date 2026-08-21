@@ -5,9 +5,24 @@
 
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
+#include "Subsystems/ProtoSettingsSubsystem.h"
 #include "UI/PlayerDisplay/ProtoEquippedWeaponDisplay.h"
 #include "UI/PlayerDisplay/ProtoGameplayPopup.h"
 #include "UI/PlayerDisplay/ProtoQuestLocationPopup.h"
+
+void UProtoPlayerDisplay::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+
+	if (UProtoSettingsSubsystem* SettingsSubsystem = GetGameInstance()
+		? GetGameInstance()->GetSubsystem<UProtoSettingsSubsystem>()
+		: nullptr)
+	{
+		SettingsSubsystem->OnSettingsChanged.AddUniqueDynamic(this, &ThisClass::HandleSettingsChanged);
+	}
+
+	ApplyDisplaySettings();
+}
 
 void UProtoPlayerDisplay::SetOwningProtoPlayer(AProtoPlayer* NewOwningProtoPlayer)
 {
@@ -88,6 +103,82 @@ void UProtoPlayerDisplay::HideContactSwitcher()
 	{
 		ContactSwitcher->SetVisibility(ESlateVisibility::Collapsed);
 	}
+}
+
+void UProtoPlayerDisplay::HandleSettingsChanged()
+{
+	ApplyDisplaySettings();
+}
+
+void UProtoPlayerDisplay::ApplyDisplaySettings()
+{
+	const UProtoSettingsSubsystem* SettingsSubsystem = GetGameInstance()
+		? GetGameInstance()->GetSubsystem<UProtoSettingsSubsystem>()
+		: nullptr;
+	const FProtoDisplaySettings DisplaySettings = IsValid(SettingsSubsystem)
+		? SettingsSubsystem->GetDisplaySettings()
+		: FProtoDisplaySettings();
+
+	const FLinearColor HudColor = GetHudColor(DisplaySettings.HudColor);
+	const int32 TextSize = GetTextSize(DisplaySettings.TextSize);
+
+	SetRenderOpacity(DisplaySettings.HudOpacity);
+
+	if (IsValid(CrosshairWidget))
+	{
+		CrosshairWidget->SetVisibility(DisplaySettings.bShowCrosshair ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+
+	ApplyTextBlockStyle(ContactActionText, HudColor, TextSize);
+	ApplyTextBlockStyle(ContactDisplayNameText, HudColor, TextSize);
+	ApplyTextBlockStyle(ContactDetailText, HudColor, TextSize);
+	ApplyTextBlockStyle(CombatPromptText, HudColor, TextSize);
+
+	K2_OnDisplaySettingsApplied(DisplaySettings, HudColor);
+}
+
+FLinearColor UProtoPlayerDisplay::GetHudColor(EProtoUIColor HudColorSetting) const
+{
+	switch (HudColorSetting)
+	{
+	case EProtoUIColor::Red:
+		return FLinearColor::Red;
+	case EProtoUIColor::Green:
+		return FLinearColor::Green;
+	case EProtoUIColor::Blue:
+		return FLinearColor::Blue;
+	case EProtoUIColor::White:
+	default:
+		return FLinearColor::White;
+	}
+}
+
+int32 UProtoPlayerDisplay::GetTextSize(EProtoTextSize TextSizeSetting) const
+{
+	switch (TextSizeSetting)
+	{
+	case EProtoTextSize::Small:
+		return SmallTextSize;
+	case EProtoTextSize::Large:
+		return LargeTextSize;
+	case EProtoTextSize::Medium:
+	default:
+		return MediumTextSize;
+	}
+}
+
+void UProtoPlayerDisplay::ApplyTextBlockStyle(UTextBlock* TextBlock, FLinearColor HudColor, int32 TextSize) const
+{
+	if (!IsValid(TextBlock))
+	{
+		return;
+	}
+
+	TextBlock->SetColorAndOpacity(FSlateColor(HudColor));
+
+	FSlateFontInfo FontInfo = TextBlock->GetFont();
+	FontInfo.Size = TextSize;
+	TextBlock->SetFont(FontInfo);
 }
 
 void UProtoPlayerDisplay::QueueGameplayPopupMessage(const FText& Message, float DisplayTimeOverride)
