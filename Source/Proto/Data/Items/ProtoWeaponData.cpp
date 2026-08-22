@@ -24,6 +24,11 @@ float UProtoWeaponData::GetSecondsPerAttack() const
 	return AttacksPerSecond > 0.f ? 1.f / AttacksPerSecond : 0.f;
 }
 
+float UProtoWeaponData::GetMaxRange() const
+{
+	return FMath::Max(0.f, EffectiveRange) * 2.f;
+}
+
 TArray<FText> UProtoWeaponData::ValidateData() const
 {
 	TArray<FText> Warnings = Super::ValidateData();
@@ -46,6 +51,19 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 	if (TalentDamageBonusPerPoint < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidTalentDamageBonusPerPoint", "TalentDamageBonusPerPoint cannot be negative."));
+	}
+
+	if (EffectiveRange < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidEffectiveRange", "EffectiveRange cannot be negative."));
+	}
+
+	if ((WeaponItemType == EProtoWeaponItemType::Pistol
+			|| WeaponItemType == EProtoWeaponItemType::Rifle
+			|| WeaponItemType == EProtoWeaponItemType::Shotgun)
+		&& EffectiveRange <= 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingRangedEffectiveRange", "Ranged weapons should have an EffectiveRange greater than 0."));
 	}
 
 	if (StartingCondition > MaxCondition)

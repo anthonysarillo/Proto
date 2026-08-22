@@ -29,5 +29,6 @@ public:
 		const AProtoCharacter* DamageSource,
 		const AProtoCharacter* DamageTarget,
 		const UProtoWeaponData* WeaponData,
-		const FProtoDamageModifiers& DamageModifiers);
+		const FProtoDamageModifiers& DamageModifiers,
+		float AttackDistance = 0.f);
 };

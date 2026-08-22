@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Types/ProtoEnemyTypes.h"
 #include "Types/ProtoItemTypes.h"
 #include "ProtoChallengeData.generated.h"
 
@@ -35,7 +36,10 @@ struct FProtoKillChallengeRules
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Challenge|Kill")
-	FName EnemyToKill = NAME_None;
+	EProtoEnemyType EnemyTypeToKill = EProtoEnemyType::None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Challenge|Kill")
+	FName SpecificEnemyId = NAME_None;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Challenge|Kill", meta=(ClampMin="1"))
 	int32 AmountToKill = 1;

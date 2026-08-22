@@ -90,6 +90,12 @@ struct FProtoDamageResult
 	float AmmoModifier = 1.f;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
+	float AttackDistance = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
+	float RangeDamageMultiplier = 1.f;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
 	float CriticalChanceBonus = 0.f;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")

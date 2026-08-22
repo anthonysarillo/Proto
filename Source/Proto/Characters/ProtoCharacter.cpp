@@ -75,10 +75,15 @@ void AProtoCharacter::Die(AActor* DeathInstigator)
 	}
 
 	bIsDead = true;
+	if (!IsValid(DeathInstigator))
+	{
+		DeathInstigator = LastDamageSource.Get();
+	}
 
 	if (IsValid(AbilitySystemComponent))
 	{
 		AbilitySystemComponent->CancelAllAbilities();
+		AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetHealthAttribute(), 0.f);
 	}
 
 	if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
@@ -95,6 +100,12 @@ void AProtoCharacter::Die(AActor* DeathInstigator)
 	OnDied.Broadcast(this);
 
 	UE_LOG(LogTemp, Log, TEXT("%s died. Instigator=%s."), *GetNameSafe(this), *GetNameSafe(DeathInstigator));
+}
+
+void AProtoCharacter::RecordLastDamageSource(AActor* DamageSource, UProtoWeaponData* DamageWeaponData)
+{
+	LastDamageSource = DamageSource;
+	LastDamageWeaponData = DamageWeaponData;
 }
 
 void AProtoCharacter::HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData)
@@ -147,7 +158,7 @@ void AProtoCharacter::HandleHealthChanged(const FOnAttributeChangeData& ChangeDa
 {
 	if (!bIsDead && ChangeData.NewValue <= 0.f)
 	{
-		Die(nullptr);
+		Die(LastDamageSource.Get());
 	}
 }
 

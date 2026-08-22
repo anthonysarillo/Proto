@@ -33,15 +33,26 @@ int32 UProtoChallengeComponent::GetCompletedRank(const UProtoChallengeData* Chal
 	return Challenges.IsValidIndex(ChallengeIndex) ? Challenges[ChallengeIndex].CompletedRank : 0;
 }
 
-void UProtoChallengeComponent::ReportKill(FName EnemyKilled, UProtoWeaponData* WeaponUsed)
+void UProtoChallengeComponent::ReportKill(EProtoEnemyType EnemyTypeKilled, FName SpecificEnemyId, UProtoWeaponData* WeaponUsed)
 {
 	for (FProtoChallengeState& ChallengeState : Challenges)
 	{
 		const UProtoChallengeData* ChallengeData = ChallengeState.ChallengeData;
+		if (!IsValid(ChallengeData))
+		{
+			continue;
+		}
+
 		const bool bRequiresWeaponType = ChallengeData->KillRules.WeaponTypeToUse != EProtoWeaponItemType::None;
+		const bool bRequiresEnemyType = ChallengeData->KillRules.EnemyTypeToKill != EProtoEnemyType::None;
+		const bool bMatchesEnemyType = !bRequiresEnemyType
+			|| ChallengeData->KillRules.EnemyTypeToKill == EnemyTypeKilled
+			|| (ChallengeData->KillRules.EnemyTypeToKill == EProtoEnemyType::All && EnemyTypeKilled != EProtoEnemyType::None);
+		const bool bRequiresSpecificEnemy = !ChallengeData->KillRules.SpecificEnemyId.IsNone();
 		if (!CanProgressChallenge(ChallengeState)
 			|| ChallengeData->ChallengeType != EProtoChallengeType::Kill
-			|| (!ChallengeData->KillRules.EnemyToKill.IsNone() && ChallengeData->KillRules.EnemyToKill != EnemyKilled)
+			|| !bMatchesEnemyType
+			|| (bRequiresSpecificEnemy && ChallengeData->KillRules.SpecificEnemyId != SpecificEnemyId)
 			|| (bRequiresWeaponType && (!IsValid(WeaponUsed) || WeaponUsed->WeaponItemType != ChallengeData->KillRules.WeaponTypeToUse)))
 		{
 			continue;
@@ -56,6 +67,11 @@ void UProtoChallengeComponent::ReportDamage(FName OrganDamaged, FName DamageType
 	for (FProtoChallengeState& ChallengeState : Challenges)
 	{
 		const UProtoChallengeData* ChallengeData = ChallengeState.ChallengeData;
+		if (!IsValid(ChallengeData))
+		{
+			continue;
+		}
+
 		const bool bRequiresWeaponType = ChallengeData->DamageRules.WeaponTypeToUse != EProtoWeaponItemType::None;
 		if (!CanProgressChallenge(ChallengeState)
 			|| ChallengeData->ChallengeType != EProtoChallengeType::Damage
@@ -77,6 +93,11 @@ bool UProtoChallengeComponent::ReportOther(FName Requirement, int32 Amount)
 	for (FProtoChallengeState& ChallengeState : Challenges)
 	{
 		const UProtoChallengeData* ChallengeData = ChallengeState.ChallengeData;
+		if (!IsValid(ChallengeData))
+		{
+			continue;
+		}
+
 		if (!CanProgressChallenge(ChallengeState)
 			|| ChallengeData->ChallengeType != EProtoChallengeType::Other
 			|| (!ChallengeData->OtherRules.Requirement.IsNone() && ChallengeData->OtherRules.Requirement != Requirement))

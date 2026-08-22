@@ -45,6 +45,15 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Character|Death")
 	bool IsDead() const { return bIsDead; }
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Damage")
+	void RecordLastDamageSource(AActor* DamageSource, UProtoWeaponData* DamageWeaponData = nullptr);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Damage")
+	AActor* GetLastDamageSource() const { return LastDamageSource.Get(); }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Damage")
+	UProtoWeaponData* GetLastDamageWeaponData() const { return LastDamageWeaponData.Get(); }
+
 	UPROPERTY(BlueprintAssignable, Category="Proto|Character|Death")
 	FProtoCharacterDiedSignature OnDied;
 
@@ -78,6 +87,12 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Character|Death", meta=(AllowPrivateAccess="true"))
 	bool bIsDead = false;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Character|Damage", meta=(AllowPrivateAccess="true"))
+	TWeakObjectPtr<AActor> LastDamageSource;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Character|Damage", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoWeaponData> LastDamageWeaponData = nullptr;
 
 	FDelegateHandle HealthChangedHandle;
 	

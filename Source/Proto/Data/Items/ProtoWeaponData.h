@@ -44,6 +44,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Accuracy", meta=(ClampMin="0"))
 	float Spread = 0.f;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Range", meta=(ClampMin="0", Units="cm"))
+	float EffectiveRange = 0.f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Explosive")
 	EProtoExplosiveWeaponItemType ExplosiveWeaponItemType = EProtoExplosiveWeaponItemType::None;
 
@@ -133,4 +136,7 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Weapon")
 	float GetSecondsPerAttack() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Weapon|Range")
+	float GetMaxRange() const;
 };

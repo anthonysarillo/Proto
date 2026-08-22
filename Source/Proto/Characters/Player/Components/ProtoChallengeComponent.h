@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Data/Attributes/ProtoChallengeData.h"
 #include "ProtoChallengeComponent.generated.h"
 
 class UProtoChallengeData;
@@ -77,7 +78,7 @@ public:
 	int32 GetCompletedRank(const UProtoChallengeData* ChallengeData) const;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Challenge")
-	void ReportKill(FName EnemyKilled, UProtoWeaponData* WeaponUsed);
+	void ReportKill(EProtoEnemyType EnemyTypeKilled, FName SpecificEnemyId, UProtoWeaponData* WeaponUsed);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Challenge")
 	void ReportDamage(FName OrganDamaged, FName DamageType, int32 DamageAmount, UProtoWeaponData* WeaponUsed);

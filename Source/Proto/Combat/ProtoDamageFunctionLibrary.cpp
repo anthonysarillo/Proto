@@ -50,6 +50,43 @@ namespace
 		DamageModifiers.CriticalHitMultiplierBonus += FMath::Max(0.f, ModifierData.CriticalHitMultiplierBonus);
 	}
 
+	float GetRangeDamageMultiplier(const UProtoWeaponData* WeaponData, float AttackDistance)
+	{
+		if (!IsValid(WeaponData) || AttackDistance <= 0.f)
+		{
+			return 1.f;
+		}
+
+		const bool bUsesRangedFalloff =
+			WeaponData->WeaponItemType == EProtoWeaponItemType::Pistol
+			|| WeaponData->WeaponItemType == EProtoWeaponItemType::Rifle
+			|| WeaponData->WeaponItemType == EProtoWeaponItemType::Shotgun;
+		if (!bUsesRangedFalloff || WeaponData->GetMaxRange() <= 0.f)
+		{
+			return 1.f;
+		}
+
+		const float EffectiveRange = FMath::Max(0.f, WeaponData->EffectiveRange);
+		const float MaxRange = WeaponData->GetMaxRange();
+		if (AttackDistance <= EffectiveRange)
+		{
+			return 1.f;
+		}
+
+		if (AttackDistance > MaxRange)
+		{
+			return 0.f;
+		}
+
+		const float FalloffRange = MaxRange - EffectiveRange;
+		if (FalloffRange <= UE_SMALL_NUMBER)
+		{
+			return 0.f;
+		}
+
+		return FMath::Clamp(1.f - ((AttackDistance - EffectiveRange) / FalloffRange), 0.f, 1.f);
+	}
+
 	FName GetDamageTalentIdForWeapon(const UProtoWeaponData* WeaponData)
 	{
 		if (!IsValid(WeaponData))
@@ -147,13 +184,18 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 		return false;
 	}
 
-	OutDamageResult = CalculateWeaponDamage(SourceCharacter, TargetCharacter, WeaponData, DamageModifiers);
+	const float AttackDistance = FVector::Dist(DamageSource->GetActorLocation(), DamageTarget->GetActorLocation());
+	OutDamageResult = CalculateWeaponDamage(SourceCharacter, TargetCharacter, WeaponData, DamageModifiers, AttackDistance);
 	if (OutDamageResult.FinalDamage <= 0.f)
 	{
-		UE_LOG(LogTemp, Log, TEXT("Weapon damage negated. Source=%s Target=%s Weapon=%s Base=%.2f PreDefense=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s."),
+		UE_LOG(LogTemp, Log, TEXT("Weapon damage negated. Source=%s Target=%s Weapon=%s Distance=%.2f EffectiveRange=%.2f MaxRange=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s."),
 			*GetNameSafe(DamageSource),
 			*GetNameSafe(DamageTarget),
 			*GetNameSafe(WeaponData),
+			OutDamageResult.AttackDistance,
+			WeaponData->EffectiveRange,
+			WeaponData->GetMaxRange(),
+			OutDamageResult.RangeDamageMultiplier,
 			OutDamageResult.BaseDamage,
 			OutDamageResult.PreDefenseDamage,
 			OutDamageResult.DamageResistance,
@@ -167,6 +209,11 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 	if (!IsValid(TargetAbilitySystem))
 	{
 		return false;
+	}
+
+	if (IsValid(TargetCharacter))
+	{
+		TargetCharacter->RecordLastDamageSource(DamageSource, const_cast<UProtoWeaponData*>(WeaponData));
 	}
 
 	TargetAbilitySystem->ApplyModToAttribute(
@@ -198,10 +245,12 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 		}
 	}
 
-	UE_LOG(LogTemp, Log, TEXT("Weapon damage applied. Source=%s Target=%s Weapon=%s Base=%.2f PreDefense=%.2f Final=%.2f Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f CritChanceBonus=%.2f CritHitBonus=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s."),
+	UE_LOG(LogTemp, Log, TEXT("Weapon damage applied. Source=%s Target=%s Weapon=%s Distance=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f Final=%.2f Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f CritChanceBonus=%.2f CritHitBonus=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s."),
 		*GetNameSafe(DamageSource),
 		*GetNameSafe(DamageTarget),
 		*GetNameSafe(WeaponData),
+		OutDamageResult.AttackDistance,
+		OutDamageResult.RangeDamageMultiplier,
 		OutDamageResult.BaseDamage,
 		OutDamageResult.PreDefenseDamage,
 		OutDamageResult.FinalDamage,
@@ -224,11 +273,15 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 		const float SourceWeaponConditionPercent = IsValid(SourceEquipmentComponent) ? SourceEquipmentComponent->GetEquippedWeaponConditionPercent() : 1.f;
 		const float TargetArmorConditionPercent = IsValid(TargetEquipmentComponent) ? TargetEquipmentComponent->GetLowestEquippedArmorConditionPercent() : 1.f;
 
-		UE_LOG(LogTemp, Log, TEXT("Damage debug: Weapon=%s Type=%d Source=%s Target=%s WeaponCondition=%.2f ArmorCondition=%.2f Base=%.2f PreDefense=%.2f Final=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f."),
+		UE_LOG(LogTemp, Log, TEXT("Damage debug: Weapon=%s Type=%d Source=%s Target=%s Distance=%.2f EffectiveRange=%.2f MaxRange=%.2f RangeMultiplier=%.2f WeaponCondition=%.2f ArmorCondition=%.2f Base=%.2f PreDefense=%.2f Final=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f."),
 			*GetNameSafe(WeaponData),
 			static_cast<int32>(WeaponData->WeaponItemType),
 			*GetNameSafe(DamageSource),
 			*GetNameSafe(DamageTarget),
+			OutDamageResult.AttackDistance,
+			WeaponData->EffectiveRange,
+			WeaponData->GetMaxRange(),
+			OutDamageResult.RangeDamageMultiplier,
 			SourceWeaponConditionPercent,
 			TargetArmorConditionPercent,
 			OutDamageResult.BaseDamage,
@@ -252,7 +305,8 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 	const AProtoCharacter* DamageSource,
 	const AProtoCharacter* DamageTarget,
 	const UProtoWeaponData* WeaponData,
-	const FProtoDamageModifiers& DamageModifiers)
+	const FProtoDamageModifiers& DamageModifiers,
+	float AttackDistance)
 {
 	FProtoDamageResult Result;
 	if (!IsValid(WeaponData))
@@ -267,6 +321,8 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 	Result.ConditionPenalty = FMath::Max(0.f, ResolvedModifiers.ConditionPenalty);
 	Result.SkillBonus = FMath::Max(0.f, ResolvedModifiers.SkillBonus);
 	Result.AmmoModifier = FMath::Max(0.f, ResolvedModifiers.AmmoModifier);
+	Result.AttackDistance = FMath::Max(0.f, AttackDistance);
+	Result.RangeDamageMultiplier = GetRangeDamageMultiplier(WeaponData, Result.AttackDistance);
 	Result.CriticalChanceBonus = FMath::Max(0.f, ResolvedModifiers.CriticalChanceBonus);
 	Result.CriticalHitMultiplierBonus = FMath::Max(0.f, ResolvedModifiers.CriticalHitMultiplierBonus);
 
@@ -299,7 +355,8 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 		* Result.DamageMultiplier
 		* Result.ConditionPenalty
 		* Result.SkillBonus
-		* Result.AmmoModifier;
+		* Result.AmmoModifier
+		* Result.RangeDamageMultiplier;
 
 	const float ThresholdReducedDamage = FMath::Max(0.f, Result.PreDefenseDamage - Result.DamageThreshold);
 	Result.FinalDamage = ThresholdReducedDamage * (1.f - Result.DamageResistance);
