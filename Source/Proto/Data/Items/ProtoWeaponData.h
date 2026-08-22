@@ -35,11 +35,8 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage")
 	bool bAutomaticFire = false;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="0"))
-	float CritChanceMultiplier = 1.f;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="0"))
-	float CritDamage = 0.f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="1"))
+	float CriticalHitMultiplier = 1.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Accuracy", meta=(ClampMin="0"))
 	float Spread = 0.f;

@@ -9,6 +9,7 @@
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoWeaponData.h"
+#include "GAS/Attributes/ProtoAttributeSet.h"
 
 UProtoEquipmentComponent::UProtoEquipmentComponent()
 {
@@ -20,6 +21,8 @@ void UProtoEquipmentComponent::BeginPlay()
 	Super::BeginPlay();
 
 	OwningCharacter = Cast<AProtoCharacter>(GetOwner());
+	RefreshArmorAttributes();
+
 	if (IsValid(StartingWeaponData))
 	{
 		EquipWeapon(StartingWeaponData);
@@ -151,6 +154,7 @@ bool UProtoEquipmentComponent::EquipArmor(UProtoArmorData* ArmorData)
 		return false;
 	}
 
+	RefreshArmorAttributes();
 	NotifyEquipmentChanged();
 	UE_LOG(LogTemp, Log, TEXT("Equipped armor data: %s."), *GetNameSafe(ArmorData));
 	return true;
@@ -185,6 +189,7 @@ void UProtoEquipmentComponent::UnequipArmor(UProtoArmorData* ArmorData)
 
 	if (bChanged)
 	{
+		RefreshArmorAttributes();
 		NotifyEquipmentChanged();
 		UE_LOG(LogTemp, Log, TEXT("Unequipped armor data: %s."), *GetNameSafe(ArmorData));
 	}
@@ -442,4 +447,49 @@ void UProtoEquipmentComponent::RefreshWeaponVisual(bool bReady)
 			*RelativeTransform.GetRotation().Rotator().ToString(),
 			*RelativeTransform.GetScale3D().ToString());
 	}
+}
+
+void UProtoEquipmentComponent::RefreshArmorAttributes()
+{
+	if (!IsValid(OwningCharacter))
+	{
+		return;
+	}
+
+	UProtoAttributeSet* AttributeSet = OwningCharacter->GetAttributeSet();
+	if (!IsValid(AttributeSet))
+	{
+		return;
+	}
+
+	float DamageResistance = 0.f;
+	float DamageThreshold = 0.f;
+
+	if (IsValid(EquippedFullBodyArmorData))
+	{
+		DamageResistance += EquippedFullBodyArmorData->DamageResistance;
+		DamageThreshold += EquippedFullBodyArmorData->DamageThreshold;
+	}
+	else
+	{
+		if (IsValid(EquippedBodyArmorData))
+		{
+			DamageResistance += EquippedBodyArmorData->DamageResistance;
+			DamageThreshold += EquippedBodyArmorData->DamageThreshold;
+		}
+
+		if (IsValid(EquippedHeadwearData))
+		{
+			DamageResistance += EquippedHeadwearData->DamageResistance;
+			DamageThreshold += EquippedHeadwearData->DamageThreshold;
+		}
+	}
+
+	AttributeSet->SetDamageResistance(FMath::Clamp(DamageResistance, 0.f, 0.8f));
+	AttributeSet->SetDamageThreshold(FMath::Max(0.f, DamageThreshold));
+
+	UE_LOG(LogTemp, Log, TEXT("Armor attributes refreshed: Character=%s DR=%.2f DT=%.2f."),
+		*GetNameSafe(OwningCharacter),
+		AttributeSet->GetDamageResistance(),
+		AttributeSet->GetDamageThreshold());
 }

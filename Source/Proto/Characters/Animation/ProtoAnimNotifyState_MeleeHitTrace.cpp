@@ -2,12 +2,11 @@
 
 #include "Characters/Animation/ProtoAnimNotifyState_MeleeHitTrace.h"
 
-#include "AbilitySystemComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/ProtoCharacter.h"
+#include "Combat/ProtoDamageFunctionLibrary.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "DrawDebugHelpers.h"
-#include "GAS/Attributes/ProtoAttributeSet.h"
 
 void UProtoAnimNotifyState_MeleeHitTrace::NotifyBegin(
 	USkeletalMeshComponent* MeshComp,
@@ -141,35 +140,60 @@ void UProtoAnimNotifyState_MeleeHitTrace::ApplyHit(USkeletalMeshComponent* MeshC
 		return;
 	}
 
+	if (const AProtoCharacter* AttackingCharacter = Cast<AProtoCharacter>(MeshComp->GetOwner()))
+	{
+		if (AttackingCharacter->IsDead())
+		{
+			return;
+		}
+	}
+
+	if (const AProtoCharacter* TargetCharacter = Cast<AProtoCharacter>(HitActor))
+	{
+		if (TargetCharacter->IsDead())
+		{
+			return;
+		}
+	}
+
 	UProtoWeaponData* WeaponData = GetWeaponData(MeshComp->GetOwner());
 	if (!IsValid(WeaponData))
 	{
 		return;
 	}
 
-	UAbilitySystemComponent* TargetAbilitySystem = HitActor->FindComponentByClass<UAbilitySystemComponent>();
-	if (!IsValid(TargetAbilitySystem))
+	FProtoDamageModifiers DamageModifiers;
+	DamageModifiers.DamageMultiplier = DamageMultiplier;
+	if (const AProtoCharacter* AttackingCharacter = Cast<AProtoCharacter>(MeshComp->GetOwner()))
+	{
+		if (const UProtoEquipmentComponent* EquipmentComponent = AttackingCharacter->GetEquipmentComponent())
+		{
+			const float MaxCondition = EquipmentComponent->GetEquippedWeaponMaxCondition();
+			if (MaxCondition > 0.f)
+			{
+				DamageModifiers.ConditionPenalty = FMath::Clamp(EquipmentComponent->GetEquippedWeaponCondition() / MaxCondition, 0.f, 1.f);
+			}
+		}
+	}
+
+	FProtoDamageResult DamageResult;
+	if (!UProtoDamageFunctionLibrary::ApplyWeaponDamage(MeshComp->GetOwner(), HitActor, WeaponData, DamageModifiers, DamageResult))
 	{
 		return;
 	}
 
-	const float Damage = FMath::Max(0.f, WeaponData->Damage * DamageMultiplier);
-	if (Damage <= 0.f)
-	{
-		return;
-	}
-
-	TargetAbilitySystem->ApplyModToAttribute(UProtoAttributeSet::GetHealthAttribute(), EGameplayModOp::Additive, -Damage);
 	TraceState.HitActors.Add(HitActor);
 
 	if (bLogHits)
 	{
-		UE_LOG(LogTemp, Log, TEXT("Melee hit trace applied damage. Attacker=%s Target=%s Weapon=%s Socket=%s Damage=%.2f."),
+		UE_LOG(LogTemp, Log, TEXT("Melee hit trace applied damage. Attacker=%s Target=%s Weapon=%s Socket=%s Damage=%.2f PreDefense=%.2f Crit=%s."),
 			*GetNameSafe(MeshComp->GetOwner()),
 			*GetNameSafe(HitActor),
 			*GetNameSafe(WeaponData),
 			*TraceSocketName.ToString(),
-			Damage);
+			DamageResult.FinalDamage,
+			DamageResult.PreDefenseDamage,
+			DamageResult.bCriticalHit ? TEXT("true") : TEXT("false"));
 	}
 }
 

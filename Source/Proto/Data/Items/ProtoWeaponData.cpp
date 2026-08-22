@@ -38,6 +38,11 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidAttacksPerSecond", "AttacksPerSecond must be greater than 0."));
 	}
 
+	if (CriticalHitMultiplier < 1.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidCriticalHitMultiplier", "CriticalHitMultiplier must be at least 1."));
+	}
+
 	if (StartingCondition > MaxCondition)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "StartingConditionAboveMax", "Starting Durability is greater than Durability."));

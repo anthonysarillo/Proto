@@ -1,0 +1,32 @@
+﻿// Sarillo Creative Co.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Kismet/BlueprintFunctionLibrary.h"
+#include "Combat/ProtoDamageTypes.h"
+#include "ProtoDamageFunctionLibrary.generated.h"
+
+class AProtoCharacter;
+class UProtoWeaponData;
+
+UCLASS()
+class PROTO_API UProtoDamageFunctionLibrary : public UBlueprintFunctionLibrary
+{
+	GENERATED_BODY()
+
+public:
+	UFUNCTION(BlueprintCallable, Category="Proto|Damage")
+	static bool ApplyWeaponDamage(
+		AActor* DamageSource,
+		AActor* DamageTarget,
+		const UProtoWeaponData* WeaponData,
+		const FProtoDamageModifiers& DamageModifiers,
+		FProtoDamageResult& OutDamageResult);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Damage")
+	static FProtoDamageResult CalculateWeaponDamage(
+		const AProtoCharacter* DamageTarget,
+		const UProtoWeaponData* WeaponData,
+		const FProtoDamageModifiers& DamageModifiers);
+};

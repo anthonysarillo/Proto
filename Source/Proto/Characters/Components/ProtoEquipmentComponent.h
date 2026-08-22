@@ -146,4 +146,5 @@ private:
 	void NotifyEquipmentChanged();
 	void EnsureWeaponVisualComponent();
 	void RefreshWeaponVisual(bool bReady);
+	void RefreshArmorAttributes();
 };

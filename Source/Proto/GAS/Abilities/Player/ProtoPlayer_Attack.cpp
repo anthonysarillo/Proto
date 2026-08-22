@@ -4,10 +4,11 @@
 
 #include "AbilitySystemComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
+#include "Characters/ProtoCharacter.h"
 #include "Characters/Player/ProtoPlayer.h"
+#include "Combat/ProtoDamageFunctionLibrary.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "DrawDebugHelpers.h"
-#include "GAS/Attributes/ProtoAttributeSet.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
 
@@ -30,6 +31,7 @@ bool UProtoPlayer_Attack::CanActivateAbility(
 
 	const AProtoPlayer* AttackingPlayer = GetAttackingPlayer(ActorInfo);
 	if (!IsValid(AttackingPlayer)
+		|| AttackingPlayer->IsDead()
 		|| AttackingPlayer->IsGameplayInputBlocked()
 		|| !AttackingPlayer->IsCombatReady()
 		|| !AttackingPlayer->IsWeaponReadyAnimationPoseActive()
@@ -57,6 +59,12 @@ void UProtoPlayer_Attack::ActivateAbility(
 	if (!IsValid(AttackingPlayer) || !IsValid(WeaponData))
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
+
+	if (AttackingPlayer->IsDead())
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
 		return;
 	}
 
@@ -148,17 +156,19 @@ void UProtoPlayer_Attack::ActivateAbility(
 		return;
 	}
 
-	float Damage = 0.f;
-	if (ApplyWeaponDamage(AttackingPlayer, Hit.GetActor(), WeaponData, Damage))
+	FProtoDamageResult DamageResult;
+	if (ApplyWeaponDamage(AttackingPlayer, Hit.GetActor(), WeaponData, DamageResult))
 	{
-		K2_OnAttackHit(AttackingPlayer, Hit.GetActor(), WeaponData, Damage);
+		K2_OnAttackHit(AttackingPlayer, Hit.GetActor(), WeaponData, DamageResult.FinalDamage);
 		if (bLogAttack)
 		{
-			UE_LOG(LogTemp, Log, TEXT("Attack hit. Player=%s Target=%s Weapon=%s Damage=%.2f."),
+			UE_LOG(LogTemp, Log, TEXT("Attack hit. Player=%s Target=%s Weapon=%s Damage=%.2f PreDefense=%.2f Crit=%s."),
 				*GetNameSafe(AttackingPlayer),
 				*GetNameSafe(Hit.GetActor()),
 				*GetNameSafe(WeaponData),
-				Damage);
+				DamageResult.FinalDamage,
+				DamageResult.PreDefenseDamage,
+				DamageResult.bCriticalHit ? TEXT("true") : TEXT("false"));
 		}
 	}
 
@@ -349,26 +359,38 @@ bool UProtoPlayer_Attack::FindAttackHit(AProtoPlayer* AttackingPlayer, const UPr
 	return bHit && IsValid(OutHit.GetActor());
 }
 
-bool UProtoPlayer_Attack::ApplyWeaponDamage(AProtoPlayer* AttackingPlayer, AActor* TargetActor, const UProtoWeaponData* WeaponData, float& OutDamage) const
+bool UProtoPlayer_Attack::ApplyWeaponDamage(AProtoPlayer* AttackingPlayer, AActor* TargetActor, const UProtoWeaponData* WeaponData, FProtoDamageResult& OutDamageResult) const
 {
-	OutDamage = 0.f;
+	OutDamageResult = FProtoDamageResult();
 	if (!IsValid(AttackingPlayer) || !IsValid(TargetActor) || !IsValid(WeaponData))
 	{
 		return false;
 	}
 
-	UAbilitySystemComponent* TargetAbilitySystem = TargetActor->FindComponentByClass<UAbilitySystemComponent>();
-	if (!IsValid(TargetAbilitySystem))
+	if (const AProtoCharacter* TargetCharacter = Cast<AProtoCharacter>(TargetActor))
 	{
-		return false;
+		if (TargetCharacter->IsDead())
+		{
+			return false;
+		}
 	}
 
-	OutDamage = FMath::Max(0.f, WeaponData->Damage * DamageMultiplier);
-	if (OutDamage <= 0.f)
+	FProtoDamageModifiers DamageModifiers;
+	DamageModifiers.DamageMultiplier = DamageMultiplier;
+
+	if (const UProtoEquipmentComponent* EquipmentComponent = AttackingPlayer->GetEquipmentComponent())
 	{
-		return false;
+		const float MaxCondition = EquipmentComponent->GetEquippedWeaponMaxCondition();
+		if (MaxCondition > 0.f)
+		{
+			DamageModifiers.ConditionPenalty = FMath::Clamp(EquipmentComponent->GetEquippedWeaponCondition() / MaxCondition, 0.f, 1.f);
+		}
 	}
 
-	TargetAbilitySystem->ApplyModToAttribute(UProtoAttributeSet::GetHealthAttribute(), EGameplayModOp::Additive, -OutDamage);
-	return true;
+	return UProtoDamageFunctionLibrary::ApplyWeaponDamage(
+		AttackingPlayer,
+		TargetActor,
+		WeaponData,
+		DamageModifiers,
+		OutDamageResult);
 }

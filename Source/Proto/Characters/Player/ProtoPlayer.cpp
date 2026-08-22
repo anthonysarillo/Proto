@@ -116,6 +116,7 @@ void AProtoPlayer::Die(AActor* DeathInstigator)
 	Super::Die(DeathInstigator);
 
 	SetGameplayInputBlocked(true);
+	SetSupplementalCamerasInactive();
 
 	if (IsValid(ThirdPersonCamera))
 	{
@@ -125,10 +126,6 @@ void AProtoPlayer::Die(AActor* DeathInstigator)
 	{
 		FirstPersonCamera->SetActive(false);
 	}
-	if (IsValid(ConversationCamera))
-	{
-		ConversationCamera->SetActive(false);
-	}
 	if (IsValid(DeathCamera))
 	{
 		DeathCamera->SetActive(true);
@@ -137,6 +134,11 @@ void AProtoPlayer::Die(AActor* DeathInstigator)
 
 void AProtoPlayer::SetGameplayInputBlocked(bool bNewGameplayInputBlocked)
 {
+	if (IsDead() && !bNewGameplayInputBlocked)
+	{
+		return;
+	}
+
 	if (bGameplayInputBlocked == bNewGameplayInputBlocked)
 	{
 		return;
@@ -467,7 +469,53 @@ void AProtoPlayer::ToggleChangeView()
 
 void AProtoPlayer::SetFirstPersonView(bool bUseFirstPersonView)
 {
+	if (IsDead())
+	{
+		return;
+	}
+
 	bUsingFirstPersonView = bUseFirstPersonView;
+	RestoreGameplayCamera();
+}
+
+void AProtoPlayer::SetConversationCameraActive(bool bUseConversationCamera)
+{
+	if (IsDead())
+	{
+		return;
+	}
+
+	if (!bUseConversationCamera)
+	{
+		RestoreGameplayCamera();
+		return;
+	}
+
+	if (IsValid(ThirdPersonCamera))
+	{
+		ThirdPersonCamera->SetActive(false);
+	}
+	if (IsValid(FirstPersonCamera))
+	{
+		FirstPersonCamera->SetActive(false);
+	}
+
+	SetSupplementalCamerasInactive();
+
+	if (IsValid(ConversationCamera))
+	{
+		ConversationCamera->SetActive(true);
+	}
+}
+
+void AProtoPlayer::RestoreGameplayCamera()
+{
+	if (IsDead())
+	{
+		return;
+	}
+
+	SetSupplementalCamerasInactive();
 
 	if (IsValid(ThirdPersonCamera))
 	{
@@ -477,6 +525,10 @@ void AProtoPlayer::SetFirstPersonView(bool bUseFirstPersonView)
 	{
 		FirstPersonCamera->SetActive(bUsingFirstPersonView);
 	}
+}
+
+void AProtoPlayer::SetSupplementalCamerasInactive()
+{
 	if (IsValid(DeathCamera))
 	{
 		DeathCamera->SetActive(false);

@@ -26,5 +26,15 @@ TArray<FText> UProtoArmorData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoArmorValidation", "MissingHeadwearType", "HeadwearType is None for headwear."));
 	}
 
+	if (DamageResistance < 0.f || DamageResistance > 0.8f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoArmorValidation", "InvalidDamageResistance", "DamageResistance must be between 0 and 0.8."));
+	}
+
+	if (DamageThreshold < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoArmorValidation", "InvalidDamageThreshold", "DamageThreshold cannot be negative."));
+	}
+
 	return Warnings;
 }

@@ -26,6 +26,12 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor")
 	EProtoHeadwearType HeadwearType = EProtoHeadwearType::None;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Defense", meta=(ClampMin="0", ClampMax="0.8"))
+	float DamageResistance = 0.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Defense", meta=(ClampMin="0"))
+	float DamageThreshold = 0.f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Condition", meta=(ClampMin="0"))
 	float MaxCondition = 100.f;
 

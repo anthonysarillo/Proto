@@ -87,6 +87,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Player|Components")
 	UProtoPlayerCameraComponent* GetConversationCamera() const { return ConversationCamera; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Camera")
+	void SetConversationCameraActive(bool bUseConversationCamera);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Camera")
+	void RestoreGameplayCamera();
 	
 protected:
 
@@ -104,7 +110,7 @@ private:
 	TObjectPtr<UProtoPlayerSpringArmComponent> SpringArm;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|SpringArm", meta=(AllowPrivateAccess="true"))
-	float DefaultTargetArmLength = 270.f;
+	float DefaultTargetArmLength = 300.f;
 	
 	// Player | Components | ThirdPersonCamera
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
@@ -123,6 +129,7 @@ private:
 	TObjectPtr<UProtoPlayerCameraComponent> ConversationCamera;
 	
 	void SetFirstPersonView(bool bUseFirstPersonView);
+	void SetSupplementalCamerasInactive();
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Input", meta=(AllowPrivateAccess="true"))
 	bool bGameplayInputBlocked = false;
