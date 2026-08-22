@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
+#include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Characters/Player/Components/ProtoLocationComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
@@ -31,4 +32,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Condition")
 	FProtoSavedConditionState ConditionState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Human")
+	FProtoSavedHumanState HumanState;
 };

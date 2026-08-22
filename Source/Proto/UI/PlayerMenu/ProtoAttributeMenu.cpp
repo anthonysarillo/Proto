@@ -6,6 +6,7 @@
 #include "Components/Button.h"
 #include "Components/WidgetSwitcher.h"
 #include "UI/PlayerMenu/AttributeMenu/ProtoConditionMenu.h"
+#include "UI/PlayerMenu/AttributeMenu/ProtoHumanMenu.h"
 
 void UProtoAttributeMenu::NativeOnInitialized()
 {
@@ -37,6 +38,7 @@ void UProtoAttributeMenu::SetProtoPlayerState(AProtoPlayerState* NewPlayerState)
 {
 	PlayerState = NewPlayerState;
 	RefreshConditionBinding();
+	RefreshHumanBinding();
 }
 
 void UProtoAttributeMenu::ShowLastOpenedMenu()
@@ -87,6 +89,7 @@ void UProtoAttributeMenu::ShowAttributePage(EProtoAttributeMenuPage NewPage)
 	}
 
 	RefreshConditionBinding();
+	RefreshHumanBinding();
 }
 
 UWidget* UProtoAttributeMenu::GetPageWidget(EProtoAttributeMenuPage Page) const
@@ -113,5 +116,13 @@ void UProtoAttributeMenu::RefreshConditionBinding()
 	if (IsValid(ConditionMenu))
 	{
 		ConditionMenu->SetConditionComponent(IsValid(PlayerState) ? PlayerState->GetConditionComponent() : nullptr);
+	}
+}
+
+void UProtoAttributeMenu::RefreshHumanBinding()
+{
+	if (IsValid(HumanMenu))
+	{
+		HumanMenu->SetHumanComponent(IsValid(PlayerState) ? PlayerState->GetHumanComponent() : nullptr);
 	}
 }
