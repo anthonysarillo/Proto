@@ -194,7 +194,7 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 	{
 		if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(SourceCharacter->GetController()))
 		{
-			ProtoPlayerController->ShowEnemyHealth(TargetCharacter);
+			ProtoPlayerController->SetCombatTarget(TargetCharacter);
 		}
 	}
 

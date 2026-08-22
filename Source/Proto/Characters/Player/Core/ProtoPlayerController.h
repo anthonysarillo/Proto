@@ -48,6 +48,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerDisplay")
 	void ShowEnemyHealth(AProtoCharacter* EnemyCharacter);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Combat")
+	void SetCombatTarget(AProtoCharacter* NewCombatTarget);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Combat")
+	void ClearCombatTarget();
+
+	UFUNCTION(BlueprintPure, Category="Proto|Combat")
+	AProtoCharacter* GetCombatTarget() const { return CombatTarget.Get(); }
+
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|ExperiencePopup")
 	void ShowExperiencePopup(
 		int32 ExperienceGained,
@@ -199,6 +208,18 @@ private:
 	void ApplyGameplayInputMode();
 
 	bool bIsMainMenuVisible = false;
+
+	// Proto | Combat
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Combat", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float CombatTargetClearDelay = 6.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Combat", meta=(AllowPrivateAccess="true"))
+	bool bClearCombatTargetWhenTargetDies = true;
+
+	TWeakObjectPtr<AProtoCharacter> CombatTarget;
+	float LastCombatTargetTime = -1000.f;
+
+	void UpdateCombatTarget();
 
 	// Proto | Save
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save", meta=(AllowPrivateAccess="true"))

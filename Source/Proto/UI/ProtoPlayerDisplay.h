@@ -134,6 +134,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|PlayerDisplay", meta=(AllowPrivateAccess="true", ClampMin="1"))
 	int32 LargeTextSize = 22;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Combat", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float EnemyHealthDisplayTime = 4.f;
+
 	UFUNCTION()
 	void HandleSettingsChanged();
 
@@ -141,4 +144,8 @@ private:
 	FLinearColor GetHudColor(EProtoUIColor HudColorSetting) const;
 	int32 GetTextSize(EProtoTextSize TextSizeSetting) const;
 	void ApplyTextBlockStyle(UTextBlock* TextBlock, FLinearColor HudColor, int32 TextSize) const;
+	void ClearEnemyHealthDisplay();
+
+	bool bShowingEnemyHealth = false;
+	float LastEnemyHealthDisplayTime = -1000.f;
 };

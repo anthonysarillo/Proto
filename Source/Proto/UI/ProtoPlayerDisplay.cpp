@@ -49,10 +49,24 @@ void UProtoPlayerDisplay::NativeTick(const FGeometry& MyGeometry, float InDeltaT
 	{
 		EquippedWeaponDisplay->RefreshEquippedWeaponDisplay();
 	}
+
+	if (bShowingEnemyHealth && EnemyHealthDisplayTime > 0.f && GetWorld())
+	{
+		const float CurrentTime = GetWorld()->GetTimeSeconds();
+		if (CurrentTime - LastEnemyHealthDisplayTime >= EnemyHealthDisplayTime)
+		{
+			ClearEnemyHealthDisplay();
+		}
+	}
 }
 
 void UProtoPlayerDisplay::ShowContactPrompt(const FText& ActionText, const FText& DisplayName, const FText& DetailText)
 {
+	if (bShowingEnemyHealth)
+	{
+		return;
+	}
+
 	if (!IsValid(ContactSwitcher) || !IsValid(ContactPromptWidget) || !IsValid(ContactActionText) ||
 		!IsValid(ContactDisplayNameText) || !IsValid(ContactDetailText))
 	{
@@ -70,7 +84,10 @@ void UProtoPlayerDisplay::ShowContactPrompt(const FText& ActionText, const FText
 
 void UProtoPlayerDisplay::HideContactPrompt()
 {
-	HideContactSwitcher();
+	if (!bShowingEnemyHealth)
+	{
+		HideContactSwitcher();
+	}
 }
 
 void UProtoPlayerDisplay::ShowCombatPrompt(const FText& CombatText)
@@ -83,6 +100,7 @@ void UProtoPlayerDisplay::ShowCombatPrompt(const FText& CombatText)
 	}
 
 	EnemyHealthWidget->ClearEnemyCharacter();
+	bShowingEnemyHealth = false;
 	ContactSwitcher->SetActiveWidget(CombatPromptWidget);
 	ContactSwitcher->SetVisibility(ESlateVisibility::HitTestInvisible);
 }
@@ -91,16 +109,25 @@ void UProtoPlayerDisplay::ShowEnemyHealth(AProtoCharacter* EnemyCharacter)
 {
 	if (!IsValid(ContactSwitcher) || !IsValid(CombatPromptWidget) || !IsValid(EnemyHealthWidget) || !IsValid(EnemyCharacter))
 	{
+		UE_LOG(LogTemp, Warning, TEXT("ShowEnemyHealth skipped. ContactSwitcher=%s CombatPromptWidget=%s EnemyHealthWidget=%s EnemyCharacter=%s."),
+			*GetNameSafe(ContactSwitcher),
+			*GetNameSafe(CombatPromptWidget),
+			*GetNameSafe(EnemyHealthWidget),
+			*GetNameSafe(EnemyCharacter));
 		return;
 	}
 
 	EnemyHealthWidget->SetEnemyCharacter(EnemyCharacter);
+	bShowingEnemyHealth = true;
+	LastEnemyHealthDisplayTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
 	ContactSwitcher->SetActiveWidget(CombatPromptWidget);
 	ContactSwitcher->SetVisibility(ESlateVisibility::HitTestInvisible);
 }
 
 void UProtoPlayerDisplay::HideContactSwitcher()
 {
+	bShowingEnemyHealth = false;
+
 	if (IsValid(ContactActionText))
 	{
 		ContactActionText->SetText(FText::GetEmpty());
@@ -123,6 +150,21 @@ void UProtoPlayerDisplay::HideContactSwitcher()
 	}
 
 	if (IsValid(ContactSwitcher))
+	{
+		ContactSwitcher->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void UProtoPlayerDisplay::ClearEnemyHealthDisplay()
+{
+	bShowingEnemyHealth = false;
+
+	if (IsValid(EnemyHealthWidget))
+	{
+		EnemyHealthWidget->ClearEnemyCharacter();
+	}
+
+	if (IsValid(ContactSwitcher) && ContactSwitcher->GetActiveWidget() == CombatPromptWidget)
 	{
 		ContactSwitcher->SetVisibility(ESlateVisibility::Collapsed);
 	}

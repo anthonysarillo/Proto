@@ -85,6 +85,8 @@ void AProtoPlayerController::Tick(float DeltaSeconds)
 		LastContactTraceTime = CurrentTime;
 		TraceForContactable();
 	}
+
+	UpdateCombatTarget();
 }
 
 void AProtoPlayerController::CreatePlayerDisplay()
@@ -127,6 +129,34 @@ void AProtoPlayerController::ShowEnemyHealth(AProtoCharacter* EnemyCharacter)
 	if (IsValid(PlayerDisplay) && IsValid(EnemyCharacter))
 	{
 		PlayerDisplay->ShowEnemyHealth(EnemyCharacter);
+	}
+}
+
+void AProtoPlayerController::SetCombatTarget(AProtoCharacter* NewCombatTarget)
+{
+	if (!IsValid(NewCombatTarget) || NewCombatTarget == GetPawn())
+	{
+		return;
+	}
+
+	if (NewCombatTarget->IsDead())
+	{
+		return;
+	}
+
+	CombatTarget = NewCombatTarget;
+	LastCombatTargetTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	ShowEnemyHealth(NewCombatTarget);
+}
+
+void AProtoPlayerController::ClearCombatTarget()
+{
+	CombatTarget.Reset();
+	LastCombatTargetTime = -1000.f;
+
+	if (IsValid(PlayerDisplay))
+	{
+		PlayerDisplay->HideContactSwitcher();
 	}
 }
 
@@ -494,6 +524,36 @@ bool AProtoPlayerController::IsCurrentMapMainMenuMap() const
 bool AProtoPlayerController::ShouldBlockInGameActions() const
 {
 	return bIsMainMenuVisible || IsCurrentMapMainMenuMap();
+}
+
+void AProtoPlayerController::UpdateCombatTarget()
+{
+	AProtoCharacter* CurrentCombatTarget = CombatTarget.Get();
+	if (!IsValid(CurrentCombatTarget))
+	{
+		return;
+	}
+
+	if (bClearCombatTargetWhenTargetDies && CurrentCombatTarget->IsDead())
+	{
+		ClearCombatTarget();
+		return;
+	}
+
+	const UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return;
+	}
+
+	const float CurrentTime = World->GetTimeSeconds();
+	if (CombatTargetClearDelay > 0.f && CurrentTime - LastCombatTargetTime >= CombatTargetClearDelay)
+	{
+		ClearCombatTarget();
+		return;
+	}
+
+	ShowEnemyHealth(CurrentCombatTarget);
 }
 
 void AProtoPlayerController::ApplyGameplayInputMode()
