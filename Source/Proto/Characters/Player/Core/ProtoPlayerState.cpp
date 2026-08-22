@@ -9,6 +9,7 @@
 #include "Characters/Player/Components/ProtoHonorComponent.h"
 #include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
+#include "Characters/Player/Components/ProtoRespectComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 
 AProtoPlayerState::AProtoPlayerState()
@@ -20,6 +21,7 @@ AProtoPlayerState::AProtoPlayerState()
 	PerkComponent = CreateDefaultSubobject<UProtoPerkComponent>("PerkComponent");
 	ChallengeComponent = CreateDefaultSubobject<UProtoChallengeComponent>("ChallengeComponent");
 	HonorComponent = CreateDefaultSubobject<UProtoHonorComponent>("HonorComponent");
+	RespectComponent = CreateDefaultSubobject<UProtoRespectComponent>("RespectComponent");
 }
 
 void AProtoPlayerState::BeginPlay()

@@ -11,6 +11,7 @@
 #include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
+#include "Characters/Player/Components/ProtoRespectComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "GameFramework/SaveGame.h"
 #include "Save/ProtoSaveTypes.h"
@@ -51,4 +52,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Honor")
 	FProtoSavedHonorState HonorState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Respect")
+	FProtoSavedRespectState RespectState;
 };

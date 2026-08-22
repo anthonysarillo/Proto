@@ -8,6 +8,7 @@
 #include "UI/PlayerMenu/InfoMenu/ProtoHonorMenu.h"
 #include "UI/PlayerMenu/InfoMenu/ProtoMapMenu.h"
 #include "UI/PlayerMenu/InfoMenu/ProtoQuestsMenu.h"
+#include "UI/PlayerMenu/InfoMenu/ProtoRespectMenu.h"
 
 void UProtoInfoMenu::NativeOnInitialized()
 {
@@ -26,6 +27,11 @@ void UProtoInfoMenu::NativeOnInitialized()
 	if (IsValid(HonorButton))
 	{
 		HonorButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleHonorButtonClicked);
+	}
+
+	if (IsValid(RespectButton))
+	{
+		RespectButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRespectButtonClicked);
 	}
 }
 
@@ -50,6 +56,14 @@ void UProtoInfoMenu::SetHonorComponent(UProtoHonorComponent* NewHonorComponent)
 	if (IsValid(HonorMenu))
 	{
 		HonorMenu->SetHonorComponent(NewHonorComponent);
+	}
+}
+
+void UProtoInfoMenu::SetRespectComponent(UProtoRespectComponent* NewRespectComponent)
+{
+	if (IsValid(RespectMenu))
+	{
+		RespectMenu->SetRespectComponent(NewRespectComponent);
 	}
 }
 
@@ -89,6 +103,18 @@ void UProtoInfoMenu::ShowHonorMenu()
 	}
 }
 
+void UProtoInfoMenu::ShowRespectMenu()
+{
+	LastOpenedPage = EProtoInfoMenuPage::Respect;
+	bHasOpenedInfoMenuPage = true;
+
+	if (IsValid(InfoMenuSwitcher) && IsValid(RespectMenu))
+	{
+		RespectMenu->RefreshRespect();
+		InfoMenuSwitcher->SetActiveWidget(RespectMenu);
+	}
+}
+
 void UProtoInfoMenu::ShowLastOpenedMenu()
 {
 	if (!bHasOpenedInfoMenuPage)
@@ -107,6 +133,9 @@ void UProtoInfoMenu::ShowLastOpenedMenu()
 		break;
 	case EProtoInfoMenuPage::Honor:
 		ShowHonorMenu();
+		break;
+	case EProtoInfoMenuPage::Respect:
+		ShowRespectMenu();
 		break;
 	default:
 		ShowMapMenu();
@@ -127,4 +156,9 @@ void UProtoInfoMenu::HandleQuestsButtonClicked()
 void UProtoInfoMenu::HandleHonorButtonClicked()
 {
 	ShowHonorMenu();
+}
+
+void UProtoInfoMenu::HandleRespectButtonClicked()
+{
+	ShowRespectMenu();
 }

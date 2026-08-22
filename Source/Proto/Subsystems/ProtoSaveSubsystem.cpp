@@ -11,6 +11,7 @@
 #include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
+#include "Characters/Player/Components/ProtoRespectComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Player/ProtoPlayer.h"
@@ -313,6 +314,11 @@ UProtoSaveGame* UProtoSaveSubsystem::BuildSaveGame(APlayerController* PlayerCont
 		{
 			SaveGame->HonorState = HonorComponent->MakeSaveData();
 		}
+
+		if (const UProtoRespectComponent* RespectComponent = ProtoPlayerState->GetRespectComponent())
+		{
+			SaveGame->RespectState = RespectComponent->MakeSaveData();
+		}
 	}
 
 	if (const UProtoQuestComponent* QuestComponent = Player->GetQuestComponent())
@@ -388,6 +394,11 @@ bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, con
 		if (UProtoHonorComponent* HonorComponent = ProtoPlayerState->GetHonorComponent())
 		{
 			HonorComponent->ApplySaveData(SaveGame->HonorState);
+		}
+
+		if (UProtoRespectComponent* RespectComponent = ProtoPlayerState->GetRespectComponent())
+		{
+			RespectComponent->ApplySaveData(SaveGame->RespectState);
 		}
 	}
 

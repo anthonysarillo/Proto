@@ -13,6 +13,8 @@ class UProtoLocationComponent;
 class UProtoMapMenu;
 class UProtoQuestComponent;
 class UProtoQuestsMenu;
+class UProtoRespectComponent;
+class UProtoRespectMenu;
 class UWidgetSwitcher;
 
 UENUM()
@@ -20,7 +22,8 @@ enum class EProtoInfoMenuPage : uint8
 {
 	Map,
 	Quests,
-	Honor
+	Honor,
+	Respect
 };
 
 UCLASS()
@@ -41,6 +44,9 @@ public:
 	void SetHonorComponent(UProtoHonorComponent* NewHonorComponent);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
+	void SetRespectComponent(UProtoRespectComponent* NewRespectComponent);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
 	void ShowMapMenu();
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
@@ -48,6 +54,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
 	void ShowHonorMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
+	void ShowRespectMenu();
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
 	void ShowLastOpenedMenu();
@@ -63,6 +72,9 @@ private:
 	TObjectPtr<UButton> HonorButton;
 
 	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UButton> RespectButton;
+
+	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UWidgetSwitcher> InfoMenuSwitcher;
 
 	UPROPERTY(meta=(BindWidget))
@@ -73,6 +85,9 @@ private:
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoHonorMenu> HonorMenu;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoRespectMenu> RespectMenu;
 
 	UPROPERTY(Transient)
 	EProtoInfoMenuPage LastOpenedPage = EProtoInfoMenuPage::Map;
@@ -88,4 +103,7 @@ private:
 
 	UFUNCTION()
 	void HandleHonorButtonClicked();
+
+	UFUNCTION()
+	void HandleRespectButtonClicked();
 };
