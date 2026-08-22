@@ -7,7 +7,9 @@
 #include "Components/WidgetSwitcher.h"
 #include "Subsystems/ProtoSettingsSubsystem.h"
 #include "UI/PlayerDisplay/ProtoEquippedWeaponDisplay.h"
+#include "UI/PlayerDisplay/ProtoExperiencePopup.h"
 #include "UI/PlayerDisplay/ProtoGameplayPopup.h"
+#include "UI/PlayerDisplay/ProtoPlayerHealth.h"
 #include "UI/PlayerDisplay/ProtoQuestLocationPopup.h"
 
 void UProtoPlayerDisplay::NativeOnInitialized()
@@ -29,6 +31,11 @@ void UProtoPlayerDisplay::SetOwningProtoPlayer(AProtoPlayer* NewOwningProtoPlaye
 	if (IsValid(EquippedWeaponDisplay))
 	{
 		EquippedWeaponDisplay->SetOwningProtoPlayer(NewOwningProtoPlayer);
+	}
+
+	if (IsValid(PlayerHealth))
+	{
+		PlayerHealth->SetOwningProtoPlayer(NewOwningProtoPlayer);
 	}
 }
 
@@ -186,6 +193,34 @@ void UProtoPlayerDisplay::QueueGameplayPopupMessage(const FText& Message, float 
 	if (IsValid(GameplayPopup))
 	{
 		GameplayPopup->QueueGameplayMessage(Message, DisplayTimeOverride);
+	}
+}
+
+void UProtoPlayerDisplay::ShowExperiencePopup(
+	int32 ExperienceGained,
+	int32 PreviousPlayerLevel,
+	int32 PreviousExperience,
+	int32 PreviousExperienceRequiredForCurrentLevel,
+	int32 PreviousExperienceRequiredForNextLevel,
+	int32 CurrentPlayerLevel,
+	int32 CurrentExperience,
+	int32 ExperienceRequiredForCurrentLevel,
+	int32 ExperienceRequiredForNextLevel,
+	float DisplayTimeOverride)
+{
+	if (IsValid(ExperiencePopup))
+	{
+		ExperiencePopup->ShowExperiencePopup(
+			ExperienceGained,
+			PreviousPlayerLevel,
+			PreviousExperience,
+			PreviousExperienceRequiredForCurrentLevel,
+			PreviousExperienceRequiredForNextLevel,
+			CurrentPlayerLevel,
+			CurrentExperience,
+			ExperienceRequiredForCurrentLevel,
+			ExperienceRequiredForNextLevel,
+			DisplayTimeOverride);
 	}
 }
 

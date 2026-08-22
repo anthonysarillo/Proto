@@ -44,6 +44,19 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|GameplayPopup")
 	void QueueGameplayPopupMessage(const FText& Message, float DisplayTimeOverride = -1.f);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|ExperiencePopup")
+	void ShowExperiencePopup(
+		int32 ExperienceGained,
+		int32 PreviousPlayerLevel,
+		int32 PreviousExperience,
+		int32 PreviousExperienceRequiredForCurrentLevel,
+		int32 PreviousExperienceRequiredForNextLevel,
+		int32 CurrentPlayerLevel,
+		int32 CurrentExperience,
+		int32 ExperienceRequiredForCurrentLevel,
+		int32 ExperienceRequiredForNextLevel,
+		float DisplayTimeOverride = -1.f);
+
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|QuestLocationPopup")
 	void QueueQuestAddedPopup(const FText& QuestName, float DisplayTimeOverride = -1.f);
 

@@ -39,9 +39,6 @@ private:
 	TObjectPtr<UTextBlock> ChallengeProgressText;
 
 	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UTextBlock> ChallengeRankText;
-
-	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProgressBar> ChallengeProgressBar;
 
 	UPROPERTY(Transient)

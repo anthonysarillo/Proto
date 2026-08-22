@@ -7,6 +7,7 @@
 #include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoRespectComponent.h"
+#include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Data/Locations/ProtoLocationData.h"
@@ -113,9 +114,31 @@ void UProtoEventComponent::ApplyEventConsequences(const UProtoEventData* EventDa
 		return;
 	}
 
+	bool bChallengeReportsProgressed = EventData->ChallengeReports.IsEmpty();
+	if (IsValid(ChallengeComponent))
+	{
+		for (const FProtoEventChallengeReport& ChallengeReport : EventData->ChallengeReports)
+		{
+			if (!ChallengeReport.Requirement.IsNone())
+			{
+				bChallengeReportsProgressed |= ChallengeComponent->ReportOther(ChallengeReport.Requirement, FMath::Max(1, ChallengeReport.Amount));
+			}
+		}
+	}
+
+	if (!bChallengeReportsProgressed)
+	{
+		return;
+	}
+
 	if (IsValid(RespectComponent) && EventData->RespectDelta != 0)
 	{
 		RespectComponent->AddRespect(EventData->RespectDelta);
+		QueueGameplayPopupMessage(FText::Format(
+			EventData->RespectDelta > 0
+				? NSLOCTEXT("ProtoEventComponent", "RespectGainedFormat", "Respect gained: +{0}")
+				: NSLOCTEXT("ProtoEventComponent", "RespectLostFormat", "Respect lost: {0}"),
+			FText::AsNumber(EventData->RespectDelta)));
 	}
 
 	if (IsValid(HonorComponent))
@@ -125,29 +148,38 @@ void UProtoEventComponent::ApplyEventConsequences(const UProtoEventData* EventDa
 			if (IsValid(HonorDelta.TribeData) && HonorDelta.HonorDelta != 0)
 			{
 				HonorComponent->AddHonorForTribe(HonorDelta.TribeData, HonorDelta.HonorDelta);
+				QueueGameplayPopupMessage(FText::Format(
+					HonorDelta.HonorDelta > 0
+						? NSLOCTEXT("ProtoEventComponent", "HonorGainedFormat", "Honor gained with {0}: +{1}")
+						: NSLOCTEXT("ProtoEventComponent", "HonorLostFormat", "Honor lost with {0}: {1}"),
+					HonorDelta.TribeData->DisplayName,
+					FText::AsNumber(HonorDelta.HonorDelta)));
 			}
 		}
 	}
 
 	if (IsValid(ProgressionComponent) && EventData->Reward.ExperienceGained > 0)
 	{
+		const int32 PreviousPlayerLevel = ProgressionComponent->GetPlayerLevel();
+		const int32 PreviousExperience = ProgressionComponent->GetCurrentExperience();
+		const int32 PreviousExperienceRequiredForCurrentLevel = ProgressionComponent->GetExperienceRequiredForCurrentLevel();
+		const int32 PreviousExperienceRequiredForNextLevel = ProgressionComponent->GetExperienceToNextLevel();
+
 		ProgressionComponent->AddExperience(EventData->Reward.ExperienceGained);
+		ShowExperiencePopup(
+			EventData->Reward.ExperienceGained,
+			PreviousPlayerLevel,
+			PreviousExperience,
+			PreviousExperienceRequiredForCurrentLevel,
+			PreviousExperienceRequiredForNextLevel);
 	}
 
 	if (IsValid(PerkComponent) && IsValid(EventData->Reward.PerkGiven.Get()))
 	{
 		PerkComponent->GrantPerkRank(EventData->Reward.PerkGiven.Get());
-	}
-
-	if (IsValid(ChallengeComponent))
-	{
-		for (const FProtoEventChallengeReport& ChallengeReport : EventData->ChallengeReports)
-		{
-			if (!ChallengeReport.Requirement.IsNone())
-			{
-				ChallengeComponent->ReportOther(ChallengeReport.Requirement, FMath::Max(1, ChallengeReport.Amount));
-			}
-		}
+		QueueGameplayPopupMessage(FText::Format(
+			NSLOCTEXT("ProtoEventComponent", "PerkGainedFormat", "Perk gained: {0}"),
+			EventData->Reward.PerkGiven.Get()->DisplayName));
 	}
 }
 
@@ -182,6 +214,49 @@ void UProtoEventComponent::TrimRecordedEvents()
 	while (RecordedEvents.Num() > MaxRecordedEvents)
 	{
 		RecordedEvents.RemoveAt(0);
+	}
+}
+
+void UProtoEventComponent::QueueGameplayPopupMessage(const FText& Message) const
+{
+	if (Message.IsEmpty())
+	{
+		return;
+	}
+
+	const UWorld* World = GetWorld();
+	AProtoPlayerController* PlayerController = IsValid(World)
+		? Cast<AProtoPlayerController>(World->GetFirstPlayerController())
+		: nullptr;
+	if (IsValid(PlayerController))
+	{
+		PlayerController->QueueGameplayPopupMessage(Message);
+	}
+}
+
+void UProtoEventComponent::ShowExperiencePopup(int32 ExperienceGained, int32 PreviousPlayerLevel, int32 PreviousExperience, int32 PreviousExperienceRequiredForCurrentLevel, int32 PreviousExperienceRequiredForNextLevel) const
+{
+	if (!IsValid(ProgressionComponent))
+	{
+		return;
+	}
+
+	const UWorld* World = GetWorld();
+	AProtoPlayerController* PlayerController = IsValid(World)
+		? Cast<AProtoPlayerController>(World->GetFirstPlayerController())
+		: nullptr;
+	if (IsValid(PlayerController))
+	{
+		PlayerController->ShowExperiencePopup(
+			ExperienceGained,
+			PreviousPlayerLevel,
+			PreviousExperience,
+			PreviousExperienceRequiredForCurrentLevel,
+			PreviousExperienceRequiredForNextLevel,
+			ProgressionComponent->GetPlayerLevel(),
+			ProgressionComponent->GetCurrentExperience(),
+			ProgressionComponent->GetExperienceRequiredForCurrentLevel(),
+			ProgressionComponent->GetExperienceToNextLevel());
 	}
 }
 

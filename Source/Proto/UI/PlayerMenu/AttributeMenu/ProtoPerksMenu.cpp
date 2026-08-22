@@ -118,7 +118,18 @@ void UProtoPerksMenu::HandlePerkPointsChanged(int32 AvailablePerkPoints)
 
 void UProtoPerksMenu::HandlePerkEntryClicked(UProtoPerkData* PerkData)
 {
-	if (IsValid(PerkComponent) && PerkComponent->PurchasePerk(PerkData))
+	if (!IsValid(PerkComponent) || !IsValid(PerkData))
+	{
+		return;
+	}
+
+	if (PerkComponent->IsPerkPurchased(PerkData))
+	{
+		HandlePerkEntryHovered(PerkData);
+		return;
+	}
+
+	if (PerkComponent->PurchasePerk(PerkData))
 	{
 		HandlePerkEntryHovered(PerkData);
 	}

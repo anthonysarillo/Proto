@@ -83,7 +83,7 @@ public:
 	void ReportDamage(FName OrganDamaged, FName DamageType, int32 DamageAmount, UProtoWeaponData* WeaponUsed);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Challenge")
-	void ReportOther(FName Requirement, int32 Amount = 1);
+	bool ReportOther(FName Requirement, int32 Amount = 1);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Challenge")
 	FProtoSavedChallengeState MakeSaveData() const;
@@ -105,7 +105,9 @@ private:
 	int32 FindChallengeIndex(const UProtoChallengeData* ChallengeData) const;
 	bool CanProgressChallenge(const FProtoChallengeState& ChallengeState) const;
 	bool IsChallengeComplete(const FProtoChallengeState& ChallengeState) const;
-	void AddProgress(FProtoChallengeState& ChallengeState, int32 Amount);
+	bool AddProgress(FProtoChallengeState& ChallengeState, int32 Amount);
 	void CompleteChallenge(FProtoChallengeState& ChallengeState);
 	void ApplyReward(const UProtoChallengeData* ChallengeData);
+	void QueueGameplayPopupMessage(const FText& Message) const;
+	void ShowExperiencePopup(int32 ExperienceGained, int32 PreviousPlayerLevel, int32 PreviousExperience, int32 PreviousExperienceRequiredForCurrentLevel, int32 PreviousExperienceRequiredForNextLevel) const;
 };

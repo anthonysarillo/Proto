@@ -12,7 +12,9 @@ class UWidget;
 class UWidgetSwitcher;
 class AProtoPlayer;
 class UProtoEquippedWeaponDisplay;
+class UProtoExperiencePopup;
 class UProtoGameplayPopup;
+class UProtoPlayerHealth;
 class UProtoQuestLocationPopup;
 
 UCLASS()
@@ -40,6 +42,19 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|GameplayPopup")
 	void QueueGameplayPopupMessage(const FText& Message, float DisplayTimeOverride = -1.f);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|ExperiencePopup")
+	void ShowExperiencePopup(
+		int32 ExperienceGained,
+		int32 PreviousPlayerLevel,
+		int32 PreviousExperience,
+		int32 PreviousExperienceRequiredForCurrentLevel,
+		int32 PreviousExperienceRequiredForNextLevel,
+		int32 CurrentPlayerLevel,
+		int32 CurrentExperience,
+		int32 ExperienceRequiredForCurrentLevel,
+		int32 ExperienceRequiredForNextLevel,
+		float DisplayTimeOverride = -1.f);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|QuestLocationPopup")
 	void QueueQuestAddedPopup(const FText& QuestName, float DisplayTimeOverride = -1.f);
@@ -95,6 +110,12 @@ private:
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoGameplayPopup> GameplayPopup;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoExperiencePopup> ExperiencePopup;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoPlayerHealth> PlayerHealth;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoQuestLocationPopup> QuestLocationPopup;

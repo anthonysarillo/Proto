@@ -122,6 +122,34 @@ void AProtoPlayerController::QueueGameplayPopupMessage(const FText& Message, flo
 	}
 }
 
+void AProtoPlayerController::ShowExperiencePopup(
+	int32 ExperienceGained,
+	int32 PreviousPlayerLevel,
+	int32 PreviousExperience,
+	int32 PreviousExperienceRequiredForCurrentLevel,
+	int32 PreviousExperienceRequiredForNextLevel,
+	int32 CurrentPlayerLevel,
+	int32 CurrentExperience,
+	int32 ExperienceRequiredForCurrentLevel,
+	int32 ExperienceRequiredForNextLevel,
+	float DisplayTimeOverride)
+{
+	if (IsValid(PlayerDisplay))
+	{
+		PlayerDisplay->ShowExperiencePopup(
+			ExperienceGained,
+			PreviousPlayerLevel,
+			PreviousExperience,
+			PreviousExperienceRequiredForCurrentLevel,
+			PreviousExperienceRequiredForNextLevel,
+			CurrentPlayerLevel,
+			CurrentExperience,
+			ExperienceRequiredForCurrentLevel,
+			ExperienceRequiredForNextLevel,
+			DisplayTimeOverride);
+	}
+}
+
 void AProtoPlayerController::QueueQuestAddedPopup(const FText& QuestName, float DisplayTimeOverride)
 {
 	if (IsValid(PlayerDisplay))

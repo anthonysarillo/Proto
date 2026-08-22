@@ -165,6 +165,8 @@ private:
 	void ApplyEventConsequences(const UProtoEventData* EventData) const;
 	FProtoRecordedEvent MakeRecordedEvent(UProtoEventData* EventData, AActor* InstigatorActor, AActor* TargetActor, UProtoLocationData* LocationData) const;
 	void TrimRecordedEvents();
+	void QueueGameplayPopupMessage(const FText& Message) const;
+	void ShowExperiencePopup(int32 ExperienceGained, int32 PreviousPlayerLevel, int32 PreviousExperience, int32 PreviousExperienceRequiredForCurrentLevel, int32 PreviousExperienceRequiredForNextLevel) const;
 	static FName GetActorEventName(const AActor* Actor);
 	static FName GetWorldMapName(const UWorld* World);
 };

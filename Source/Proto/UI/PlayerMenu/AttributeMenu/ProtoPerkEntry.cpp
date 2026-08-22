@@ -78,7 +78,7 @@ void UProtoPerkEntry::SetPerkEntry(UProtoPerkData* NewPerkData, EProtoPerkEntryS
 
 	if (IsValid(EntryButton))
 	{
-		EntryButton->SetIsEnabled(bCanPurchase);
+		EntryButton->SetIsEnabled(NewEntryState == EProtoPerkEntryState::Purchased || bCanPurchase);
 	}
 }
 

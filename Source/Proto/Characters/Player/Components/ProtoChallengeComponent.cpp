@@ -4,6 +4,7 @@
 
 #include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
+#include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Data/Attributes/ProtoChallengeData.h"
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Items/ProtoWeaponData.h"
@@ -69,8 +70,10 @@ void UProtoChallengeComponent::ReportDamage(FName OrganDamaged, FName DamageType
 	}
 }
 
-void UProtoChallengeComponent::ReportOther(FName Requirement, int32 Amount)
+bool UProtoChallengeComponent::ReportOther(FName Requirement, int32 Amount)
 {
+	bool bProgressed = false;
+
 	for (FProtoChallengeState& ChallengeState : Challenges)
 	{
 		const UProtoChallengeData* ChallengeData = ChallengeState.ChallengeData;
@@ -81,8 +84,10 @@ void UProtoChallengeComponent::ReportOther(FName Requirement, int32 Amount)
 			continue;
 		}
 
-		AddProgress(ChallengeState, FMath::Max(0, Amount));
+		bProgressed |= AddProgress(ChallengeState, FMath::Max(0, Amount));
 	}
+
+	return bProgressed;
 }
 
 FProtoSavedChallengeState UProtoChallengeComponent::MakeSaveData() const
@@ -184,11 +189,11 @@ bool UProtoChallengeComponent::IsChallengeComplete(const FProtoChallengeState& C
 		&& ChallengeState.CompletedRank >= FMath::Max(1, ChallengeState.ChallengeData->MaxRanks);
 }
 
-void UProtoChallengeComponent::AddProgress(FProtoChallengeState& ChallengeState, int32 Amount)
+bool UProtoChallengeComponent::AddProgress(FProtoChallengeState& ChallengeState, int32 Amount)
 {
 	if (Amount <= 0 || !IsValid(ChallengeState.ChallengeData))
 	{
-		return;
+		return false;
 	}
 
 	ChallengeState.CurrentAmount += Amount;
@@ -206,6 +211,7 @@ void UProtoChallengeComponent::AddProgress(FProtoChallengeState& ChallengeState,
 	}
 
 	OnChallengesChanged.Broadcast();
+	return true;
 }
 
 void UProtoChallengeComponent::CompleteChallenge(FProtoChallengeState& ChallengeState)
@@ -218,6 +224,9 @@ void UProtoChallengeComponent::CompleteChallenge(FProtoChallengeState& Challenge
 	++ChallengeState.CompletedRank;
 	ApplyReward(ChallengeState.ChallengeData);
 	OnChallengeCompleted.Broadcast(ChallengeState.ChallengeData);
+	QueueGameplayPopupMessage(FText::Format(
+		NSLOCTEXT("ProtoChallengeComponent", "ChallengeCompletedFormat", "Challenge completed: {0}"),
+		ChallengeState.ChallengeData->DisplayName));
 }
 
 void UProtoChallengeComponent::ApplyReward(const UProtoChallengeData* ChallengeData)
@@ -229,11 +238,68 @@ void UProtoChallengeComponent::ApplyReward(const UProtoChallengeData* ChallengeD
 
 	if (ChallengeData->Reward.ExperienceGained > 0 && IsValid(ProgressionComponent))
 	{
+		const int32 PreviousPlayerLevel = ProgressionComponent->GetPlayerLevel();
+		const int32 PreviousExperience = ProgressionComponent->GetCurrentExperience();
+		const int32 PreviousExperienceRequiredForCurrentLevel = ProgressionComponent->GetExperienceRequiredForCurrentLevel();
+		const int32 PreviousExperienceRequiredForNextLevel = ProgressionComponent->GetExperienceToNextLevel();
+
 		ProgressionComponent->AddExperience(ChallengeData->Reward.ExperienceGained);
+		ShowExperiencePopup(
+			ChallengeData->Reward.ExperienceGained,
+			PreviousPlayerLevel,
+			PreviousExperience,
+			PreviousExperienceRequiredForCurrentLevel,
+			PreviousExperienceRequiredForNextLevel);
 	}
 
 	if (IsValid(ChallengeData->Reward.PerkGiven.Get()) && IsValid(PerkComponent))
 	{
 		PerkComponent->GrantPerkRank(ChallengeData->Reward.PerkGiven.Get());
+		QueueGameplayPopupMessage(FText::Format(
+			NSLOCTEXT("ProtoChallengeComponent", "PerkGainedFormat", "Perk gained: {0}"),
+			ChallengeData->Reward.PerkGiven.Get()->DisplayName));
+	}
+}
+
+void UProtoChallengeComponent::QueueGameplayPopupMessage(const FText& Message) const
+{
+	if (Message.IsEmpty())
+	{
+		return;
+	}
+
+	const UWorld* World = GetWorld();
+	AProtoPlayerController* PlayerController = IsValid(World)
+		? Cast<AProtoPlayerController>(World->GetFirstPlayerController())
+		: nullptr;
+	if (IsValid(PlayerController))
+	{
+		PlayerController->QueueGameplayPopupMessage(Message);
+	}
+}
+
+void UProtoChallengeComponent::ShowExperiencePopup(int32 ExperienceGained, int32 PreviousPlayerLevel, int32 PreviousExperience, int32 PreviousExperienceRequiredForCurrentLevel, int32 PreviousExperienceRequiredForNextLevel) const
+{
+	if (!IsValid(ProgressionComponent))
+	{
+		return;
+	}
+
+	const UWorld* World = GetWorld();
+	AProtoPlayerController* PlayerController = IsValid(World)
+		? Cast<AProtoPlayerController>(World->GetFirstPlayerController())
+		: nullptr;
+	if (IsValid(PlayerController))
+	{
+		PlayerController->ShowExperiencePopup(
+			ExperienceGained,
+			PreviousPlayerLevel,
+			PreviousExperience,
+			PreviousExperienceRequiredForCurrentLevel,
+			PreviousExperienceRequiredForNextLevel,
+			ProgressionComponent->GetPlayerLevel(),
+			ProgressionComponent->GetCurrentExperience(),
+			ProgressionComponent->GetExperienceRequiredForCurrentLevel(),
+			ProgressionComponent->GetExperienceToNextLevel());
 	}
 }

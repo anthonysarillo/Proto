@@ -37,23 +37,6 @@ void UProtoChallengeEntry::SetChallengeEntry(UProtoChallengeData* NewChallengeDa
 			FText::AsNumber(TargetAmount)));
 	}
 
-	if (IsValid(ChallengeRankText))
-	{
-		if (IsValid(ChallengeData) && (ChallengeData->bRecurring || ChallengeData->MaxRanks > 1))
-		{
-			const FText RankText = ChallengeData->bRecurring
-				? FText::Format(NSLOCTEXT("ProtoChallengeEntry", "RecurringRankFormat", "Times Completed {0}"), FText::AsNumber(CompletedRank))
-				: FText::Format(NSLOCTEXT("ProtoChallengeEntry", "RankFormat", "Rank {0}/{1}"), FText::AsNumber(CompletedRank), FText::AsNumber(ChallengeData->MaxRanks));
-			ChallengeRankText->SetText(RankText);
-			ChallengeRankText->SetVisibility(ESlateVisibility::HitTestInvisible);
-		}
-		else
-		{
-			ChallengeRankText->SetText(FText::GetEmpty());
-			ChallengeRankText->SetVisibility(ESlateVisibility::Collapsed);
-		}
-	}
-
 	if (IsValid(ChallengeProgressBar))
 	{
 		ChallengeProgressBar->SetPercent(TargetAmount > 0 ? FMath::Clamp(static_cast<float>(CurrentAmount) / static_cast<float>(TargetAmount), 0.f, 1.f) : 0.f);
