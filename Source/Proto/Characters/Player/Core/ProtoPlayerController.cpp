@@ -122,6 +122,14 @@ void AProtoPlayerController::QueueGameplayPopupMessage(const FText& Message, flo
 	}
 }
 
+void AProtoPlayerController::ShowEnemyHealth(AProtoCharacter* EnemyCharacter)
+{
+	if (IsValid(PlayerDisplay) && IsValid(EnemyCharacter))
+	{
+		PlayerDisplay->ShowEnemyHealth(EnemyCharacter);
+	}
+}
+
 void AProtoPlayerController::ShowExperiencePopup(
 	int32 ExperienceGained,
 	int32 PreviousPlayerLevel,

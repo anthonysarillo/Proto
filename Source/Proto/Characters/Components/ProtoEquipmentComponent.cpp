@@ -279,6 +279,35 @@ float UProtoEquipmentComponent::GetEquippedWeaponConditionPercent() const
 	return FMath::Clamp(EquippedWeaponCondition / MaxCondition, 0.f, 1.f);
 }
 
+float UProtoEquipmentComponent::GetLowestEquippedArmorConditionPercent() const
+{
+	float LowestConditionPercent = 1.f;
+	bool bHasConditionArmor = false;
+
+	auto ConsumeArmorCondition = [&LowestConditionPercent, &bHasConditionArmor](const UProtoArmorData* ArmorData, float ArmorCondition)
+	{
+		if (!IsValid(ArmorData) || ArmorData->MaxCondition <= 0.f)
+		{
+			return;
+		}
+
+		bHasConditionArmor = true;
+		LowestConditionPercent = FMath::Min(LowestConditionPercent, FMath::Clamp(ArmorCondition / ArmorData->MaxCondition, 0.f, 1.f));
+	};
+
+	if (IsValid(EquippedFullBodyArmorData))
+	{
+		ConsumeArmorCondition(EquippedFullBodyArmorData, EquippedFullBodyArmorCondition);
+	}
+	else
+	{
+		ConsumeArmorCondition(EquippedBodyArmorData, EquippedBodyArmorCondition);
+		ConsumeArmorCondition(EquippedHeadwearData, EquippedHeadwearCondition);
+	}
+
+	return bHasConditionArmor ? LowestConditionPercent : 1.f;
+}
+
 float UProtoEquipmentComponent::GetEquippedWeaponLowConditionAlpha() const
 {
 	const float ConditionPercent = GetEquippedWeaponConditionPercent();

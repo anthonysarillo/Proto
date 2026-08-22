@@ -10,7 +10,9 @@
 class UTextBlock;
 class UWidget;
 class UWidgetSwitcher;
+class AProtoCharacter;
 class AProtoPlayer;
+class UProtoEnemyHealth;
 class UProtoEquippedWeaponDisplay;
 class UProtoExperiencePopup;
 class UProtoGameplayPopup;
@@ -36,6 +38,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Contact")
 	void ShowCombatPrompt(const FText& CombatText);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Contact")
+	void ShowEnemyHealth(AProtoCharacter* EnemyCharacter);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Contact")
 	void HideContactSwitcher();
@@ -103,7 +108,7 @@ private:
 	TObjectPtr<UWidget> CombatPromptWidget;
 
 	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UTextBlock> CombatPromptText;
+	TObjectPtr<UProtoEnemyHealth> EnemyHealthWidget;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoEquippedWeaponDisplay> EquippedWeaponDisplay;

@@ -8,6 +8,7 @@
 
 
 class AProtoPlayer;
+class AProtoCharacter;
 class AActor;
 class UProtoContactableComponent;
 class UProtoMainMenu;
@@ -43,6 +44,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|GameplayPopup")
 	void QueueGameplayPopupMessage(const FText& Message, float DisplayTimeOverride = -1.f);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerDisplay")
+	void ShowEnemyHealth(AProtoCharacter* EnemyCharacter);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|ExperiencePopup")
 	void ShowExperiencePopup(

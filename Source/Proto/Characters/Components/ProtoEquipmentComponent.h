@@ -86,6 +86,9 @@ public:
 	float GetEquippedWeaponConditionPercent() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
+	float GetLowestEquippedArmorConditionPercent() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
 	float GetEquippedWeaponLowConditionAlpha() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")

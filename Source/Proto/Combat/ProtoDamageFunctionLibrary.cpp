@@ -7,14 +7,22 @@
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
+#include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
+#include "HAL/IConsoleManager.h"
 
 namespace
 {
+	static TAutoConsoleVariable<int32> CVarProtoDamageDebug(
+		TEXT("proto.Damage.Debug"),
+		0,
+		TEXT("Logs detailed Proto damage calculations when set to 1."),
+		ECVF_Default);
+
 	const FName Talent_Firearms(TEXT("Firearms"));
 	const FName Talent_Bomber(TEXT("Bomber"));
 	const FName Talent_Fisticuffs(TEXT("Fisticuffs"));
@@ -132,7 +140,7 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 		return false;
 	}
 
-	const AProtoCharacter* TargetCharacter = Cast<AProtoCharacter>(DamageTarget);
+	AProtoCharacter* TargetCharacter = Cast<AProtoCharacter>(DamageTarget);
 	const AProtoCharacter* SourceCharacter = Cast<AProtoCharacter>(DamageSource);
 	if (IsValid(TargetCharacter) && TargetCharacter->IsDead())
 	{
@@ -166,6 +174,30 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 		EGameplayModOp::Additive,
 		-OutDamageResult.FinalDamage);
 
+	if (IsValid(TargetCharacter))
+	{
+		if (UProtoEquipmentComponent* TargetEquipmentComponent = TargetCharacter->GetEquipmentComponent())
+		{
+			TargetEquipmentComponent->DamageEquippedArmorCondition(OutDamageResult.FinalDamage);
+		}
+	}
+
+	if (OutDamageResult.bCriticalHit && IsValid(SourceCharacter))
+	{
+		if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(SourceCharacter->GetController()))
+		{
+			ProtoPlayerController->QueueGameplayPopupMessage(NSLOCTEXT("ProtoDamage", "CriticalHitPopup", "Critical Hit"));
+		}
+	}
+
+	if (IsValid(SourceCharacter) && IsValid(TargetCharacter))
+	{
+		if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(SourceCharacter->GetController()))
+		{
+			ProtoPlayerController->ShowEnemyHealth(TargetCharacter);
+		}
+	}
+
 	UE_LOG(LogTemp, Log, TEXT("Weapon damage applied. Source=%s Target=%s Weapon=%s Base=%.2f PreDefense=%.2f Final=%.2f Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f CritChanceBonus=%.2f CritHitBonus=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s."),
 		*GetNameSafe(DamageSource),
 		*GetNameSafe(DamageTarget),
@@ -184,6 +216,34 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 		OutDamageResult.DamageThreshold,
 		OutDamageResult.CriticalChance,
 		OutDamageResult.bCriticalHit ? TEXT("true") : TEXT("false"));
+
+	if (CVarProtoDamageDebug.GetValueOnGameThread() != 0)
+	{
+		const UProtoEquipmentComponent* SourceEquipmentComponent = IsValid(SourceCharacter) ? SourceCharacter->GetEquipmentComponent() : nullptr;
+		const UProtoEquipmentComponent* TargetEquipmentComponent = IsValid(TargetCharacter) ? TargetCharacter->GetEquipmentComponent() : nullptr;
+		const float SourceWeaponConditionPercent = IsValid(SourceEquipmentComponent) ? SourceEquipmentComponent->GetEquippedWeaponConditionPercent() : 1.f;
+		const float TargetArmorConditionPercent = IsValid(TargetEquipmentComponent) ? TargetEquipmentComponent->GetLowestEquippedArmorConditionPercent() : 1.f;
+
+		UE_LOG(LogTemp, Log, TEXT("Damage debug: Weapon=%s Type=%d Source=%s Target=%s WeaponCondition=%.2f ArmorCondition=%.2f Base=%.2f PreDefense=%.2f Final=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f."),
+			*GetNameSafe(WeaponData),
+			static_cast<int32>(WeaponData->WeaponItemType),
+			*GetNameSafe(DamageSource),
+			*GetNameSafe(DamageTarget),
+			SourceWeaponConditionPercent,
+			TargetArmorConditionPercent,
+			OutDamageResult.BaseDamage,
+			OutDamageResult.PreDefenseDamage,
+			OutDamageResult.FinalDamage,
+			OutDamageResult.DamageResistance,
+			OutDamageResult.DamageThreshold,
+			OutDamageResult.CriticalChance,
+			OutDamageResult.bCriticalHit ? TEXT("true") : TEXT("false"),
+			OutDamageResult.PerkModifier,
+			OutDamageResult.DamageMultiplier,
+			OutDamageResult.ConditionPenalty,
+			OutDamageResult.SkillBonus,
+			OutDamageResult.AmmoModifier);
+	}
 
 	return true;
 }

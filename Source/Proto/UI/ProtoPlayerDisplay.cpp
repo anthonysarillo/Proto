@@ -3,8 +3,10 @@
 
 #include "ProtoPlayerDisplay.h"
 
+#include "Characters/ProtoCharacter.h"
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
+#include "UI/PlayerDisplay/ProtoEnemyHealth.h"
 #include "Subsystems/ProtoSettingsSubsystem.h"
 #include "UI/PlayerDisplay/ProtoEquippedWeaponDisplay.h"
 #include "UI/PlayerDisplay/ProtoExperiencePopup.h"
@@ -73,12 +75,26 @@ void UProtoPlayerDisplay::HideContactPrompt()
 
 void UProtoPlayerDisplay::ShowCombatPrompt(const FText& CombatText)
 {
-	if (!IsValid(ContactSwitcher) || !IsValid(CombatPromptWidget) || !IsValid(CombatPromptText))
+	(void)CombatText;
+
+	if (!IsValid(ContactSwitcher) || !IsValid(CombatPromptWidget) || !IsValid(EnemyHealthWidget))
 	{
 		return;
 	}
 
-	CombatPromptText->SetText(CombatText);
+	EnemyHealthWidget->ClearEnemyCharacter();
+	ContactSwitcher->SetActiveWidget(CombatPromptWidget);
+	ContactSwitcher->SetVisibility(ESlateVisibility::HitTestInvisible);
+}
+
+void UProtoPlayerDisplay::ShowEnemyHealth(AProtoCharacter* EnemyCharacter)
+{
+	if (!IsValid(ContactSwitcher) || !IsValid(CombatPromptWidget) || !IsValid(EnemyHealthWidget) || !IsValid(EnemyCharacter))
+	{
+		return;
+	}
+
+	EnemyHealthWidget->SetEnemyCharacter(EnemyCharacter);
 	ContactSwitcher->SetActiveWidget(CombatPromptWidget);
 	ContactSwitcher->SetVisibility(ESlateVisibility::HitTestInvisible);
 }
@@ -101,9 +117,9 @@ void UProtoPlayerDisplay::HideContactSwitcher()
 		ContactDetailText->SetVisibility(ESlateVisibility::Collapsed);
 	}
 
-	if (IsValid(CombatPromptText))
+	if (IsValid(EnemyHealthWidget))
 	{
-		CombatPromptText->SetText(FText::GetEmpty());
+		EnemyHealthWidget->ClearEnemyCharacter();
 	}
 
 	if (IsValid(ContactSwitcher))
@@ -139,7 +155,6 @@ void UProtoPlayerDisplay::ApplyDisplaySettings()
 	ApplyTextBlockStyle(ContactActionText, HudColor, TextSize);
 	ApplyTextBlockStyle(ContactDisplayNameText, HudColor, TextSize);
 	ApplyTextBlockStyle(ContactDetailText, HudColor, TextSize);
-	ApplyTextBlockStyle(CombatPromptText, HudColor, TextSize);
 
 	K2_OnDisplaySettingsApplied(DisplaySettings, HudColor);
 }

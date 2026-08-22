@@ -36,5 +36,20 @@ TArray<FText> UProtoArmorData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoArmorValidation", "InvalidDamageThreshold", "DamageThreshold cannot be negative."));
 	}
 
+	if (MaxCondition < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoArmorValidation", "InvalidMaxCondition", "MaxCondition cannot be negative."));
+	}
+
+	if (StartingCondition > MaxCondition)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoArmorValidation", "StartingConditionAboveMax", "StartingCondition is greater than MaxCondition."));
+	}
+
+	if (ConditionLossPerDamagePoint < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoArmorValidation", "InvalidConditionLossPerDamagePoint", "ConditionLossPerDamagePoint cannot be negative."));
+	}
+
 	return Warnings;
 }
