@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Characters/Player/Components/ProtoChallengeComponent.h"
+#include "Characters/Player/Components/ProtoEventComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Characters/Player/Components/ProtoHonorComponent.h"
 #include "Characters/Player/Components/ProtoLocationComponent.h"
@@ -55,4 +56,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Respect")
 	FProtoSavedRespectState RespectState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Event")
+	FProtoSavedEventState EventState;
 };

@@ -5,6 +5,7 @@
 
 #include "Characters/Player/Components/ProtoChallengeComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
+#include "Characters/Player/Components/ProtoEventComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Characters/Player/Components/ProtoHonorComponent.h"
 #include "Characters/Player/Components/ProtoPerkComponent.h"
@@ -22,6 +23,7 @@ AProtoPlayerState::AProtoPlayerState()
 	ChallengeComponent = CreateDefaultSubobject<UProtoChallengeComponent>("ChallengeComponent");
 	HonorComponent = CreateDefaultSubobject<UProtoHonorComponent>("HonorComponent");
 	RespectComponent = CreateDefaultSubobject<UProtoRespectComponent>("RespectComponent");
+	EventComponent = CreateDefaultSubobject<UProtoEventComponent>("EventComponent");
 }
 
 void AProtoPlayerState::BeginPlay()
@@ -41,5 +43,10 @@ void AProtoPlayerState::BeginPlay()
 	if (IsValid(ChallengeComponent))
 	{
 		ChallengeComponent->InitializeChallengeDependencies(ProgressionComponent, PerkComponent);
+	}
+
+	if (IsValid(EventComponent))
+	{
+		EventComponent->InitializeEventDependencies(HonorComponent, RespectComponent);
 	}
 }

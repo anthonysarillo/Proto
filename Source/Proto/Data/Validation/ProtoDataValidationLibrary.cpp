@@ -7,6 +7,7 @@
 #include "Contact/ProtoContactableData.h"
 #include "Data/Attributes/ProtoChallengeData.h"
 #include "Data/Attributes/ProtoPerkData.h"
+#include "Data/Events/ProtoEventData.h"
 #include "Data/World/ProtoTribeData.h"
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Items/ProtoItemData.h"
@@ -54,6 +55,11 @@ TArray<FText> UProtoDataValidationLibrary::ValidateProtoDataAsset(const UObject*
 	if (const UProtoTribeData* TribeData = Cast<UProtoTribeData>(DataAsset))
 	{
 		return TribeData->ValidateData();
+	}
+
+	if (const UProtoEventData* EventData = Cast<UProtoEventData>(DataAsset))
+	{
+		return EventData->ValidateData();
 	}
 
 	return TArray<FText>();
@@ -136,5 +142,6 @@ bool UProtoDataValidationLibrary::IsSupportedProtoDataAsset(const UObject* DataA
 		|| DataAsset->IsA<UProtoTalentData>()
 		|| DataAsset->IsA<UProtoPerkData>()
 		|| DataAsset->IsA<UProtoChallengeData>()
-		|| DataAsset->IsA<UProtoTribeData>();
+		|| DataAsset->IsA<UProtoTribeData>()
+		|| DataAsset->IsA<UProtoEventData>();
 }

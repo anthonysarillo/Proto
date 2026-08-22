@@ -9,6 +9,7 @@
 class UProtoProgressionComponent;
 class UProtoChallengeComponent;
 class UProtoConditionComponent;
+class UProtoEventComponent;
 class UProtoHumanComponent;
 class UProtoHonorComponent;
 class UProtoPerkComponent;
@@ -47,6 +48,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
 	UProtoRespectComponent* GetRespectComponent() const { return RespectComponent; }
 
+	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
+	UProtoEventComponent* GetEventComponent() const { return EventComponent; }
+
 	virtual void BeginPlay() override;
 
 private:
@@ -73,4 +77,7 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoRespectComponent> RespectComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoEventComponent> EventComponent;
 };

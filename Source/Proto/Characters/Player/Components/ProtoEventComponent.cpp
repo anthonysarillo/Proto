@@ -1,0 +1,166 @@
+﻿// Sarillo Creative Co.
+
+#include "Characters/Player/Components/ProtoEventComponent.h"
+
+#include "Characters/Player/Components/ProtoHonorComponent.h"
+#include "Characters/Player/Components/ProtoRespectComponent.h"
+#include "Data/Events/ProtoEventData.h"
+#include "Data/World/ProtoTribeData.h"
+#include "Kismet/GameplayStatics.h"
+
+UProtoEventComponent::UProtoEventComponent()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+}
+
+void UProtoEventComponent::InitializeEventDependencies(UProtoHonorComponent* NewHonorComponent, UProtoRespectComponent* NewRespectComponent)
+{
+	HonorComponent = NewHonorComponent;
+	RespectComponent = NewRespectComponent;
+}
+
+bool UProtoEventComponent::RecordEvent(UProtoEventData* EventData, AActor* InstigatorActor, AActor* TargetActor, UProtoLocationData* LocationData)
+{
+	if (!IsValid(EventData))
+	{
+		return false;
+	}
+
+	ApplyEventConsequences(EventData);
+
+	const FProtoRecordedEvent RecordedEvent = MakeRecordedEvent(EventData, InstigatorActor, TargetActor, LocationData);
+	RecordedEvents.Add(RecordedEvent);
+	TrimRecordedEvents();
+	OnEventRecorded.Broadcast(RecordedEvent);
+
+	UE_LOG(LogTemp, Log, TEXT("Proto event recorded: %s RespectDelta=%d Location=%s Instigator=%s Target=%s."),
+		*RecordedEvent.EventId.ToString(),
+		RecordedEvent.RespectDelta,
+		*GetNameSafe(RecordedEvent.LocationData),
+		*RecordedEvent.InstigatorName.ToString(),
+		*RecordedEvent.TargetName.ToString());
+
+	return true;
+}
+
+FProtoSavedEventState UProtoEventComponent::MakeSaveData() const
+{
+	FProtoSavedEventState SaveData;
+
+	for (const FProtoRecordedEvent& RecordedEvent : RecordedEvents)
+	{
+		FProtoSavedRecordedEvent SavedEvent;
+		SavedEvent.EventData = RecordedEvent.EventData;
+		SavedEvent.EventId = RecordedEvent.EventId;
+		SavedEvent.EventName = RecordedEvent.EventName;
+		SavedEvent.RealTime = RecordedEvent.RealTime;
+		SavedEvent.WorldTimeSeconds = RecordedEvent.WorldTimeSeconds;
+		SavedEvent.MapName = RecordedEvent.MapName;
+		SavedEvent.LocationData = RecordedEvent.LocationData;
+		SavedEvent.EventLocation = RecordedEvent.EventLocation;
+		SavedEvent.InstigatorName = RecordedEvent.InstigatorName;
+		SavedEvent.TargetName = RecordedEvent.TargetName;
+		SavedEvent.RespectDelta = RecordedEvent.RespectDelta;
+		SaveData.RecordedEvents.Add(SavedEvent);
+	}
+
+	return SaveData;
+}
+
+void UProtoEventComponent::ApplySaveData(const FProtoSavedEventState& SaveData)
+{
+	RecordedEvents.Reset();
+
+	for (const FProtoSavedRecordedEvent& SavedEvent : SaveData.RecordedEvents)
+	{
+		FProtoRecordedEvent RecordedEvent;
+		RecordedEvent.EventData = SavedEvent.EventData.LoadSynchronous();
+		RecordedEvent.EventId = SavedEvent.EventId;
+		RecordedEvent.EventName = SavedEvent.EventName;
+		RecordedEvent.RealTime = SavedEvent.RealTime;
+		RecordedEvent.WorldTimeSeconds = SavedEvent.WorldTimeSeconds;
+		RecordedEvent.MapName = SavedEvent.MapName;
+		RecordedEvent.LocationData = SavedEvent.LocationData.LoadSynchronous();
+		RecordedEvent.EventLocation = SavedEvent.EventLocation;
+		RecordedEvent.InstigatorName = SavedEvent.InstigatorName;
+		RecordedEvent.TargetName = SavedEvent.TargetName;
+		RecordedEvent.RespectDelta = SavedEvent.RespectDelta;
+		RecordedEvents.Add(RecordedEvent);
+	}
+
+	TrimRecordedEvents();
+}
+
+void UProtoEventComponent::ApplyEventConsequences(const UProtoEventData* EventData) const
+{
+	if (!IsValid(EventData))
+	{
+		return;
+	}
+
+	if (IsValid(RespectComponent) && EventData->RespectDelta != 0)
+	{
+		RespectComponent->AddRespect(EventData->RespectDelta);
+	}
+
+	if (IsValid(HonorComponent))
+	{
+		for (const FProtoEventHonorDelta& HonorDelta : EventData->HonorDeltas)
+		{
+			if (IsValid(HonorDelta.TribeData) && HonorDelta.HonorDelta != 0)
+			{
+				HonorComponent->AddHonorForTribe(HonorDelta.TribeData, HonorDelta.HonorDelta);
+			}
+		}
+	}
+}
+
+FProtoRecordedEvent UProtoEventComponent::MakeRecordedEvent(UProtoEventData* EventData, AActor* InstigatorActor, AActor* TargetActor, UProtoLocationData* LocationData) const
+{
+	const AActor* LocationSource = IsValid(TargetActor) ? TargetActor : InstigatorActor;
+	const UWorld* World = IsValid(LocationSource) ? LocationSource->GetWorld() : GetWorld();
+
+	FProtoRecordedEvent RecordedEvent;
+	RecordedEvent.EventData = EventData;
+	RecordedEvent.EventId = EventData->EventId;
+	RecordedEvent.EventName = EventData->DisplayName;
+	RecordedEvent.RealTime = FDateTime::Now();
+	RecordedEvent.WorldTimeSeconds = IsValid(World) ? UGameplayStatics::GetTimeSeconds(World) : 0.f;
+	RecordedEvent.MapName = GetWorldMapName(World);
+	RecordedEvent.LocationData = LocationData;
+	RecordedEvent.EventLocation = IsValid(LocationSource) ? LocationSource->GetActorLocation() : FVector::ZeroVector;
+	RecordedEvent.InstigatorName = GetActorEventName(InstigatorActor);
+	RecordedEvent.TargetName = GetActorEventName(TargetActor);
+	RecordedEvent.RespectDelta = EventData->RespectDelta;
+	return RecordedEvent;
+}
+
+void UProtoEventComponent::TrimRecordedEvents()
+{
+	if (MaxRecordedEvents <= 0)
+	{
+		return;
+	}
+
+	while (RecordedEvents.Num() > MaxRecordedEvents)
+	{
+		RecordedEvents.RemoveAt(0);
+	}
+}
+
+FName UProtoEventComponent::GetActorEventName(const AActor* Actor)
+{
+	return IsValid(Actor) ? Actor->GetFName() : NAME_None;
+}
+
+FName UProtoEventComponent::GetWorldMapName(const UWorld* World)
+{
+	if (!IsValid(World))
+	{
+		return NAME_None;
+	}
+
+	FString MapName = World->GetMapName();
+	MapName.RemoveFromStart(World->StreamingLevelsPrefix);
+	return FName(*MapName);
+}
