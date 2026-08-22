@@ -7,6 +7,7 @@
 #include "ProtoEventData.generated.h"
 
 class UProtoTribeData;
+class UProtoPerkData;
 
 USTRUCT(BlueprintType)
 struct FProtoEventHonorDelta
@@ -18,6 +19,30 @@ struct FProtoEventHonorDelta
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Honor", meta=(ClampMin="-100", ClampMax="100"))
 	int32 HonorDelta = 0;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoEventReward
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Reward", meta=(ClampMin="0"))
+	int32 ExperienceGained = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Reward")
+	TObjectPtr<UProtoPerkData> PerkGiven = nullptr;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoEventChallengeReport
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Challenge")
+	FName Requirement = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Challenge", meta=(ClampMin="1"))
+	int32 Amount = 1;
 };
 
 UCLASS(BlueprintType)
@@ -43,4 +68,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Honor")
 	TArray<FProtoEventHonorDelta> HonorDeltas;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Reward")
+	FProtoEventReward Reward;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Challenge")
+	TArray<FProtoEventChallengeReport> ChallengeReports;
 };

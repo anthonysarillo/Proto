@@ -2,6 +2,7 @@
 
 #include "Data/Events/ProtoEventData.h"
 
+#include "Data/Attributes/ProtoPerkData.h"
 #include "Data/World/ProtoTribeData.h"
 
 TArray<FText> UProtoEventData::ValidateData() const
@@ -36,9 +37,31 @@ TArray<FText> UProtoEventData::ValidateData() const
 		}
 	}
 
-	if (RespectDelta == 0 && HonorDeltas.Num() == 0)
+	for (int32 Index = 0; Index < ChallengeReports.Num(); ++Index)
 	{
-		Warnings.Add(NSLOCTEXT("ProtoEventData", "NoConsequences", "Event has no RespectDelta or HonorDeltas."));
+		const FProtoEventChallengeReport& ChallengeReport = ChallengeReports[Index];
+		if (ChallengeReport.Requirement.IsNone())
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoEventData", "MissingChallengeRequirement", "ChallengeReports[{0}] has no Requirement."),
+				FText::AsNumber(Index)));
+		}
+
+		if (ChallengeReport.Amount < 1)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoEventData", "InvalidChallengeAmount", "ChallengeReports[{0}] Amount must be at least 1."),
+				FText::AsNumber(Index)));
+		}
+	}
+
+	if (RespectDelta == 0
+		&& HonorDeltas.Num() == 0
+		&& Reward.ExperienceGained == 0
+		&& !IsValid(Reward.PerkGiven.Get())
+		&& ChallengeReports.Num() == 0)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoEventData", "NoConsequences", "Event has no RespectDelta, HonorDeltas, Reward, or ChallengeReports."));
 	}
 
 	return Warnings;

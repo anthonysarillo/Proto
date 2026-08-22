@@ -7,8 +7,11 @@
 #include "ProtoEventComponent.generated.h"
 
 class UProtoEventData;
+class UProtoChallengeComponent;
 class UProtoHonorComponent;
 class UProtoLocationData;
+class UProtoPerkComponent;
+class UProtoProgressionComponent;
 class UProtoRespectComponent;
 
 USTRUCT(BlueprintType)
@@ -48,6 +51,9 @@ struct FProtoRecordedEvent
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event")
 	int32 RespectDelta = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event")
+	int32 ExperienceGained = 0;
 };
 
 USTRUCT(BlueprintType)
@@ -87,6 +93,9 @@ struct FProtoSavedRecordedEvent
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Event")
 	int32 RespectDelta = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Event")
+	int32 ExperienceGained = 0;
 };
 
 USTRUCT(BlueprintType)
@@ -112,7 +121,12 @@ public:
 	FOnProtoEventRecorded OnEventRecorded;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Event")
-	void InitializeEventDependencies(UProtoHonorComponent* NewHonorComponent, UProtoRespectComponent* NewRespectComponent);
+	void InitializeEventDependencies(
+		UProtoHonorComponent* NewHonorComponent,
+		UProtoRespectComponent* NewRespectComponent,
+		UProtoProgressionComponent* NewProgressionComponent,
+		UProtoPerkComponent* NewPerkComponent,
+		UProtoChallengeComponent* NewChallengeComponent);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Event")
 	bool RecordEvent(UProtoEventData* EventData, AActor* InstigatorActor = nullptr, AActor* TargetActor = nullptr, UProtoLocationData* LocationData = nullptr);
@@ -138,6 +152,15 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoRespectComponent> RespectComponent;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoProgressionComponent> ProgressionComponent;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoPerkComponent> PerkComponent;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoChallengeComponent> ChallengeComponent;
 
 	void ApplyEventConsequences(const UProtoEventData* EventData) const;
 	FProtoRecordedEvent MakeRecordedEvent(UProtoEventData* EventData, AActor* InstigatorActor, AActor* TargetActor, UProtoLocationData* LocationData) const;

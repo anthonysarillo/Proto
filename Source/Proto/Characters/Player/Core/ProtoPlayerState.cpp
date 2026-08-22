@@ -47,6 +47,6 @@ void AProtoPlayerState::BeginPlay()
 
 	if (IsValid(EventComponent))
 	{
-		EventComponent->InitializeEventDependencies(HonorComponent, RespectComponent);
+		EventComponent->InitializeEventDependencies(HonorComponent, RespectComponent, ProgressionComponent, PerkComponent, ChallengeComponent);
 	}
 }

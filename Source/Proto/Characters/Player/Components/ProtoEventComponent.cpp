@@ -2,9 +2,14 @@
 
 #include "Characters/Player/Components/ProtoEventComponent.h"
 
+#include "Characters/Player/Components/ProtoChallengeComponent.h"
 #include "Characters/Player/Components/ProtoHonorComponent.h"
+#include "Characters/Player/Components/ProtoPerkComponent.h"
+#include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoRespectComponent.h"
+#include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Events/ProtoEventData.h"
+#include "Data/Locations/ProtoLocationData.h"
 #include "Data/World/ProtoTribeData.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -13,10 +18,18 @@ UProtoEventComponent::UProtoEventComponent()
 	PrimaryComponentTick.bCanEverTick = false;
 }
 
-void UProtoEventComponent::InitializeEventDependencies(UProtoHonorComponent* NewHonorComponent, UProtoRespectComponent* NewRespectComponent)
+void UProtoEventComponent::InitializeEventDependencies(
+	UProtoHonorComponent* NewHonorComponent,
+	UProtoRespectComponent* NewRespectComponent,
+	UProtoProgressionComponent* NewProgressionComponent,
+	UProtoPerkComponent* NewPerkComponent,
+	UProtoChallengeComponent* NewChallengeComponent)
 {
 	HonorComponent = NewHonorComponent;
 	RespectComponent = NewRespectComponent;
+	ProgressionComponent = NewProgressionComponent;
+	PerkComponent = NewPerkComponent;
+	ChallengeComponent = NewChallengeComponent;
 }
 
 bool UProtoEventComponent::RecordEvent(UProtoEventData* EventData, AActor* InstigatorActor, AActor* TargetActor, UProtoLocationData* LocationData)
@@ -36,7 +49,7 @@ bool UProtoEventComponent::RecordEvent(UProtoEventData* EventData, AActor* Insti
 	UE_LOG(LogTemp, Log, TEXT("Proto event recorded: %s RespectDelta=%d Location=%s Instigator=%s Target=%s."),
 		*RecordedEvent.EventId.ToString(),
 		RecordedEvent.RespectDelta,
-		*GetNameSafe(RecordedEvent.LocationData),
+		*GetNameSafe(RecordedEvent.LocationData.Get()),
 		*RecordedEvent.InstigatorName.ToString(),
 		*RecordedEvent.TargetName.ToString());
 
@@ -61,6 +74,7 @@ FProtoSavedEventState UProtoEventComponent::MakeSaveData() const
 		SavedEvent.InstigatorName = RecordedEvent.InstigatorName;
 		SavedEvent.TargetName = RecordedEvent.TargetName;
 		SavedEvent.RespectDelta = RecordedEvent.RespectDelta;
+		SavedEvent.ExperienceGained = RecordedEvent.ExperienceGained;
 		SaveData.RecordedEvents.Add(SavedEvent);
 	}
 
@@ -85,6 +99,7 @@ void UProtoEventComponent::ApplySaveData(const FProtoSavedEventState& SaveData)
 		RecordedEvent.InstigatorName = SavedEvent.InstigatorName;
 		RecordedEvent.TargetName = SavedEvent.TargetName;
 		RecordedEvent.RespectDelta = SavedEvent.RespectDelta;
+		RecordedEvent.ExperienceGained = SavedEvent.ExperienceGained;
 		RecordedEvents.Add(RecordedEvent);
 	}
 
@@ -113,6 +128,27 @@ void UProtoEventComponent::ApplyEventConsequences(const UProtoEventData* EventDa
 			}
 		}
 	}
+
+	if (IsValid(ProgressionComponent) && EventData->Reward.ExperienceGained > 0)
+	{
+		ProgressionComponent->AddExperience(EventData->Reward.ExperienceGained);
+	}
+
+	if (IsValid(PerkComponent) && IsValid(EventData->Reward.PerkGiven.Get()))
+	{
+		PerkComponent->GrantPerkRank(EventData->Reward.PerkGiven.Get());
+	}
+
+	if (IsValid(ChallengeComponent))
+	{
+		for (const FProtoEventChallengeReport& ChallengeReport : EventData->ChallengeReports)
+		{
+			if (!ChallengeReport.Requirement.IsNone())
+			{
+				ChallengeComponent->ReportOther(ChallengeReport.Requirement, FMath::Max(1, ChallengeReport.Amount));
+			}
+		}
+	}
 }
 
 FProtoRecordedEvent UProtoEventComponent::MakeRecordedEvent(UProtoEventData* EventData, AActor* InstigatorActor, AActor* TargetActor, UProtoLocationData* LocationData) const
@@ -132,6 +168,7 @@ FProtoRecordedEvent UProtoEventComponent::MakeRecordedEvent(UProtoEventData* Eve
 	RecordedEvent.InstigatorName = GetActorEventName(InstigatorActor);
 	RecordedEvent.TargetName = GetActorEventName(TargetActor);
 	RecordedEvent.RespectDelta = EventData->RespectDelta;
+	RecordedEvent.ExperienceGained = EventData->Reward.ExperienceGained;
 	return RecordedEvent;
 }
 
