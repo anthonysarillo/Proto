@@ -10,6 +10,7 @@ class AProtoPlayerState;
 class UButton;
 class UProtoConditionMenu;
 class UProtoHumanMenu;
+class UProtoTalentsMenu;
 class UWidget;
 class UWidgetSwitcher;
 
@@ -63,7 +64,7 @@ private:
 	TObjectPtr<UProtoHumanMenu> HumanMenu;
 
 	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UWidget> TalentsMenu;
+	TObjectPtr<UProtoTalentsMenu> TalentsMenu;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UWidget> PerksMenu;
@@ -99,4 +100,5 @@ private:
 	UWidget* GetPageWidget(EProtoAttributeMenuPage Page) const;
 	void RefreshConditionBinding();
 	void RefreshHumanBinding();
+	void RefreshTalentBinding();
 };

@@ -8,6 +8,7 @@
 #include "Characters/Player/Components/ProtoLocationComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
+#include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "GameFramework/SaveGame.h"
 #include "Save/ProtoSaveTypes.h"
 #include "ProtoSaveGame.generated.h"
@@ -35,4 +36,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Human")
 	FProtoSavedHumanState HumanState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Talent")
+	FProtoSavedTalentState TalentState;
 };

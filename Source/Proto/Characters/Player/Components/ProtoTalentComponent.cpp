@@ -1,0 +1,245 @@
+﻿// Sarillo Creative Co.
+
+#include "Characters/Player/Components/ProtoTalentComponent.h"
+
+#include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Characters/Player/Components/ProtoProgressionComponent.h"
+#include "Data/Attributes/ProtoTalentData.h"
+
+UProtoTalentComponent::UProtoTalentComponent()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+}
+
+void UProtoTalentComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	EnsureConfiguredTalents();
+	BroadcastTalentStateChanged();
+}
+
+void UProtoTalentComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	InitializeTalentDependencies(nullptr, nullptr);
+	Super::EndPlay(EndPlayReason);
+}
+
+void UProtoTalentComponent::InitializeTalentDependencies(UProtoProgressionComponent* NewProgressionComponent, UProtoHumanComponent* NewHumanComponent)
+{
+	if (ProgressionComponent == NewProgressionComponent && HumanComponent == NewHumanComponent)
+	{
+		return;
+	}
+
+	if (IsValid(ProgressionComponent))
+	{
+		ProgressionComponent->OnPlayerLevelChanged.RemoveDynamic(this, &ThisClass::HandlePlayerLevelChanged);
+	}
+
+	ProgressionComponent = NewProgressionComponent;
+	HumanComponent = NewHumanComponent;
+
+	if (IsValid(ProgressionComponent))
+	{
+		ProgressionComponent->OnPlayerLevelChanged.AddUniqueDynamic(this, &ThisClass::HandlePlayerLevelChanged);
+	}
+}
+
+int32 UProtoTalentComponent::GetTalentValue(const UProtoTalentData* TalentData) const
+{
+	const int32 TalentIndex = FindTalentIndex(TalentData);
+	return Talents.IsValidIndex(TalentIndex) ? Talents[TalentIndex].Value : 0;
+}
+
+bool UProtoTalentComponent::SpendTalentPoint(UProtoTalentData* TalentData)
+{
+	if (!IsValid(TalentData) || AvailableTalentPoints <= 0)
+	{
+		return false;
+	}
+
+	const int32 TalentIndex = FindTalentIndex(TalentData);
+	if (!Talents.IsValidIndex(TalentIndex) || Talents[TalentIndex].Value >= 100)
+	{
+		return false;
+	}
+
+	++Talents[TalentIndex].Value;
+	--AvailableTalentPoints;
+	BroadcastTalentStateChanged();
+	return true;
+}
+
+bool UProtoTalentComponent::RefundTalentPoint(UProtoTalentData* TalentData)
+{
+	if (!IsValid(TalentData))
+	{
+		return false;
+	}
+
+	const int32 TalentIndex = FindTalentIndex(TalentData);
+	if (!Talents.IsValidIndex(TalentIndex) || Talents[TalentIndex].Value <= 0)
+	{
+		return false;
+	}
+
+	--Talents[TalentIndex].Value;
+	++AvailableTalentPoints;
+	BroadcastTalentStateChanged();
+	return true;
+}
+
+void UProtoTalentComponent::ApplyCharacterCreationTagTalents(const TArray<UProtoTalentData*>& TagTalents)
+{
+	int32 AppliedCount = 0;
+	for (UProtoTalentData* TalentData : TagTalents)
+	{
+		if (!IsValid(TalentData) || AppliedCount >= MaxTaggedTalents)
+		{
+			continue;
+		}
+
+		const int32 TalentIndex = FindTalentIndex(TalentData);
+		if (!Talents.IsValidIndex(TalentIndex))
+		{
+			continue;
+		}
+
+		Talents[TalentIndex].Value = FMath::Max(Talents[TalentIndex].Value, TaggedTalentStartingValue);
+		Talents[TalentIndex].Value = FMath::Clamp(Talents[TalentIndex].Value, 0, 100);
+		++AppliedCount;
+	}
+
+	BroadcastTalentStateChanged();
+}
+
+FProtoSavedTalentState UProtoTalentComponent::MakeSaveData() const
+{
+	FProtoSavedTalentState SaveData;
+	SaveData.AvailableTalentPoints = AvailableTalentPoints;
+	SaveData.LastRewardedEvenLevel = LastRewardedEvenLevel;
+
+	for (const FProtoTalentValue& Talent : Talents)
+	{
+		if (!IsValid(Talent.TalentData))
+		{
+			continue;
+		}
+
+		FProtoSavedTalentValue SavedTalent;
+		SavedTalent.TalentData = Talent.TalentData;
+		SavedTalent.Value = Talent.Value;
+		SaveData.Talents.Add(SavedTalent);
+	}
+
+	return SaveData;
+}
+
+void UProtoTalentComponent::ApplySaveData(const FProtoSavedTalentState& SaveData)
+{
+	EnsureConfiguredTalents();
+	AvailableTalentPoints = FMath::Max(0, SaveData.AvailableTalentPoints);
+	LastRewardedEvenLevel = FMath::Max(0, SaveData.LastRewardedEvenLevel);
+
+	for (const FProtoSavedTalentValue& SavedTalent : SaveData.Talents)
+	{
+		UProtoTalentData* TalentData = SavedTalent.TalentData.LoadSynchronous();
+		const int32 TalentIndex = FindTalentIndex(TalentData);
+		if (Talents.IsValidIndex(TalentIndex))
+		{
+			Talents[TalentIndex].Value = FMath::Clamp(SavedTalent.Value, 0, 100);
+		}
+	}
+
+	SortTalents();
+	BroadcastTalentStateChanged();
+}
+
+void UProtoTalentComponent::HandlePlayerLevelChanged(int32 OldLevel, int32 NewLevel)
+{
+	GrantTalentPointsForReachedEvenLevels(OldLevel, NewLevel);
+}
+
+void UProtoTalentComponent::GrantTalentPointsForReachedEvenLevels(int32 OldLevel, int32 NewLevel)
+{
+	const int32 StartLevel = FMath::Max(2, OldLevel + 1);
+	for (int32 Level = StartLevel; Level <= NewLevel; ++Level)
+	{
+		if (Level % 2 != 0 || Level <= LastRewardedEvenLevel)
+		{
+			continue;
+		}
+
+		AvailableTalentPoints += CalculateTalentPointsForLevel(Level);
+		LastRewardedEvenLevel = Level;
+	}
+
+	if (NewLevel >= StartLevel)
+	{
+		BroadcastTalentStateChanged();
+	}
+}
+
+int32 UProtoTalentComponent::CalculateTalentPointsForLevel(int32 Level) const
+{
+	const int32 AcumenValue = IsValid(HumanComponent)
+		? HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Acumen)
+		: 5;
+	return FMath::Max(0, BaseTalentPointsPerEvenLevel + (AcumenValue * TalentPointsPerAcumen));
+}
+
+void UProtoTalentComponent::SortTalents()
+{
+	Talents.Sort([](const FProtoTalentValue& A, const FProtoTalentValue& B)
+	{
+		const int32 SortA = IsValid(A.TalentData) ? A.TalentData->SortOrder : MAX_int32;
+		const int32 SortB = IsValid(B.TalentData) ? B.TalentData->SortOrder : MAX_int32;
+		if (SortA != SortB)
+		{
+			return SortA < SortB;
+		}
+
+		const FString NameA = IsValid(A.TalentData) ? A.TalentData->DisplayName.ToString() : FString();
+		const FString NameB = IsValid(B.TalentData) ? B.TalentData->DisplayName.ToString() : FString();
+		return NameA < NameB;
+	});
+}
+
+int32 UProtoTalentComponent::FindTalentIndex(const UProtoTalentData* TalentData) const
+{
+	if (!IsValid(TalentData))
+	{
+		return INDEX_NONE;
+	}
+
+	return Talents.IndexOfByPredicate([TalentData](const FProtoTalentValue& Talent)
+	{
+		return Talent.TalentData == TalentData;
+	});
+}
+
+void UProtoTalentComponent::EnsureConfiguredTalents()
+{
+	for (FProtoTalentValue& Talent : Talents)
+	{
+		if (!IsValid(Talent.TalentData))
+		{
+			continue;
+		}
+
+		if (Talent.Value <= 0)
+		{
+			Talent.Value = Talent.TalentData->StartingValue;
+		}
+
+		Talent.Value = FMath::Clamp(Talent.Value, 0, 100);
+	}
+
+	SortTalents();
+}
+
+void UProtoTalentComponent::BroadcastTalentStateChanged()
+{
+	OnTalentsChanged.Broadcast();
+	OnTalentPointsChanged.Broadcast(AvailableTalentPoints);
+}

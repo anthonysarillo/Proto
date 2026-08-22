@@ -8,6 +8,7 @@
 #include "Characters/Player/Components/ProtoLocationComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
+#include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Kismet/GameplayStatics.h"
@@ -289,6 +290,11 @@ UProtoSaveGame* UProtoSaveSubsystem::BuildSaveGame(APlayerController* PlayerCont
 		{
 			SaveGame->HumanState = HumanComponent->MakeSaveData();
 		}
+
+		if (const UProtoTalentComponent* TalentComponent = ProtoPlayerState->GetTalentComponent())
+		{
+			SaveGame->TalentState = TalentComponent->MakeSaveData();
+		}
 	}
 
 	if (const UProtoQuestComponent* QuestComponent = Player->GetQuestComponent())
@@ -344,6 +350,11 @@ bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, con
 		if (UProtoHumanComponent* HumanComponent = ProtoPlayerState->GetHumanComponent())
 		{
 			HumanComponent->ApplySaveData(SaveGame->HumanState);
+		}
+
+		if (UProtoTalentComponent* TalentComponent = ProtoPlayerState->GetTalentComponent())
+		{
+			TalentComponent->ApplySaveData(SaveGame->TalentState);
 		}
 	}
 

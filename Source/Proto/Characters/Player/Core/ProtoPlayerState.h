@@ -9,6 +9,7 @@
 class UProtoProgressionComponent;
 class UProtoConditionComponent;
 class UProtoHumanComponent;
+class UProtoTalentComponent;
 
 UCLASS()
 class PROTO_API AProtoPlayerState : public APlayerState
@@ -27,6 +28,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
 	UProtoHumanComponent* GetHumanComponent() const { return HumanComponent; }
 
+	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
+	UProtoTalentComponent* GetTalentComponent() const { return TalentComponent; }
+
+	virtual void BeginPlay() override;
+
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoProgressionComponent> ProgressionComponent;
@@ -36,4 +42,7 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoHumanComponent> HumanComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoTalentComponent> TalentComponent;
 };
