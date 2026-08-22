@@ -1,4 +1,117 @@
 ﻿// Sarillo Creative Co.
 
+#include "UI/PlayerMenu/ProtoAttributeMenu.h"
 
-#include "ProtoAttributeMenu.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
+#include "Components/Button.h"
+#include "Components/WidgetSwitcher.h"
+#include "UI/PlayerMenu/AttributeMenu/ProtoConditionMenu.h"
+
+void UProtoAttributeMenu::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+
+	if (IsValid(ConditionButton))
+	{
+		ConditionButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleConditionButtonClicked);
+	}
+	if (IsValid(HumanButton))
+	{
+		HumanButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleHumanButtonClicked);
+	}
+	if (IsValid(TalentsButton))
+	{
+		TalentsButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTalentsButtonClicked);
+	}
+	if (IsValid(PerksButton))
+	{
+		PerksButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePerksButtonClicked);
+	}
+	if (IsValid(ChallengesButton))
+	{
+		ChallengesButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleChallengesButtonClicked);
+	}
+}
+
+void UProtoAttributeMenu::SetProtoPlayerState(AProtoPlayerState* NewPlayerState)
+{
+	PlayerState = NewPlayerState;
+	RefreshConditionBinding();
+}
+
+void UProtoAttributeMenu::ShowLastOpenedMenu()
+{
+	if (!bHasOpenedAttributeMenuPage)
+	{
+		ShowAttributePage(EProtoAttributeMenuPage::Condition);
+		return;
+	}
+
+	ShowAttributePage(LastOpenedPage);
+}
+
+void UProtoAttributeMenu::HandleConditionButtonClicked()
+{
+	ShowAttributePage(EProtoAttributeMenuPage::Condition);
+}
+
+void UProtoAttributeMenu::HandleHumanButtonClicked()
+{
+	ShowAttributePage(EProtoAttributeMenuPage::Human);
+}
+
+void UProtoAttributeMenu::HandleTalentsButtonClicked()
+{
+	ShowAttributePage(EProtoAttributeMenuPage::Talents);
+}
+
+void UProtoAttributeMenu::HandlePerksButtonClicked()
+{
+	ShowAttributePage(EProtoAttributeMenuPage::Perks);
+}
+
+void UProtoAttributeMenu::HandleChallengesButtonClicked()
+{
+	ShowAttributePage(EProtoAttributeMenuPage::Challenges);
+}
+
+void UProtoAttributeMenu::ShowAttributePage(EProtoAttributeMenuPage NewPage)
+{
+	LastOpenedPage = NewPage;
+	bHasOpenedAttributeMenuPage = true;
+
+	UWidget* PageWidget = GetPageWidget(NewPage);
+	if (IsValid(AttributeMenuSwitcher) && IsValid(PageWidget))
+	{
+		AttributeMenuSwitcher->SetActiveWidget(PageWidget);
+	}
+
+	RefreshConditionBinding();
+}
+
+UWidget* UProtoAttributeMenu::GetPageWidget(EProtoAttributeMenuPage Page) const
+{
+	switch (Page)
+	{
+	case EProtoAttributeMenuPage::Condition:
+		return ConditionMenu;
+	case EProtoAttributeMenuPage::Human:
+		return HumanMenu;
+	case EProtoAttributeMenuPage::Talents:
+		return TalentsMenu;
+	case EProtoAttributeMenuPage::Perks:
+		return PerksMenu;
+	case EProtoAttributeMenuPage::Challenges:
+		return ChallengesMenu;
+	default:
+		return ConditionMenu;
+	}
+}
+
+void UProtoAttributeMenu::RefreshConditionBinding()
+{
+	if (IsValid(ConditionMenu))
+	{
+		ConditionMenu->SetConditionComponent(IsValid(PlayerState) ? PlayerState->GetConditionComponent() : nullptr);
+	}
+}

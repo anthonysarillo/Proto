@@ -31,7 +31,20 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Attributes|Health")
 	FGameplayAttributeData MaxHealth;
 	ATTRIBUTE_ACCESSORS(ThisClass, MaxHealth)
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Attributes|Defense")
+	FGameplayAttributeData DamageResistance;
+	ATTRIBUTE_ACCESSORS(ThisClass, DamageResistance)
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Attributes|Defense")
+	FGameplayAttributeData DamageThreshold;
+	ATTRIBUTE_ACCESSORS(ThisClass, DamageThreshold)
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Attributes|Combat")
+	FGameplayAttributeData CriticalChance;
+	ATTRIBUTE_ACCESSORS(ThisClass, CriticalChance)
 	
 private:
 	void ClampHealth();
+	void ClampCombatStats();
 };

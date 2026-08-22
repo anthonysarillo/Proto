@@ -3,6 +3,7 @@
 
 #include "Subsystems/ProtoSaveSubsystem.h"
 
+#include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Characters/Player/Components/ProtoLocationComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
@@ -277,6 +278,11 @@ UProtoSaveGame* UProtoSaveSubsystem::BuildSaveGame(APlayerController* PlayerCont
 			SaveGame->ProgressionState = ProgressionComponent->MakeSaveData();
 			SaveGame->Metadata.PlayerLevel = ProgressionComponent->GetPlayerLevel();
 		}
+
+		if (const UProtoConditionComponent* ConditionComponent = ProtoPlayerState->GetConditionComponent())
+		{
+			SaveGame->ConditionState = ConditionComponent->MakeSaveData();
+		}
 	}
 
 	if (const UProtoQuestComponent* QuestComponent = Player->GetQuestComponent())
@@ -322,6 +328,11 @@ bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, con
 		if (UProtoProgressionComponent* ProgressionComponent = ProtoPlayerState->GetProgressionComponent())
 		{
 			ProgressionComponent->ApplySaveData(SaveGame->ProgressionState);
+		}
+
+		if (UProtoConditionComponent* ConditionComponent = ProtoPlayerState->GetConditionComponent())
+		{
+			ConditionComponent->ApplySaveData(SaveGame->ConditionState);
 		}
 	}
 

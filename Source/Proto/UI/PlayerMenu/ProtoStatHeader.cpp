@@ -136,6 +136,8 @@ void UProtoStatHeader::RefreshInventoryStats()
 
 	float Backpack = 0.f;
 	float BackpackMax = 0.f;
+	float DamageResistance = 0.f;
+	float DamageThreshold = 0.f;
 	int32 Currency = 0;
 
 	if (IsValid(OwningCharacter))
@@ -146,6 +148,12 @@ void UProtoStatHeader::RefreshInventoryStats()
 			BackpackMax = InventoryComponent->GetBackpackMax();
 			Currency = InventoryComponent->GetCurrency();
 		}
+
+		if (const UProtoAttributeSet* AttributeSet = OwningCharacter->GetAttributeSet())
+		{
+			DamageResistance = AttributeSet->GetDamageResistance();
+			DamageThreshold = AttributeSet->GetDamageThreshold();
+		}
 	}
 
 	SetBackpackStats(Backpack, BackpackMax);
@@ -153,12 +161,16 @@ void UProtoStatHeader::RefreshInventoryStats()
 
 	if (IsValid(DamageResistanceText))
 	{
-		DamageResistanceText->SetText(NSLOCTEXT("ProtoStatHeader", "DamageResistanceFormat", "DR 0"));
+		DamageResistanceText->SetText(FText::Format(
+			NSLOCTEXT("ProtoStatHeader", "DamageResistanceFormat", "DR {0}%"),
+			FText::AsNumber(FMath::RoundToInt(DamageResistance * 100.f))));
 	}
 
 	if (IsValid(DamageThresholdText))
 	{
-		DamageThresholdText->SetText(NSLOCTEXT("ProtoStatHeader", "DamageThresholdFormat", "DT 0"));
+		DamageThresholdText->SetText(FText::Format(
+			NSLOCTEXT("ProtoStatHeader", "DamageThresholdFormat", "DT {0}"),
+			FText::AsNumber(FMath::RoundToInt(DamageThreshold))));
 	}
 }
 

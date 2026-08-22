@@ -5,6 +5,7 @@
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Player/Components/ProtoLocationComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Blueprint/WidgetTree.h"
@@ -78,6 +79,11 @@ void UProtoPlayerMenu::SetOwningProtoCharacter(AProtoCharacter* NewOwningCharact
 		InventoryMenu->SetEquipmentComponent(EquipmentComponent);
 	}
 
+	if (IsValid(AttributeMenu))
+	{
+		AttributeMenu->SetProtoPlayerState(IsValid(OwningCharacter) ? OwningCharacter->GetPlayerState<AProtoPlayerState>() : nullptr);
+	}
+
 	if (IsValid(InfoMenu))
 	{
 		InfoMenu->SetQuestComponent(QuestComponent);
@@ -121,6 +127,7 @@ void UProtoPlayerMenu::ShowAttributeMenu()
 
 	if (IsValid(PlayerMenuSwitcher) && IsValid(AttributeMenu))
 	{
+		AttributeMenu->ShowLastOpenedMenu();
 		PlayerMenuSwitcher->SetActiveWidget(AttributeMenu);
 	}
 

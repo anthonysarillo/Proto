@@ -10,6 +10,9 @@ UProtoAttributeSet::UProtoAttributeSet()
 {
 	InitMaxHealth(100.f);
 	InitHealth(100.f);
+	InitDamageResistance(0.f);
+	InitDamageThreshold(0.f);
+	InitCriticalChance(0.f);
 }
 
 void UProtoAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)
@@ -23,6 +26,18 @@ void UProtoAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute,
 	else if (Attribute == GetMaxHealthAttribute())
 	{
 		NewValue = FMath::Max(0.f, NewValue);
+	}
+	else if (Attribute == GetDamageResistanceAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, 0.8f);
+	}
+	else if (Attribute == GetDamageThresholdAttribute())
+	{
+		NewValue = FMath::Max(0.f, NewValue);
+	}
+	else if (Attribute == GetCriticalChanceAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, 1.f);
 	}
 }
 
@@ -62,10 +77,23 @@ void UProtoAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectM
 				AppliedMagnitude);
 		}
 	}
+	else if (Data.EvaluatedData.Attribute == GetDamageResistanceAttribute()
+		|| Data.EvaluatedData.Attribute == GetDamageThresholdAttribute()
+		|| Data.EvaluatedData.Attribute == GetCriticalChanceAttribute())
+	{
+		ClampCombatStats();
+	}
 }
 
 void UProtoAttributeSet::ClampHealth()
 {
 	SetMaxHealth(FMath::Max(0.f, GetMaxHealth()));
 	SetHealth(FMath::Clamp(GetHealth(), 0.f, GetMaxHealth()));
+}
+
+void UProtoAttributeSet::ClampCombatStats()
+{
+	SetDamageResistance(FMath::Clamp(GetDamageResistance(), 0.f, 0.8f));
+	SetDamageThreshold(FMath::Max(0.f, GetDamageThreshold()));
+	SetCriticalChance(FMath::Clamp(GetCriticalChance(), 0.f, 1.f));
 }
