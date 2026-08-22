@@ -6,6 +6,7 @@
 #include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Characters/Player/Components/ProtoLocationComponent.h"
+#include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
@@ -295,6 +296,11 @@ UProtoSaveGame* UProtoSaveSubsystem::BuildSaveGame(APlayerController* PlayerCont
 		{
 			SaveGame->TalentState = TalentComponent->MakeSaveData();
 		}
+
+		if (const UProtoPerkComponent* PerkComponent = ProtoPlayerState->GetPerkComponent())
+		{
+			SaveGame->PerkState = PerkComponent->MakeSaveData();
+		}
 	}
 
 	if (const UProtoQuestComponent* QuestComponent = Player->GetQuestComponent())
@@ -355,6 +361,11 @@ bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, con
 		if (UProtoTalentComponent* TalentComponent = ProtoPlayerState->GetTalentComponent())
 		{
 			TalentComponent->ApplySaveData(SaveGame->TalentState);
+		}
+
+		if (UProtoPerkComponent* PerkComponent = ProtoPlayerState->GetPerkComponent())
+		{
+			PerkComponent->ApplySaveData(SaveGame->PerkState);
 		}
 	}
 

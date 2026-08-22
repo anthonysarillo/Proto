@@ -1,0 +1,71 @@
+﻿// Sarillo Creative Co.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Engine/DataAsset.h"
+#include "ProtoPerkData.generated.h"
+
+class UProtoTalentData;
+
+USTRUCT(BlueprintType)
+struct FProtoPerkHumanRequirement
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Requirements")
+	bool bRequiresHumanAttribute = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Requirements", meta=(EditCondition="bRequiresHumanAttribute"))
+	EProtoHumanAttribute HumanAttribute = EProtoHumanAttribute::Heart;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Requirements", meta=(EditCondition="bRequiresHumanAttribute", ClampMin="1", ClampMax="10"))
+	int32 RequiredValue = 1;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoPerkTalentRequirement
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Requirements")
+	TObjectPtr<UProtoTalentData> TalentData = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Requirements", meta=(ClampMin="0", ClampMax="100"))
+	int32 RequiredValue = 0;
+};
+
+UCLASS(BlueprintType)
+class PROTO_API UProtoPerkData : public UDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	UFUNCTION(BlueprintCallable, Category="Proto|Perk|Validation")
+	TArray<FText> ValidateData() const;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk")
+	FName PerkId = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk")
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk")
+	FText Description;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk")
+	int32 SortOrder = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk", meta=(ClampMin="1"))
+	int32 MaxRanks = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Requirements", meta=(ClampMin="1"))
+	int32 RequiredPlayerLevel = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Requirements")
+	FProtoPerkHumanRequirement HumanRequirement;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Requirements")
+	FProtoPerkTalentRequirement TalentRequirement;
+};

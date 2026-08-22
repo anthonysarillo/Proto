@@ -7,6 +7,7 @@
 #include "Components/WidgetSwitcher.h"
 #include "UI/PlayerMenu/AttributeMenu/ProtoConditionMenu.h"
 #include "UI/PlayerMenu/AttributeMenu/ProtoHumanMenu.h"
+#include "UI/PlayerMenu/AttributeMenu/ProtoPerksMenu.h"
 #include "UI/PlayerMenu/AttributeMenu/ProtoTalentsMenu.h"
 
 void UProtoAttributeMenu::NativeOnInitialized()
@@ -41,6 +42,7 @@ void UProtoAttributeMenu::SetProtoPlayerState(AProtoPlayerState* NewPlayerState)
 	RefreshConditionBinding();
 	RefreshHumanBinding();
 	RefreshTalentBinding();
+	RefreshPerkBinding();
 }
 
 void UProtoAttributeMenu::ShowLastOpenedMenu()
@@ -93,6 +95,7 @@ void UProtoAttributeMenu::ShowAttributePage(EProtoAttributeMenuPage NewPage)
 	RefreshConditionBinding();
 	RefreshHumanBinding();
 	RefreshTalentBinding();
+	RefreshPerkBinding();
 }
 
 UWidget* UProtoAttributeMenu::GetPageWidget(EProtoAttributeMenuPage Page) const
@@ -135,5 +138,13 @@ void UProtoAttributeMenu::RefreshTalentBinding()
 	if (IsValid(TalentsMenu))
 	{
 		TalentsMenu->SetTalentComponent(IsValid(PlayerState) ? PlayerState->GetTalentComponent() : nullptr);
+	}
+}
+
+void UProtoAttributeMenu::RefreshPerkBinding()
+{
+	if (IsValid(PerksMenu))
+	{
+		PerksMenu->SetPerkComponent(IsValid(PlayerState) ? PlayerState->GetPerkComponent() : nullptr);
 	}
 }

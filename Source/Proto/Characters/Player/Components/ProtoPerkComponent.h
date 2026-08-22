@@ -1,0 +1,132 @@
+﻿// Sarillo Creative Co.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "ProtoPerkComponent.generated.h"
+
+class UProtoHumanComponent;
+class UProtoPerkData;
+class UProtoProgressionComponent;
+class UProtoTalentComponent;
+
+USTRUCT(BlueprintType)
+struct FProtoPerkState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Perk")
+	TObjectPtr<UProtoPerkData> PerkData = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Perk")
+	int32 PurchasedRank = 0;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoSavedPerkStateValue
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Perk")
+	TSoftObjectPtr<UProtoPerkData> PerkData;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Perk")
+	int32 PurchasedRank = 0;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoSavedPerkState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Perk")
+	TArray<FProtoSavedPerkStateValue> Perks;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Perk")
+	int32 AvailablePerkPoints = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Perk")
+	int32 LastRewardedEvenLevel = 0;
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProtoPerksChanged);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoPerkPointsChanged, int32, AvailablePerkPoints);
+
+UCLASS(ClassGroup=(Proto), meta=(BlueprintSpawnableComponent))
+class PROTO_API UProtoPerkComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UProtoPerkComponent();
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|Perk")
+	FOnProtoPerksChanged OnPerksChanged;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|Perk")
+	FOnProtoPerkPointsChanged OnPerkPointsChanged;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Perk")
+	void InitializePerkDependencies(UProtoProgressionComponent* NewProgressionComponent, UProtoHumanComponent* NewHumanComponent, UProtoTalentComponent* NewTalentComponent);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk")
+	TArray<FProtoPerkState> GetPerks() const { return Perks; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk")
+	int32 GetAvailablePerkPoints() const { return AvailablePerkPoints; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk")
+	bool IsPerkPurchased(const UProtoPerkData* PerkData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk")
+	int32 GetPerkRank(const UProtoPerkData* PerkData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk")
+	bool IsPerkMaxRank(const UProtoPerkData* PerkData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk")
+	bool CanPurchasePerk(const UProtoPerkData* PerkData) const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Perk")
+	bool PurchasePerk(UProtoPerkData* PerkData);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Perk")
+	FProtoSavedPerkState MakeSaveData() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Perk")
+	void ApplySaveData(const FProtoSavedPerkState& SaveData);
+
+private:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk", meta=(AllowPrivateAccess="true"))
+	TArray<FProtoPerkState> Perks;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Perk", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	int32 AvailablePerkPoints = 0;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Perk", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	int32 LastRewardedEvenLevel = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Level Up", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	int32 PerkPointsPerEvenLevel = 1;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoProgressionComponent> ProgressionComponent;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoHumanComponent> HumanComponent;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoTalentComponent> TalentComponent;
+
+	UFUNCTION()
+	void HandlePlayerLevelChanged(int32 OldLevel, int32 NewLevel);
+
+	void GrantPerkPointsForReachedEvenLevels(int32 OldLevel, int32 NewLevel);
+	void SortPerks();
+	int32 FindPerkIndex(const UProtoPerkData* PerkData) const;
+	bool MeetsRequirements(const UProtoPerkData* PerkData) const;
+	void BroadcastPerkStateChanged();
+};

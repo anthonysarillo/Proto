@@ -10,6 +10,7 @@ class AProtoPlayerState;
 class UButton;
 class UProtoConditionMenu;
 class UProtoHumanMenu;
+class UProtoPerksMenu;
 class UProtoTalentsMenu;
 class UWidget;
 class UWidgetSwitcher;
@@ -67,7 +68,7 @@ private:
 	TObjectPtr<UProtoTalentsMenu> TalentsMenu;
 
 	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UWidget> PerksMenu;
+	TObjectPtr<UProtoPerksMenu> PerksMenu;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UWidget> ChallengesMenu;
@@ -101,4 +102,5 @@ private:
 	void RefreshConditionBinding();
 	void RefreshHumanBinding();
 	void RefreshTalentBinding();
+	void RefreshPerkBinding();
 };
