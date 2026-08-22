@@ -26,6 +26,7 @@ public:
 	virtual void PostInitializeComponents() override;
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+	virtual void Die(AActor* DeathInstigator = nullptr) override;
 	
 	bool bUsingFirstPersonView = false;
 
@@ -80,6 +81,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Player|Components")
 	UProtoLocationComponent* GetLocationComponent() const { return LocationComponent; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Components")
+	UProtoPlayerCameraComponent* GetDeathCamera() const { return DeathCamera; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Components")
+	UProtoPlayerCameraComponent* GetConversationCamera() const { return ConversationCamera; }
 	
 protected:
 
@@ -106,6 +113,14 @@ private:
 	// Player | Components | FirstPersonCamera
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoPlayerCameraComponent> FirstPersonCamera;
+
+	// Player | Components | DeathCamera
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoPlayerCameraComponent> DeathCamera;
+
+	// Player | Components | ConversationCamera
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoPlayerCameraComponent> ConversationCamera;
 	
 	void SetFirstPersonView(bool bUseFirstPersonView);
 	

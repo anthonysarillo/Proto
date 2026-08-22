@@ -8,6 +8,7 @@
 #include "Components/CapsuleComponent.h"
 #include "GAS/ProtoAbilitySystemComponent.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Player/Core/ProtoPlayerController.h"
 
 
@@ -39,6 +40,8 @@ void AProtoCharacter::PostInitializeComponents()
 	{
 		AbilitySystemComponent->AddAttributeSetSubobject(AttributeSet.Get());
 	}
+
+	BindDeathDelegates();
 }
 
 void AProtoCharacter::PossessedBy(AController* NewController)
@@ -50,6 +53,7 @@ void AProtoCharacter::PossessedBy(AController* NewController)
 
 void AProtoCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	UnbindDeathDelegates();
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -61,6 +65,36 @@ UAbilitySystemComponent* AProtoCharacter::GetAbilitySystemComponent() const
 AProtoPlayerController* AProtoCharacter::GetProtoPlayerController() const
 {
 	return Cast<AProtoPlayerController>(GetController());
+}
+
+void AProtoCharacter::Die(AActor* DeathInstigator)
+{
+	if (bIsDead)
+	{
+		return;
+	}
+
+	bIsDead = true;
+
+	if (IsValid(AbilitySystemComponent))
+	{
+		AbilitySystemComponent->CancelAllAbilities();
+	}
+
+	if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
+	{
+		MovementComponent->StopMovementImmediately();
+		MovementComponent->DisableMovement();
+	}
+
+	if (Controller)
+	{
+		Controller->StopMovement();
+	}
+
+	OnDied.Broadcast(this);
+
+	UE_LOG(LogTemp, Log, TEXT("%s died. Instigator=%s."), *GetNameSafe(this), *GetNameSafe(DeathInstigator));
 }
 
 void AProtoCharacter::HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData)
@@ -85,6 +119,35 @@ void AProtoCharacter::GiveAbilities()
 		FGameplayAbilitySpec AbilitySpec = FGameplayAbilitySpec(Ability, 1);
 		
 		AbilitySystemComponent->GiveAbility(AbilitySpec);
+	}
+}
+
+void AProtoCharacter::BindDeathDelegates()
+{
+	if (!IsValid(AbilitySystemComponent) || HealthChangedHandle.IsValid())
+	{
+		return;
+	}
+
+	HealthChangedHandle = AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UProtoAttributeSet::GetHealthAttribute())
+		.AddUObject(this, &ThisClass::HandleHealthChanged);
+}
+
+void AProtoCharacter::UnbindDeathDelegates()
+{
+	if (IsValid(AbilitySystemComponent) && HealthChangedHandle.IsValid())
+	{
+		AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UProtoAttributeSet::GetHealthAttribute()).Remove(HealthChangedHandle);
+	}
+
+	HealthChangedHandle.Reset();
+}
+
+void AProtoCharacter::HandleHealthChanged(const FOnAttributeChangeData& ChangeData)
+{
+	if (!bIsDead && ChangeData.NewValue <= 0.f)
+	{
+		Die(nullptr);
 	}
 }
 

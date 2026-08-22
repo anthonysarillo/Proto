@@ -51,6 +51,20 @@ AProtoPlayer::AProtoPlayer()
 	FirstPersonCamera->SetFieldOfView(60.f);
 	FirstPersonCamera->SetRelativeLocation(FVector(0.f, 15.f, 0.f));
 	FirstPersonCamera->SetRelativeRotation(FRotator(0.f, 90.f, -90.f));
+
+	DeathCamera = CreateDefaultSubobject<UProtoPlayerCameraComponent>("DeathCamera");
+	DeathCamera->SetupAttachment(SpringArm);
+	DeathCamera->bUsePawnControlRotation = false;
+	DeathCamera->SetAutoActivate(false);
+	DeathCamera->SetFieldOfView(75.f);
+
+	ConversationCamera = CreateDefaultSubobject<UProtoPlayerCameraComponent>("ConversationCamera");
+	ConversationCamera->SetupAttachment(GetMesh(), "head");
+	ConversationCamera->bUsePawnControlRotation = true;
+	ConversationCamera->SetAutoActivate(false);
+	ConversationCamera->SetFieldOfView(60.f);
+	ConversationCamera->SetRelativeLocation(FVector(0.f, 15.f, 0.f));
+	ConversationCamera->SetRelativeRotation(FRotator(0.f, 90.f, -90.f));
 	
 }
 
@@ -95,6 +109,30 @@ void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	// UI
 	EnhancedInputComponent->BindAction(Input_PlayerMenu, ETriggerEvent::Started, this, &ThisClass::TogglePlayerMenu);
 	EnhancedInputComponent->BindAction(Input_PauseMenu, ETriggerEvent::Started, this, &ThisClass::TogglePauseMenu);
+}
+
+void AProtoPlayer::Die(AActor* DeathInstigator)
+{
+	Super::Die(DeathInstigator);
+
+	SetGameplayInputBlocked(true);
+
+	if (IsValid(ThirdPersonCamera))
+	{
+		ThirdPersonCamera->SetActive(false);
+	}
+	if (IsValid(FirstPersonCamera))
+	{
+		FirstPersonCamera->SetActive(false);
+	}
+	if (IsValid(ConversationCamera))
+	{
+		ConversationCamera->SetActive(false);
+	}
+	if (IsValid(DeathCamera))
+	{
+		DeathCamera->SetActive(true);
+	}
 }
 
 void AProtoPlayer::SetGameplayInputBlocked(bool bNewGameplayInputBlocked)
@@ -438,6 +476,14 @@ void AProtoPlayer::SetFirstPersonView(bool bUseFirstPersonView)
 	if (IsValid(FirstPersonCamera))
 	{
 		FirstPersonCamera->SetActive(bUsingFirstPersonView);
+	}
+	if (IsValid(DeathCamera))
+	{
+		DeathCamera->SetActive(false);
+	}
+	if (IsValid(ConversationCamera))
+	{
+		ConversationCamera->SetActive(false);
 	}
 }
 

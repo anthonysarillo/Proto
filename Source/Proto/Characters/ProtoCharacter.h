@@ -9,6 +9,7 @@
 #include "ProtoCharacter.generated.h"
 
 class AProtoPlayerController;
+class AProtoCharacter;
 class AActor;
 class UGameplayAbility;
 class UProtoAbilitySystemComponent;
@@ -16,6 +17,8 @@ class UProtoAttributeSet;
 class UProtoEquipmentComponent;
 class UProtoInventoryComponent;
 class UProtoWeaponData;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FProtoCharacterDiedSignature, AProtoCharacter*, DeadCharacter);
 
 UCLASS(Abstract)
 class PROTO_API AProtoCharacter : public ACharacter, public IAbilitySystemInterface
@@ -35,6 +38,15 @@ public:
 	
 	UFUNCTION(BlueprintCallable, Category="Proto|Character")
 	AProtoPlayerController* GetProtoPlayerController() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Death")
+	virtual void Die(AActor* DeathInstigator = nullptr);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Death")
+	bool IsDead() const { return bIsDead; }
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|Character|Death")
+	FProtoCharacterDiedSignature OnDied;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Character|Components")
 	UProtoEquipmentComponent* GetEquipmentComponent() const { return EquipmentComponent; }
@@ -63,8 +75,16 @@ private:
 	
 	UPROPERTY(EditDefaultsOnly, Category="Proto|GAS|Abilities")
 	TArray<TSubclassOf<UGameplayAbility>> Abilities;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Character|Death", meta=(AllowPrivateAccess="true"))
+	bool bIsDead = false;
+
+	FDelegateHandle HealthChangedHandle;
 	
 	void GiveAbilities();
+	void BindDeathDelegates();
+	void UnbindDeathDelegates();
+	void HandleHealthChanged(const FOnAttributeChangeData& ChangeData);
 	
 	
 };
