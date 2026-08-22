@@ -43,9 +43,24 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidCriticalHitMultiplier", "CriticalHitMultiplier must be at least 1."));
 	}
 
+	if (TalentDamageBonusPerPoint < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidTalentDamageBonusPerPoint", "TalentDamageBonusPerPoint cannot be negative."));
+	}
+
 	if (StartingCondition > MaxCondition)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "StartingConditionAboveMax", "Starting Durability is greater than Durability."));
+	}
+
+	if (ZeroConditionSpreadMultiplier < 1.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidZeroConditionSpreadMultiplier", "ZeroConditionSpreadMultiplier must be at least 1."));
+	}
+
+	if (ZeroConditionReloadTimeMultiplier < 1.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidZeroConditionReloadTimeMultiplier", "ZeroConditionReloadTimeMultiplier must be at least 1."));
 	}
 
 	if (AmmoItemType != EProtoAmmoItemType::None && Capacity <= 0)

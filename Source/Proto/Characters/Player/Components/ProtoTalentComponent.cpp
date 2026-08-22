@@ -51,6 +51,24 @@ int32 UProtoTalentComponent::GetTalentValue(const UProtoTalentData* TalentData) 
 	return Talents.IsValidIndex(TalentIndex) ? Talents[TalentIndex].Value : 0;
 }
 
+int32 UProtoTalentComponent::GetTalentValueById(FName TalentId) const
+{
+	if (TalentId.IsNone())
+	{
+		return 0;
+	}
+
+	for (const FProtoTalentValue& Talent : Talents)
+	{
+		if (IsValid(Talent.TalentData) && Talent.TalentData->TalentId == TalentId)
+		{
+			return Talent.Value;
+		}
+	}
+
+	return 0;
+}
+
 bool UProtoTalentComponent::SpendTalentPoint(UProtoTalentData* TalentData)
 {
 	if (!IsValid(TalentData) || AvailableTalentPoints <= 0)

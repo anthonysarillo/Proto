@@ -168,11 +168,7 @@ void UProtoAnimNotifyState_MeleeHitTrace::ApplyHit(USkeletalMeshComponent* MeshC
 	{
 		if (const UProtoEquipmentComponent* EquipmentComponent = AttackingCharacter->GetEquipmentComponent())
 		{
-			const float MaxCondition = EquipmentComponent->GetEquippedWeaponMaxCondition();
-			if (MaxCondition > 0.f)
-			{
-				DamageModifiers.ConditionPenalty = FMath::Clamp(EquipmentComponent->GetEquippedWeaponCondition() / MaxCondition, 0.f, 1.f);
-			}
+			DamageModifiers.ConditionPenalty = EquipmentComponent->GetEquippedWeaponConditionPerformanceMultiplier();
 		}
 	}
 

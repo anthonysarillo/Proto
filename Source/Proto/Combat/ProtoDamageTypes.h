@@ -3,7 +3,35 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Types/ProtoItemTypes.h"
 #include "ProtoDamageTypes.generated.h"
+
+USTRUCT(BlueprintType)
+struct FProtoDamageModifierData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Damage")
+	TArray<EProtoWeaponItemType> AffectedWeaponTypes;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Damage", meta=(ClampMin="0"))
+	float PerkModifierMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Damage", meta=(ClampMin="0"))
+	float DamageMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Damage", meta=(ClampMin="0"))
+	float SkillBonusMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Damage", meta=(ClampMin="0"))
+	float AmmoModifierMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Damage", meta=(ClampMin="0", ClampMax="1"))
+	float CriticalChanceBonus = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Damage", meta=(ClampMin="0"))
+	float CriticalHitMultiplierBonus = 0.f;
+};
 
 USTRUCT(BlueprintType)
 struct FProtoDamageModifiers
@@ -24,6 +52,12 @@ struct FProtoDamageModifiers
 
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Proto|Damage")
 	float AmmoModifier = 1.f;
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Proto|Damage")
+	float CriticalChanceBonus = 0.f;
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Proto|Damage")
+	float CriticalHitMultiplierBonus = 0.f;
 };
 
 USTRUCT(BlueprintType)
@@ -54,6 +88,12 @@ struct FProtoDamageResult
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
 	float AmmoModifier = 1.f;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
+	float CriticalChanceBonus = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
+	float CriticalHitMultiplierBonus = 0.f;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
 	float DamageResistance = 0.f;

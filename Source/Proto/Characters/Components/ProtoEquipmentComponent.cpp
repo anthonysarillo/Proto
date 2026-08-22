@@ -126,11 +126,34 @@ bool UProtoEquipmentComponent::EquipArmor(UProtoArmorData* ArmorData)
 		return false;
 	}
 
+	FProtoInventoryEntry InventoryEntry;
+	InventoryEntry.ItemData = ArmorData;
+	InventoryEntry.Quantity = 1;
+	InventoryEntry.Condition = ArmorData->MaxCondition > 0.f
+		? FMath::Clamp(ArmorData->StartingCondition, 0.f, ArmorData->MaxCondition)
+		: -1.f;
+	return EquipArmorFromInventoryEntry(InventoryEntry);
+}
+
+bool UProtoEquipmentComponent::EquipArmorFromInventoryEntry(const FProtoInventoryEntry& InventoryEntry)
+{
+	UProtoArmorData* ArmorData = Cast<UProtoArmorData>(InventoryEntry.ItemData);
+	if (!IsValid(ArmorData))
+	{
+		return false;
+	}
+
+	const float NewCondition = ArmorData->MaxCondition > 0.f
+		? FMath::Clamp(InventoryEntry.Condition >= 0.f ? InventoryEntry.Condition : ArmorData->StartingCondition, 0.f, ArmorData->MaxCondition)
+		: -1.f;
+
 	switch (ArmorData->ArmorSlot)
 	{
 	case EProtoArmorSlot::Body:
 		EquippedBodyArmorData = ArmorData;
+		EquippedBodyArmorCondition = NewCondition;
 		EquippedFullBodyArmorData = nullptr;
+		EquippedFullBodyArmorCondition = -1.f;
 		break;
 
 	case EProtoArmorSlot::Headwear:
@@ -142,12 +165,16 @@ bool UProtoEquipmentComponent::EquipArmor(UProtoArmorData* ArmorData)
 			return false;
 		}
 		EquippedHeadwearData = ArmorData;
+		EquippedHeadwearCondition = NewCondition;
 		break;
 
 	case EProtoArmorSlot::FullBody:
 		EquippedFullBodyArmorData = ArmorData;
+		EquippedFullBodyArmorCondition = NewCondition;
 		EquippedBodyArmorData = nullptr;
+		EquippedBodyArmorCondition = -1.f;
 		EquippedHeadwearData = nullptr;
+		EquippedHeadwearCondition = -1.f;
 		break;
 
 	default:
@@ -156,7 +183,10 @@ bool UProtoEquipmentComponent::EquipArmor(UProtoArmorData* ArmorData)
 
 	RefreshArmorAttributes();
 	NotifyEquipmentChanged();
-	UE_LOG(LogTemp, Log, TEXT("Equipped armor data: %s."), *GetNameSafe(ArmorData));
+	UE_LOG(LogTemp, Log, TEXT("Equipped armor data: %s Condition=%.2f/%.2f."),
+		*GetNameSafe(ArmorData),
+		NewCondition,
+		ArmorData->MaxCondition);
 	return true;
 }
 
@@ -172,18 +202,21 @@ void UProtoEquipmentComponent::UnequipArmor(UProtoArmorData* ArmorData)
 	if (EquippedBodyArmorData == ArmorData)
 	{
 		EquippedBodyArmorData = nullptr;
+		EquippedBodyArmorCondition = -1.f;
 		bChanged = true;
 	}
 
 	if (EquippedHeadwearData == ArmorData)
 	{
 		EquippedHeadwearData = nullptr;
+		EquippedHeadwearCondition = -1.f;
 		bChanged = true;
 	}
 
 	if (EquippedFullBodyArmorData == ArmorData)
 	{
 		EquippedFullBodyArmorData = nullptr;
+		EquippedFullBodyArmorCondition = -1.f;
 		bChanged = true;
 	}
 
@@ -235,6 +268,52 @@ float UProtoEquipmentComponent::GetEquippedWeaponMaxCondition() const
 	return IsValid(EquippedWeaponData) ? EquippedWeaponData->MaxCondition : 0.f;
 }
 
+float UProtoEquipmentComponent::GetEquippedWeaponConditionPercent() const
+{
+	const float MaxCondition = GetEquippedWeaponMaxCondition();
+	if (MaxCondition <= 0.f)
+	{
+		return 1.f;
+	}
+
+	return FMath::Clamp(EquippedWeaponCondition / MaxCondition, 0.f, 1.f);
+}
+
+float UProtoEquipmentComponent::GetEquippedWeaponLowConditionAlpha() const
+{
+	const float ConditionPercent = GetEquippedWeaponConditionPercent();
+	return ConditionPercent >= 0.25f ? 0.f : (0.25f - ConditionPercent) / 0.25f;
+}
+
+float UProtoEquipmentComponent::GetEquippedWeaponConditionPerformanceMultiplier() const
+{
+	return IsEquippedWeaponBroken() ? 0.f : 1.f;
+}
+
+float UProtoEquipmentComponent::GetEffectiveEquippedWeaponSpread() const
+{
+	if (!IsValid(EquippedWeaponData))
+	{
+		return 0.f;
+	}
+
+	const float LowConditionAlpha = GetEquippedWeaponLowConditionAlpha();
+	const float SpreadMultiplier = FMath::Lerp(1.f, FMath::Max(1.f, EquippedWeaponData->ZeroConditionSpreadMultiplier), LowConditionAlpha);
+	return FMath::Max(0.f, EquippedWeaponData->Spread * SpreadMultiplier);
+}
+
+float UProtoEquipmentComponent::GetEffectiveEquippedWeaponReloadTime() const
+{
+	if (!IsValid(EquippedWeaponData))
+	{
+		return 0.f;
+	}
+
+	const float LowConditionAlpha = GetEquippedWeaponLowConditionAlpha();
+	const float ReloadTimeMultiplier = FMath::Lerp(1.f, FMath::Max(1.f, EquippedWeaponData->ZeroConditionReloadTimeMultiplier), LowConditionAlpha);
+	return FMath::Max(0.f, EquippedWeaponData->ReloadTime * ReloadTimeMultiplier);
+}
+
 bool UProtoEquipmentComponent::IsEquippedWeaponBroken() const
 {
 	return IsValid(EquippedWeaponData)
@@ -267,6 +346,33 @@ bool UProtoEquipmentComponent::DamageEquippedWeaponCondition(float DamageAmount)
 		DamageAmount);
 
 	return true;
+}
+
+bool UProtoEquipmentComponent::DamageEquippedArmorCondition(float IncomingDamage)
+{
+	if (IncomingDamage <= 0.f)
+	{
+		return false;
+	}
+
+	bool bChanged = false;
+	if (IsValid(EquippedFullBodyArmorData))
+	{
+		bChanged |= DamageArmorCondition(EquippedFullBodyArmorData, EquippedFullBodyArmorCondition, IncomingDamage);
+	}
+	else
+	{
+		bChanged |= DamageArmorCondition(EquippedBodyArmorData, EquippedBodyArmorCondition, IncomingDamage);
+		bChanged |= DamageArmorCondition(EquippedHeadwearData, EquippedHeadwearCondition, IncomingDamage);
+	}
+
+	if (bChanged)
+	{
+		RefreshArmorAttributes();
+		NotifyEquipmentChanged();
+	}
+
+	return bChanged;
 }
 
 bool UProtoEquipmentComponent::ConsumeEquippedWeaponAmmo(int32 Quantity)
@@ -467,21 +573,24 @@ void UProtoEquipmentComponent::RefreshArmorAttributes()
 
 	if (IsValid(EquippedFullBodyArmorData))
 	{
-		DamageResistance += EquippedFullBodyArmorData->DamageResistance;
-		DamageThreshold += EquippedFullBodyArmorData->DamageThreshold;
+		const float ConditionMultiplier = GetArmorConditionMultiplier(EquippedFullBodyArmorData, EquippedFullBodyArmorCondition);
+		DamageResistance += EquippedFullBodyArmorData->DamageResistance * ConditionMultiplier;
+		DamageThreshold += EquippedFullBodyArmorData->DamageThreshold * ConditionMultiplier;
 	}
 	else
 	{
 		if (IsValid(EquippedBodyArmorData))
 		{
-			DamageResistance += EquippedBodyArmorData->DamageResistance;
-			DamageThreshold += EquippedBodyArmorData->DamageThreshold;
+			const float ConditionMultiplier = GetArmorConditionMultiplier(EquippedBodyArmorData, EquippedBodyArmorCondition);
+			DamageResistance += EquippedBodyArmorData->DamageResistance * ConditionMultiplier;
+			DamageThreshold += EquippedBodyArmorData->DamageThreshold * ConditionMultiplier;
 		}
 
 		if (IsValid(EquippedHeadwearData))
 		{
-			DamageResistance += EquippedHeadwearData->DamageResistance;
-			DamageThreshold += EquippedHeadwearData->DamageThreshold;
+			const float ConditionMultiplier = GetArmorConditionMultiplier(EquippedHeadwearData, EquippedHeadwearCondition);
+			DamageResistance += EquippedHeadwearData->DamageResistance * ConditionMultiplier;
+			DamageThreshold += EquippedHeadwearData->DamageThreshold * ConditionMultiplier;
 		}
 	}
 
@@ -492,4 +601,57 @@ void UProtoEquipmentComponent::RefreshArmorAttributes()
 		*GetNameSafe(OwningCharacter),
 		AttributeSet->GetDamageResistance(),
 		AttributeSet->GetDamageThreshold());
+}
+
+float UProtoEquipmentComponent::GetArmorConditionMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const
+{
+	if (!IsValid(ArmorData) || ArmorData->MaxCondition <= 0.f)
+	{
+		return 1.f;
+	}
+
+	const float ConditionPercent = FMath::Clamp(ArmorCondition / ArmorData->MaxCondition, 0.f, 1.f);
+	if (ConditionPercent >= 0.5f)
+	{
+		return 1.f;
+	}
+
+	return ConditionPercent / 0.5f;
+}
+
+bool UProtoEquipmentComponent::DamageArmorCondition(UProtoArmorData* ArmorData, float& ArmorCondition, float IncomingDamage)
+{
+	if (!IsValid(ArmorData) || ArmorData->MaxCondition <= 0.f || ArmorData->ConditionLossPerDamagePoint <= 0.f || IncomingDamage <= 0.f)
+	{
+		return false;
+	}
+
+	if (ArmorCondition < 0.f)
+	{
+		ArmorCondition = FMath::Clamp(ArmorData->StartingCondition, 0.f, ArmorData->MaxCondition);
+	}
+
+	if (ArmorCondition <= 0.f)
+	{
+		return false;
+	}
+
+	const float ConditionLoss = IncomingDamage * ArmorData->ConditionLossPerDamagePoint;
+	ArmorCondition = FMath::Clamp(ArmorCondition - ConditionLoss, 0.f, ArmorData->MaxCondition);
+
+	if (IsValid(OwningCharacter))
+	{
+		if (UProtoInventoryComponent* CharacterInventory = OwningCharacter->GetInventoryComponent())
+		{
+			CharacterInventory->SetItemCondition(ArmorData, ArmorCondition);
+		}
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("Armor condition damaged: Armor=%s Condition=%.2f/%.2f Loss=%.2f."),
+		*GetNameSafe(ArmorData),
+		ArmorCondition,
+		ArmorData->MaxCondition,
+		ConditionLoss);
+
+	return true;
 }

@@ -41,6 +41,9 @@ public:
 	bool EquipArmor(UProtoArmorData* ArmorData);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Equipment")
+	bool EquipArmorFromInventoryEntry(const FProtoInventoryEntry& InventoryEntry);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Equipment")
 	void UnequipArmor(UProtoArmorData* ArmorData);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Equipment")
@@ -80,10 +83,28 @@ public:
 	float GetEquippedWeaponMaxCondition() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
+	float GetEquippedWeaponConditionPercent() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
+	float GetEquippedWeaponLowConditionAlpha() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
+	float GetEquippedWeaponConditionPerformanceMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
+	float GetEffectiveEquippedWeaponSpread() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
+	float GetEffectiveEquippedWeaponReloadTime() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
 	bool IsEquippedWeaponBroken() const;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Equipment|Condition")
 	bool DamageEquippedWeaponCondition(float DamageAmount);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Equipment|Condition")
+	bool DamageEquippedArmorCondition(float IncomingDamage);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Equipment|Ammo")
 	bool ConsumeEquippedWeaponAmmo(int32 Quantity = 1);
@@ -128,11 +149,20 @@ private:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment|Armor", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoArmorData> EquippedBodyArmorData = nullptr;
 
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment|Armor|Condition", meta=(AllowPrivateAccess="true"))
+	float EquippedBodyArmorCondition = -1.f;
+
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment|Armor", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoArmorData> EquippedHeadwearData = nullptr;
 
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment|Armor|Condition", meta=(AllowPrivateAccess="true"))
+	float EquippedHeadwearCondition = -1.f;
+
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment|Armor", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoArmorData> EquippedFullBodyArmorData = nullptr;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Equipment|Armor|Condition", meta=(AllowPrivateAccess="true"))
+	float EquippedFullBodyArmorCondition = -1.f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> WeaponVisualComponent = nullptr;
@@ -147,4 +177,6 @@ private:
 	void EnsureWeaponVisualComponent();
 	void RefreshWeaponVisual(bool bReady);
 	void RefreshArmorAttributes();
+	float GetArmorConditionMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const;
+	bool DamageArmorCondition(UProtoArmorData* ArmorData, float& ArmorCondition, float IncomingDamage);
 };

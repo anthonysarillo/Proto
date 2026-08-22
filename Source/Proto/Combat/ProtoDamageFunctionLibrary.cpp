@@ -3,9 +3,120 @@
 #include "Combat/ProtoDamageFunctionLibrary.h"
 
 #include "AbilitySystemComponent.h"
+#include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/Components/ProtoPerkComponent.h"
+#include "Characters/Player/Components/ProtoTalentComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
+#include "Data/Attributes/ProtoPerkData.h"
+#include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
+
+namespace
+{
+	const FName Talent_Firearms(TEXT("Firearms"));
+	const FName Talent_Bomber(TEXT("Bomber"));
+	const FName Talent_Fisticuffs(TEXT("Fisticuffs"));
+	const FName Talent_CloseQuarters(TEXT("CloseQuarters"));
+
+	bool DoesModifierAffectWeapon(const FProtoDamageModifierData& ModifierData, const UProtoWeaponData* WeaponData)
+	{
+		return IsValid(WeaponData)
+			&& (ModifierData.AffectedWeaponTypes.IsEmpty()
+				|| ModifierData.AffectedWeaponTypes.Contains(WeaponData->WeaponItemType));
+	}
+
+	void ApplyDamageModifierData(const FProtoDamageModifierData& ModifierData, const UProtoWeaponData* WeaponData, FProtoDamageModifiers& DamageModifiers)
+	{
+		if (!DoesModifierAffectWeapon(ModifierData, WeaponData))
+		{
+			return;
+		}
+
+		DamageModifiers.PerkModifier *= FMath::Max(0.f, ModifierData.PerkModifierMultiplier);
+		DamageModifiers.DamageMultiplier *= FMath::Max(0.f, ModifierData.DamageMultiplier);
+		DamageModifiers.SkillBonus *= FMath::Max(0.f, ModifierData.SkillBonusMultiplier);
+		DamageModifiers.AmmoModifier *= FMath::Max(0.f, ModifierData.AmmoModifierMultiplier);
+		DamageModifiers.CriticalChanceBonus += FMath::Max(0.f, ModifierData.CriticalChanceBonus);
+		DamageModifiers.CriticalHitMultiplierBonus += FMath::Max(0.f, ModifierData.CriticalHitMultiplierBonus);
+	}
+
+	FName GetDamageTalentIdForWeapon(const UProtoWeaponData* WeaponData)
+	{
+		if (!IsValid(WeaponData))
+		{
+			return NAME_None;
+		}
+
+		switch (WeaponData->WeaponItemType)
+		{
+		case EProtoWeaponItemType::Unarmed:
+			return Talent_Fisticuffs;
+
+		case EProtoWeaponItemType::MeleeOneHanded:
+		case EProtoWeaponItemType::MeleeTwoHanded:
+			return Talent_CloseQuarters;
+
+		case EProtoWeaponItemType::Pistol:
+		case EProtoWeaponItemType::Rifle:
+		case EProtoWeaponItemType::Shotgun:
+			return Talent_Firearms;
+
+		case EProtoWeaponItemType::Explosive:
+			return Talent_Bomber;
+
+		default:
+			return NAME_None;
+		}
+	}
+
+	FProtoDamageModifiers MakeCharacterDamageModifiers(const AProtoCharacter* DamageSource, const UProtoWeaponData* WeaponData, const FProtoDamageModifiers& BaseModifiers)
+	{
+		FProtoDamageModifiers DamageModifiers = BaseModifiers;
+		if (!IsValid(DamageSource) || !IsValid(WeaponData))
+		{
+			return DamageModifiers;
+		}
+
+		if (const UProtoEquipmentComponent* EquipmentComponent = DamageSource->GetEquipmentComponent())
+		{
+			ApplyDamageModifierData(WeaponData->DamageModifier, WeaponData, DamageModifiers);
+			ApplyDamageModifierData(EquipmentComponent->GetEquippedBodyArmorData() ? EquipmentComponent->GetEquippedBodyArmorData()->DamageModifier : FProtoDamageModifierData(), WeaponData, DamageModifiers);
+			ApplyDamageModifierData(EquipmentComponent->GetEquippedHeadwearData() ? EquipmentComponent->GetEquippedHeadwearData()->DamageModifier : FProtoDamageModifierData(), WeaponData, DamageModifiers);
+			ApplyDamageModifierData(EquipmentComponent->GetEquippedFullBodyArmorData() ? EquipmentComponent->GetEquippedFullBodyArmorData()->DamageModifier : FProtoDamageModifierData(), WeaponData, DamageModifiers);
+		}
+
+		const AProtoPlayerState* ProtoPlayerState = DamageSource->GetPlayerState<AProtoPlayerState>();
+		if (IsValid(ProtoPlayerState))
+		{
+			if (const UProtoTalentComponent* TalentComponent = ProtoPlayerState->GetTalentComponent())
+			{
+				const FName DamageTalentId = GetDamageTalentIdForWeapon(WeaponData);
+				const int32 TalentValue = TalentComponent->GetTalentValueById(DamageTalentId);
+				DamageModifiers.SkillBonus *= 1.f + (FMath::Clamp(TalentValue, 0, 100) * FMath::Max(0.f, WeaponData->TalentDamageBonusPerPoint));
+			}
+
+			if (const UProtoPerkComponent* PerkComponent = ProtoPlayerState->GetPerkComponent())
+			{
+				for (const FProtoPerkState& PerkState : PerkComponent->GetPerks())
+				{
+					if (!IsValid(PerkState.PerkData) || PerkState.PurchasedRank <= 0)
+					{
+						continue;
+					}
+
+					for (int32 RankIndex = 0; RankIndex < PerkState.PurchasedRank; ++RankIndex)
+					{
+						ApplyDamageModifierData(PerkState.PerkData->DamageModifierPerRank, WeaponData, DamageModifiers);
+					}
+				}
+			}
+		}
+
+		return DamageModifiers;
+	}
+}
 
 bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 	AActor* DamageSource,
@@ -22,15 +133,16 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 	}
 
 	const AProtoCharacter* TargetCharacter = Cast<AProtoCharacter>(DamageTarget);
+	const AProtoCharacter* SourceCharacter = Cast<AProtoCharacter>(DamageSource);
 	if (IsValid(TargetCharacter) && TargetCharacter->IsDead())
 	{
 		return false;
 	}
 
-	OutDamageResult = CalculateWeaponDamage(TargetCharacter, WeaponData, DamageModifiers);
+	OutDamageResult = CalculateWeaponDamage(SourceCharacter, TargetCharacter, WeaponData, DamageModifiers);
 	if (OutDamageResult.FinalDamage <= 0.f)
 	{
-		UE_LOG(LogTemp, Log, TEXT("Weapon damage negated. Source=%s Target=%s Weapon=%s Base=%.2f PreDefense=%.2f DR=%.2f DT=%.2f Crit=%s."),
+		UE_LOG(LogTemp, Log, TEXT("Weapon damage negated. Source=%s Target=%s Weapon=%s Base=%.2f PreDefense=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s."),
 			*GetNameSafe(DamageSource),
 			*GetNameSafe(DamageTarget),
 			*GetNameSafe(WeaponData),
@@ -38,6 +150,7 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 			OutDamageResult.PreDefenseDamage,
 			OutDamageResult.DamageResistance,
 			OutDamageResult.DamageThreshold,
+			OutDamageResult.CriticalChance,
 			OutDamageResult.bCriticalHit ? TEXT("true") : TEXT("false"));
 		return false;
 	}
@@ -53,7 +166,7 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 		EGameplayModOp::Additive,
 		-OutDamageResult.FinalDamage);
 
-	UE_LOG(LogTemp, Log, TEXT("Weapon damage applied. Source=%s Target=%s Weapon=%s Base=%.2f PreDefense=%.2f Final=%.2f Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s."),
+	UE_LOG(LogTemp, Log, TEXT("Weapon damage applied. Source=%s Target=%s Weapon=%s Base=%.2f PreDefense=%.2f Final=%.2f Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f CritChanceBonus=%.2f CritHitBonus=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s."),
 		*GetNameSafe(DamageSource),
 		*GetNameSafe(DamageTarget),
 		*GetNameSafe(WeaponData),
@@ -65,6 +178,8 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 		OutDamageResult.ConditionPenalty,
 		OutDamageResult.SkillBonus,
 		OutDamageResult.AmmoModifier,
+		OutDamageResult.CriticalChanceBonus,
+		OutDamageResult.CriticalHitMultiplierBonus,
 		OutDamageResult.DamageResistance,
 		OutDamageResult.DamageThreshold,
 		OutDamageResult.CriticalChance,
@@ -74,6 +189,7 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 }
 
 FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
+	const AProtoCharacter* DamageSource,
 	const AProtoCharacter* DamageTarget,
 	const UProtoWeaponData* WeaponData,
 	const FProtoDamageModifiers& DamageModifiers)
@@ -84,11 +200,23 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 		return Result;
 	}
 
-	Result.PerkModifier = FMath::Max(0.f, DamageModifiers.PerkModifier);
-	Result.DamageMultiplier = FMath::Max(0.f, DamageModifiers.DamageMultiplier);
-	Result.ConditionPenalty = FMath::Max(0.f, DamageModifiers.ConditionPenalty);
-	Result.SkillBonus = FMath::Max(0.f, DamageModifiers.SkillBonus);
-	Result.AmmoModifier = FMath::Max(0.f, DamageModifiers.AmmoModifier);
+	const FProtoDamageModifiers ResolvedModifiers = MakeCharacterDamageModifiers(DamageSource, WeaponData, DamageModifiers);
+
+	Result.PerkModifier = FMath::Max(0.f, ResolvedModifiers.PerkModifier);
+	Result.DamageMultiplier = FMath::Max(0.f, ResolvedModifiers.DamageMultiplier);
+	Result.ConditionPenalty = FMath::Max(0.f, ResolvedModifiers.ConditionPenalty);
+	Result.SkillBonus = FMath::Max(0.f, ResolvedModifiers.SkillBonus);
+	Result.AmmoModifier = FMath::Max(0.f, ResolvedModifiers.AmmoModifier);
+	Result.CriticalChanceBonus = FMath::Max(0.f, ResolvedModifiers.CriticalChanceBonus);
+	Result.CriticalHitMultiplierBonus = FMath::Max(0.f, ResolvedModifiers.CriticalHitMultiplierBonus);
+
+	if (IsValid(DamageSource))
+	{
+		if (const UProtoAttributeSet* AttributeSet = DamageSource->GetAttributeSet())
+		{
+			Result.CriticalChance = FMath::Clamp(AttributeSet->GetCriticalChance() + Result.CriticalChanceBonus, 0.f, 1.f);
+		}
+	}
 
 	if (IsValid(DamageTarget))
 	{
@@ -96,7 +224,6 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 		{
 			Result.DamageResistance = FMath::Clamp(AttributeSet->GetDamageResistance(), 0.f, 0.8f);
 			Result.DamageThreshold = FMath::Max(0.f, AttributeSet->GetDamageThreshold());
-			Result.CriticalChance = FMath::Clamp(AttributeSet->GetCriticalChance(), 0.f, 1.f);
 		}
 	}
 
@@ -104,7 +231,7 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 	Result.BaseDamage = FMath::Max(0.f, WeaponData->Damage);
 	if (Result.bCriticalHit)
 	{
-		Result.BaseDamage *= FMath::Max(1.f, WeaponData->CriticalHitMultiplier);
+		Result.BaseDamage *= FMath::Max(1.f, WeaponData->CriticalHitMultiplier + Result.CriticalHitMultiplierBonus);
 	}
 
 	Result.PreDefenseDamage = Result.BaseDamage

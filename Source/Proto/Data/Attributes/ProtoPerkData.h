@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Combat/ProtoDamageTypes.h"
 #include "Engine/DataAsset.h"
 #include "ProtoPerkData.generated.h"
 
@@ -68,4 +69,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Requirements")
 	FProtoPerkTalentRequirement TalentRequirement;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Effects")
+	FProtoDamageModifierData DamageModifierPerRank;
 };

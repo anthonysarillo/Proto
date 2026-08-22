@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/ProtoDamageTypes.h"
 #include "Engine/DataAsset.h"
 #include "Types/ProtoItemTypes.h"
 #include "ProtoItemData.generated.h"
@@ -43,6 +44,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item")
 	FText Description;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item|Effects")
+	FProtoDamageModifierData DamageModifier;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item|UI")
 	TObjectPtr<UTexture2D> InventoryImage = nullptr;

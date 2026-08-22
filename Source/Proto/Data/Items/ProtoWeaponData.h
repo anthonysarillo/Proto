@@ -38,6 +38,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="1"))
 	float CriticalHitMultiplier = 1.f;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="0"))
+	float TalentDamageBonusPerPoint = 0.005f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Accuracy", meta=(ClampMin="0"))
 	float Spread = 0.f;
 
@@ -67,6 +70,12 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Condition", meta=(ClampMin="0", DisplayName="Starting Durability"))
 	float StartingCondition = 100.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Condition", meta=(ClampMin="1"))
+	float ZeroConditionSpreadMultiplier = 2.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Condition", meta=(ClampMin="1"))
+	float ZeroConditionReloadTimeMultiplier = 1.5f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Requirements")
 	FName RequiredTalentId = NAME_None;

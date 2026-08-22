@@ -331,6 +331,21 @@ bool UProtoPlayer_Attack::FindAttackHit(AProtoPlayer* AttackingPlayer, const UPr
 	Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
 
 	const bool bRangedWeapon = IsRangedWeapon(WeaponData);
+	if (bRangedWeapon)
+	{
+		float EffectiveSpread = WeaponData->Spread;
+		if (const UProtoEquipmentComponent* EquipmentComponent = AttackingPlayer->GetEquipmentComponent())
+		{
+			EffectiveSpread = EquipmentComponent->GetEffectiveEquippedWeaponSpread();
+		}
+
+		if (EffectiveSpread > 0.f)
+		{
+			ViewRotation.Yaw += FMath::FRandRange(-EffectiveSpread, EffectiveSpread);
+			ViewRotation.Pitch += FMath::FRandRange(-EffectiveSpread, EffectiveSpread);
+		}
+	}
+
 	const float TraceDistance = bRangedWeapon ? RangedTraceDistance : MeleeTraceDistance;
 	const float TraceRadius = bRangedWeapon ? RangedTraceRadius : MeleeTraceRadius;
 	const FVector TraceStart = ViewLocation;
@@ -380,11 +395,7 @@ bool UProtoPlayer_Attack::ApplyWeaponDamage(AProtoPlayer* AttackingPlayer, AActo
 
 	if (const UProtoEquipmentComponent* EquipmentComponent = AttackingPlayer->GetEquipmentComponent())
 	{
-		const float MaxCondition = EquipmentComponent->GetEquippedWeaponMaxCondition();
-		if (MaxCondition > 0.f)
-		{
-			DamageModifiers.ConditionPenalty = FMath::Clamp(EquipmentComponent->GetEquippedWeaponCondition() / MaxCondition, 0.f, 1.f);
-		}
+		DamageModifiers.ConditionPenalty = EquipmentComponent->GetEquippedWeaponConditionPerformanceMultiplier();
 	}
 
 	return UProtoDamageFunctionLibrary::ApplyWeaponDamage(

@@ -26,6 +26,7 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Damage")
 	static FProtoDamageResult CalculateWeaponDamage(
+		const AProtoCharacter* DamageSource,
 		const AProtoCharacter* DamageTarget,
 		const UProtoWeaponData* WeaponData,
 		const FProtoDamageModifiers& DamageModifiers);

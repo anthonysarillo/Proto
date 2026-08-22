@@ -76,7 +76,7 @@ void UProtoPlayer_Reload::ActivateAbility(
 
 	K2_OnReloadStarted(ReloadingPlayer, WeaponData);
 
-	const float ReloadDelay = FMath::Max(0.f, WeaponData->ReloadTime);
+	const float ReloadDelay = FMath::Max(0.f, EquipmentComponent->GetEffectiveEquippedWeaponReloadTime());
 	if (ReloadDelay <= 0.f)
 	{
 		FinishReload();

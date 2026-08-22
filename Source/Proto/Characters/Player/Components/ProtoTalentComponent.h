@@ -80,6 +80,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Talent")
 	int32 GetTalentValue(const UProtoTalentData* TalentData) const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Talent")
+	int32 GetTalentValueById(FName TalentId) const;
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Talent")
 	bool SpendTalentPoint(UProtoTalentData* TalentData);
 
