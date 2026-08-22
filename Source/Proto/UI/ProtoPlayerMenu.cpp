@@ -5,6 +5,7 @@
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Player/Components/ProtoLocationComponent.h"
+#include "Characters/Player/Components/ProtoHonorComponent.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
@@ -88,6 +89,8 @@ void UProtoPlayerMenu::SetOwningProtoCharacter(AProtoCharacter* NewOwningCharact
 	{
 		InfoMenu->SetQuestComponent(QuestComponent);
 		InfoMenu->SetLocationComponent(LocationComponent);
+		AProtoPlayerState* ProtoPlayerState = IsValid(OwningCharacter) ? OwningCharacter->GetPlayerState<AProtoPlayerState>() : nullptr;
+		InfoMenu->SetHonorComponent(IsValid(ProtoPlayerState) ? ProtoPlayerState->GetHonorComponent() : nullptr);
 	}
 
 	if (IsValid(StatHeader))

@@ -90,15 +90,31 @@ bool UProtoPerkComponent::PurchasePerk(UProtoPerkData* PerkData)
 		return false;
 	}
 
+	if (!GrantPerkRank(PerkData))
+	{
+		return false;
+	}
+
+	--AvailablePerkPoints;
+	BroadcastPerkStateChanged();
+	return true;
+}
+
+bool UProtoPerkComponent::GrantPerkRank(UProtoPerkData* PerkData)
+{
 	const int32 PerkIndex = FindPerkIndex(PerkData);
 	if (!Perks.IsValidIndex(PerkIndex))
 	{
 		return false;
 	}
 
+	if (IsPerkMaxRank(PerkData))
+	{
+		return false;
+	}
+
 	const int32 MaxRanks = IsValid(Perks[PerkIndex].PerkData) ? FMath::Max(1, Perks[PerkIndex].PerkData->MaxRanks) : 1;
 	Perks[PerkIndex].PurchasedRank = FMath::Clamp(Perks[PerkIndex].PurchasedRank + 1, 0, MaxRanks);
-	--AvailablePerkPoints;
 	BroadcastPerkStateChanged();
 	return true;
 }

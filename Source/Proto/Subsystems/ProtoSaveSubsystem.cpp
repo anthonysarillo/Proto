@@ -3,8 +3,10 @@
 
 #include "Subsystems/ProtoSaveSubsystem.h"
 
+#include "Characters/Player/Components/ProtoChallengeComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Characters/Player/Components/ProtoHonorComponent.h"
 #include "Characters/Player/Components/ProtoLocationComponent.h"
 #include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
@@ -301,6 +303,16 @@ UProtoSaveGame* UProtoSaveSubsystem::BuildSaveGame(APlayerController* PlayerCont
 		{
 			SaveGame->PerkState = PerkComponent->MakeSaveData();
 		}
+
+		if (const UProtoChallengeComponent* ChallengeComponent = ProtoPlayerState->GetChallengeComponent())
+		{
+			SaveGame->ChallengeState = ChallengeComponent->MakeSaveData();
+		}
+
+		if (const UProtoHonorComponent* HonorComponent = ProtoPlayerState->GetHonorComponent())
+		{
+			SaveGame->HonorState = HonorComponent->MakeSaveData();
+		}
 	}
 
 	if (const UProtoQuestComponent* QuestComponent = Player->GetQuestComponent())
@@ -366,6 +378,16 @@ bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, con
 		if (UProtoPerkComponent* PerkComponent = ProtoPlayerState->GetPerkComponent())
 		{
 			PerkComponent->ApplySaveData(SaveGame->PerkState);
+		}
+
+		if (UProtoChallengeComponent* ChallengeComponent = ProtoPlayerState->GetChallengeComponent())
+		{
+			ChallengeComponent->ApplySaveData(SaveGame->ChallengeState);
+		}
+
+		if (UProtoHonorComponent* HonorComponent = ProtoPlayerState->GetHonorComponent())
+		{
+			HonorComponent->ApplySaveData(SaveGame->HonorState);
 		}
 	}
 

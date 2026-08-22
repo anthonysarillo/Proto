@@ -5,6 +5,7 @@
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Components/Button.h"
 #include "Components/WidgetSwitcher.h"
+#include "UI/PlayerMenu/AttributeMenu/ProtoChallengesMenu.h"
 #include "UI/PlayerMenu/AttributeMenu/ProtoConditionMenu.h"
 #include "UI/PlayerMenu/AttributeMenu/ProtoHumanMenu.h"
 #include "UI/PlayerMenu/AttributeMenu/ProtoPerksMenu.h"
@@ -43,6 +44,7 @@ void UProtoAttributeMenu::SetProtoPlayerState(AProtoPlayerState* NewPlayerState)
 	RefreshHumanBinding();
 	RefreshTalentBinding();
 	RefreshPerkBinding();
+	RefreshChallengeBinding();
 }
 
 void UProtoAttributeMenu::ShowLastOpenedMenu()
@@ -96,6 +98,7 @@ void UProtoAttributeMenu::ShowAttributePage(EProtoAttributeMenuPage NewPage)
 	RefreshHumanBinding();
 	RefreshTalentBinding();
 	RefreshPerkBinding();
+	RefreshChallengeBinding();
 }
 
 UWidget* UProtoAttributeMenu::GetPageWidget(EProtoAttributeMenuPage Page) const
@@ -146,5 +149,13 @@ void UProtoAttributeMenu::RefreshPerkBinding()
 	if (IsValid(PerksMenu))
 	{
 		PerksMenu->SetPerkComponent(IsValid(PlayerState) ? PlayerState->GetPerkComponent() : nullptr);
+	}
+}
+
+void UProtoAttributeMenu::RefreshChallengeBinding()
+{
+	if (IsValid(ChallengesMenu))
+	{
+		ChallengesMenu->SetChallengeComponent(IsValid(PlayerState) ? PlayerState->GetChallengeComponent() : nullptr);
 	}
 }

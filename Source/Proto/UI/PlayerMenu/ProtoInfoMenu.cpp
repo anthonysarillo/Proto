@@ -5,6 +5,7 @@
 
 #include "Components/Button.h"
 #include "Components/WidgetSwitcher.h"
+#include "UI/PlayerMenu/InfoMenu/ProtoHonorMenu.h"
 #include "UI/PlayerMenu/InfoMenu/ProtoMapMenu.h"
 #include "UI/PlayerMenu/InfoMenu/ProtoQuestsMenu.h"
 
@@ -21,6 +22,11 @@ void UProtoInfoMenu::NativeOnInitialized()
 	{
 		QuestsButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleQuestsButtonClicked);
 	}
+
+	if (IsValid(HonorButton))
+	{
+		HonorButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleHonorButtonClicked);
+	}
 }
 
 void UProtoInfoMenu::SetQuestComponent(UProtoQuestComponent* NewQuestComponent)
@@ -36,6 +42,14 @@ void UProtoInfoMenu::SetLocationComponent(UProtoLocationComponent* NewLocationCo
 	if (IsValid(MapMenu))
 	{
 		MapMenu->SetLocationComponent(NewLocationComponent);
+	}
+}
+
+void UProtoInfoMenu::SetHonorComponent(UProtoHonorComponent* NewHonorComponent)
+{
+	if (IsValid(HonorMenu))
+	{
+		HonorMenu->SetHonorComponent(NewHonorComponent);
 	}
 }
 
@@ -63,6 +77,18 @@ void UProtoInfoMenu::ShowQuestsMenu()
 	}
 }
 
+void UProtoInfoMenu::ShowHonorMenu()
+{
+	LastOpenedPage = EProtoInfoMenuPage::Honor;
+	bHasOpenedInfoMenuPage = true;
+
+	if (IsValid(InfoMenuSwitcher) && IsValid(HonorMenu))
+	{
+		HonorMenu->RefreshHonor();
+		InfoMenuSwitcher->SetActiveWidget(HonorMenu);
+	}
+}
+
 void UProtoInfoMenu::ShowLastOpenedMenu()
 {
 	if (!bHasOpenedInfoMenuPage)
@@ -79,6 +105,9 @@ void UProtoInfoMenu::ShowLastOpenedMenu()
 	case EProtoInfoMenuPage::Quests:
 		ShowQuestsMenu();
 		break;
+	case EProtoInfoMenuPage::Honor:
+		ShowHonorMenu();
+		break;
 	default:
 		ShowMapMenu();
 		break;
@@ -93,4 +122,9 @@ void UProtoInfoMenu::HandleMapButtonClicked()
 void UProtoInfoMenu::HandleQuestsButtonClicked()
 {
 	ShowQuestsMenu();
+}
+
+void UProtoInfoMenu::HandleHonorButtonClicked()
+{
+	ShowHonorMenu();
 }

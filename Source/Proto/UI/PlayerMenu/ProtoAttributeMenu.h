@@ -8,6 +8,7 @@
 
 class AProtoPlayerState;
 class UButton;
+class UProtoChallengesMenu;
 class UProtoConditionMenu;
 class UProtoHumanMenu;
 class UProtoPerksMenu;
@@ -71,7 +72,7 @@ private:
 	TObjectPtr<UProtoPerksMenu> PerksMenu;
 
 	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UWidget> ChallengesMenu;
+	TObjectPtr<UProtoChallengesMenu> ChallengesMenu;
 
 	UPROPERTY(Transient)
 	TObjectPtr<AProtoPlayerState> PlayerState;
@@ -103,4 +104,5 @@ private:
 	void RefreshHumanBinding();
 	void RefreshTalentBinding();
 	void RefreshPerkBinding();
+	void RefreshChallengeBinding();
 };

@@ -7,6 +7,8 @@
 #include "ProtoInfoMenu.generated.h"
 
 class UButton;
+class UProtoHonorComponent;
+class UProtoHonorMenu;
 class UProtoLocationComponent;
 class UProtoMapMenu;
 class UProtoQuestComponent;
@@ -17,7 +19,8 @@ UENUM()
 enum class EProtoInfoMenuPage : uint8
 {
 	Map,
-	Quests
+	Quests,
+	Honor
 };
 
 UCLASS()
@@ -35,10 +38,16 @@ public:
 	void SetLocationComponent(UProtoLocationComponent* NewLocationComponent);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
+	void SetHonorComponent(UProtoHonorComponent* NewHonorComponent);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
 	void ShowMapMenu();
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
 	void ShowQuestsMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
+	void ShowHonorMenu();
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Info")
 	void ShowLastOpenedMenu();
@@ -51,6 +60,9 @@ private:
 	TObjectPtr<UButton> QuestsButton;
 
 	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UButton> HonorButton;
+
+	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UWidgetSwitcher> InfoMenuSwitcher;
 
 	UPROPERTY(meta=(BindWidget))
@@ -58,6 +70,9 @@ private:
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoQuestsMenu> QuestsMenu;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoHonorMenu> HonorMenu;
 
 	UPROPERTY(Transient)
 	EProtoInfoMenuPage LastOpenedPage = EProtoInfoMenuPage::Map;
@@ -70,4 +85,7 @@ private:
 
 	UFUNCTION()
 	void HandleQuestsButtonClicked();
+
+	UFUNCTION()
+	void HandleHonorButtonClicked();
 };

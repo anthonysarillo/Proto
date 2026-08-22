@@ -7,8 +7,10 @@
 #include "ProtoPlayerState.generated.h"
 
 class UProtoProgressionComponent;
+class UProtoChallengeComponent;
 class UProtoConditionComponent;
 class UProtoHumanComponent;
+class UProtoHonorComponent;
 class UProtoPerkComponent;
 class UProtoTalentComponent;
 
@@ -35,6 +37,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
 	UProtoPerkComponent* GetPerkComponent() const { return PerkComponent; }
 
+	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
+	UProtoChallengeComponent* GetChallengeComponent() const { return ChallengeComponent; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
+	UProtoHonorComponent* GetHonorComponent() const { return HonorComponent; }
+
 	virtual void BeginPlay() override;
 
 private:
@@ -52,4 +60,10 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoPerkComponent> PerkComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoChallengeComponent> ChallengeComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoHonorComponent> HonorComponent;
 };

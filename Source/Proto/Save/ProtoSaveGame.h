@@ -4,7 +4,9 @@
 
 #include "CoreMinimal.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
+#include "Characters/Player/Components/ProtoChallengeComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Characters/Player/Components/ProtoHonorComponent.h"
 #include "Characters/Player/Components/ProtoLocationComponent.h"
 #include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
@@ -43,4 +45,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Perk")
 	FProtoSavedPerkState PerkState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Challenge")
+	FProtoSavedChallengeState ChallengeState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Honor")
+	FProtoSavedHonorState HonorState;
 };

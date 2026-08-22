@@ -94,6 +94,9 @@ public:
 	bool PurchasePerk(UProtoPerkData* PerkData);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Perk")
+	bool GrantPerkRank(UProtoPerkData* PerkData);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Perk")
 	FProtoSavedPerkState MakeSaveData() const;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Perk")

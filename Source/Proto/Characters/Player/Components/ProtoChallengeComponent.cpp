@@ -1,0 +1,239 @@
+﻿// Sarillo Creative Co.
+
+#include "Characters/Player/Components/ProtoChallengeComponent.h"
+
+#include "Characters/Player/Components/ProtoPerkComponent.h"
+#include "Characters/Player/Components/ProtoProgressionComponent.h"
+#include "Data/Attributes/ProtoChallengeData.h"
+#include "Data/Attributes/ProtoPerkData.h"
+#include "Data/Items/ProtoWeaponData.h"
+
+UProtoChallengeComponent::UProtoChallengeComponent()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+}
+
+void UProtoChallengeComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	SortChallenges();
+	OnChallengesChanged.Broadcast();
+}
+
+void UProtoChallengeComponent::InitializeChallengeDependencies(UProtoProgressionComponent* NewProgressionComponent, UProtoPerkComponent* NewPerkComponent)
+{
+	ProgressionComponent = NewProgressionComponent;
+	PerkComponent = NewPerkComponent;
+}
+
+int32 UProtoChallengeComponent::GetCompletedRank(const UProtoChallengeData* ChallengeData) const
+{
+	const int32 ChallengeIndex = FindChallengeIndex(ChallengeData);
+	return Challenges.IsValidIndex(ChallengeIndex) ? Challenges[ChallengeIndex].CompletedRank : 0;
+}
+
+void UProtoChallengeComponent::ReportKill(FName EnemyKilled, UProtoWeaponData* WeaponUsed)
+{
+	for (FProtoChallengeState& ChallengeState : Challenges)
+	{
+		const UProtoChallengeData* ChallengeData = ChallengeState.ChallengeData;
+		const bool bRequiresWeaponType = ChallengeData->KillRules.WeaponTypeToUse != EProtoWeaponItemType::None;
+		if (!CanProgressChallenge(ChallengeState)
+			|| ChallengeData->ChallengeType != EProtoChallengeType::Kill
+			|| (!ChallengeData->KillRules.EnemyToKill.IsNone() && ChallengeData->KillRules.EnemyToKill != EnemyKilled)
+			|| (bRequiresWeaponType && (!IsValid(WeaponUsed) || WeaponUsed->WeaponItemType != ChallengeData->KillRules.WeaponTypeToUse)))
+		{
+			continue;
+		}
+
+		AddProgress(ChallengeState, 1);
+	}
+}
+
+void UProtoChallengeComponent::ReportDamage(FName OrganDamaged, FName DamageType, int32 DamageAmount, UProtoWeaponData* WeaponUsed)
+{
+	for (FProtoChallengeState& ChallengeState : Challenges)
+	{
+		const UProtoChallengeData* ChallengeData = ChallengeState.ChallengeData;
+		const bool bRequiresWeaponType = ChallengeData->DamageRules.WeaponTypeToUse != EProtoWeaponItemType::None;
+		if (!CanProgressChallenge(ChallengeState)
+			|| ChallengeData->ChallengeType != EProtoChallengeType::Damage
+			|| (!ChallengeData->DamageRules.OrganToDamage.IsNone() && ChallengeData->DamageRules.OrganToDamage != OrganDamaged)
+			|| (!ChallengeData->DamageRules.TypeOfDamage.IsNone() && ChallengeData->DamageRules.TypeOfDamage != DamageType)
+			|| (bRequiresWeaponType && (!IsValid(WeaponUsed) || WeaponUsed->WeaponItemType != ChallengeData->DamageRules.WeaponTypeToUse)))
+		{
+			continue;
+		}
+
+		AddProgress(ChallengeState, FMath::Max(0, DamageAmount));
+	}
+}
+
+void UProtoChallengeComponent::ReportOther(FName Requirement, int32 Amount)
+{
+	for (FProtoChallengeState& ChallengeState : Challenges)
+	{
+		const UProtoChallengeData* ChallengeData = ChallengeState.ChallengeData;
+		if (!CanProgressChallenge(ChallengeState)
+			|| ChallengeData->ChallengeType != EProtoChallengeType::Other
+			|| (!ChallengeData->OtherRules.Requirement.IsNone() && ChallengeData->OtherRules.Requirement != Requirement))
+		{
+			continue;
+		}
+
+		AddProgress(ChallengeState, FMath::Max(0, Amount));
+	}
+}
+
+FProtoSavedChallengeState UProtoChallengeComponent::MakeSaveData() const
+{
+	FProtoSavedChallengeState SaveData;
+	for (const FProtoChallengeState& Challenge : Challenges)
+	{
+		if (!IsValid(Challenge.ChallengeData))
+		{
+			continue;
+		}
+
+		FProtoSavedChallengeStateValue SavedChallenge;
+		SavedChallenge.ChallengeData = Challenge.ChallengeData;
+		SavedChallenge.CurrentAmount = Challenge.CurrentAmount;
+		SavedChallenge.CompletedRank = Challenge.CompletedRank;
+		SaveData.Challenges.Add(SavedChallenge);
+	}
+
+	return SaveData;
+}
+
+void UProtoChallengeComponent::ApplySaveData(const FProtoSavedChallengeState& SaveData)
+{
+	for (FProtoChallengeState& Challenge : Challenges)
+	{
+		Challenge.CurrentAmount = 0;
+		Challenge.CompletedRank = 0;
+	}
+
+	for (const FProtoSavedChallengeStateValue& SavedChallenge : SaveData.Challenges)
+	{
+		UProtoChallengeData* ChallengeData = SavedChallenge.ChallengeData.LoadSynchronous();
+		const int32 ChallengeIndex = FindChallengeIndex(ChallengeData);
+		if (!Challenges.IsValidIndex(ChallengeIndex))
+		{
+			continue;
+		}
+
+		const int32 TargetAmount = Challenges[ChallengeIndex].ChallengeData->GetTargetAmount();
+		Challenges[ChallengeIndex].CurrentAmount = FMath::Clamp(SavedChallenge.CurrentAmount, 0, TargetAmount);
+		Challenges[ChallengeIndex].CompletedRank = FMath::Max(0, SavedChallenge.CompletedRank);
+	}
+
+	SortChallenges();
+	OnChallengesChanged.Broadcast();
+}
+
+void UProtoChallengeComponent::SortChallenges()
+{
+	Challenges.Sort([](const FProtoChallengeState& A, const FProtoChallengeState& B)
+	{
+		const int32 SortA = IsValid(A.ChallengeData) ? A.ChallengeData->SortOrder : MAX_int32;
+		const int32 SortB = IsValid(B.ChallengeData) ? B.ChallengeData->SortOrder : MAX_int32;
+		if (SortA != SortB)
+		{
+			return SortA < SortB;
+		}
+
+		const FString NameA = IsValid(A.ChallengeData) ? A.ChallengeData->DisplayName.ToString() : FString();
+		const FString NameB = IsValid(B.ChallengeData) ? B.ChallengeData->DisplayName.ToString() : FString();
+		return NameA < NameB;
+	});
+}
+
+int32 UProtoChallengeComponent::FindChallengeIndex(const UProtoChallengeData* ChallengeData) const
+{
+	if (!IsValid(ChallengeData))
+	{
+		return INDEX_NONE;
+	}
+
+	return Challenges.IndexOfByPredicate([ChallengeData](const FProtoChallengeState& Challenge)
+	{
+		return Challenge.ChallengeData == ChallengeData;
+	});
+}
+
+bool UProtoChallengeComponent::CanProgressChallenge(const FProtoChallengeState& ChallengeState) const
+{
+	if (!IsValid(ChallengeState.ChallengeData) || IsChallengeComplete(ChallengeState))
+	{
+		return false;
+	}
+
+	if (IsValid(ChallengeState.ChallengeData->Prerequisite.Get())
+		&& GetCompletedRank(ChallengeState.ChallengeData->Prerequisite.Get()) <= 0)
+	{
+		return false;
+	}
+
+	return true;
+}
+
+bool UProtoChallengeComponent::IsChallengeComplete(const FProtoChallengeState& ChallengeState) const
+{
+	return IsValid(ChallengeState.ChallengeData)
+		&& !ChallengeState.ChallengeData->bRecurring
+		&& ChallengeState.CompletedRank >= FMath::Max(1, ChallengeState.ChallengeData->MaxRanks);
+}
+
+void UProtoChallengeComponent::AddProgress(FProtoChallengeState& ChallengeState, int32 Amount)
+{
+	if (Amount <= 0 || !IsValid(ChallengeState.ChallengeData))
+	{
+		return;
+	}
+
+	ChallengeState.CurrentAmount += Amount;
+	const int32 TargetAmount = ChallengeState.ChallengeData->GetTargetAmount();
+
+	while (ChallengeState.CurrentAmount >= TargetAmount && !IsChallengeComplete(ChallengeState))
+	{
+		ChallengeState.CurrentAmount -= TargetAmount;
+		CompleteChallenge(ChallengeState);
+	}
+
+	if (IsChallengeComplete(ChallengeState))
+	{
+		ChallengeState.CurrentAmount = TargetAmount;
+	}
+
+	OnChallengesChanged.Broadcast();
+}
+
+void UProtoChallengeComponent::CompleteChallenge(FProtoChallengeState& ChallengeState)
+{
+	if (!IsValid(ChallengeState.ChallengeData))
+	{
+		return;
+	}
+
+	++ChallengeState.CompletedRank;
+	ApplyReward(ChallengeState.ChallengeData);
+	OnChallengeCompleted.Broadcast(ChallengeState.ChallengeData);
+}
+
+void UProtoChallengeComponent::ApplyReward(const UProtoChallengeData* ChallengeData)
+{
+	if (!IsValid(ChallengeData))
+	{
+		return;
+	}
+
+	if (ChallengeData->Reward.ExperienceGained > 0 && IsValid(ProgressionComponent))
+	{
+		ProgressionComponent->AddExperience(ChallengeData->Reward.ExperienceGained);
+	}
+
+	if (IsValid(ChallengeData->Reward.PerkGiven.Get()) && IsValid(PerkComponent))
+	{
+		PerkComponent->GrantPerkRank(ChallengeData->Reward.PerkGiven.Get());
+	}
+}
