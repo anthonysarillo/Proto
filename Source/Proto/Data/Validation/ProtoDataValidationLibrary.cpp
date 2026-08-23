@@ -14,6 +14,7 @@
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Locations/ProtoLocationData.h"
 #include "Data/Quests/ProtoQuestData.h"
+#include "Data/Vendors/ProtoVendorData.h"
 #include "Modules/ModuleManager.h"
 
 TArray<FText> UProtoDataValidationLibrary::ValidateProtoDataAsset(const UObject* DataAsset)
@@ -66,6 +67,11 @@ TArray<FText> UProtoDataValidationLibrary::ValidateProtoDataAsset(const UObject*
 	if (const UProtoEventData* EventData = Cast<UProtoEventData>(DataAsset))
 	{
 		return EventData->ValidateData();
+	}
+
+	if (const UProtoVendorData* VendorData = Cast<UProtoVendorData>(DataAsset))
+	{
+		return VendorData->ValidateData();
 	}
 
 	return TArray<FText>();
@@ -150,5 +156,6 @@ bool UProtoDataValidationLibrary::IsSupportedProtoDataAsset(const UObject* DataA
 		|| DataAsset->IsA<UProtoChallengeData>()
 		|| DataAsset->IsA<UProtoTribeData>()
 		|| DataAsset->IsA<UProtoEnemyData>()
-		|| DataAsset->IsA<UProtoEventData>();
+		|| DataAsset->IsA<UProtoEventData>()
+		|| DataAsset->IsA<UProtoVendorData>();
 }

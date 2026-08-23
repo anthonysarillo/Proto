@@ -1,4 +1,4 @@
-﻿// Sarillo Creative Co.
+// Sarillo Creative Co.
 
 #include "UI/ProtoLootMenu.h"
 
@@ -79,7 +79,7 @@ void UProtoLootMenu::NativeDestruct()
 	Super::NativeDestruct();
 }
 
-void UProtoLootMenu::SetLootContext(AProtoCharacter* NewLootSource, AProtoCharacter* NewLootingCharacter)
+void UProtoLootMenu::SetLootContext(AActor* NewLootSource, AProtoCharacter* NewLootingCharacter)
 {
 	if (UProtoInventoryComponent* SourceInventory = GetLootSourceInventory())
 	{
@@ -186,7 +186,7 @@ void UProtoLootMenu::RefreshLoot()
 
 UProtoInventoryComponent* UProtoLootMenu::GetLootSourceInventory() const
 {
-	return IsValid(LootSource) ? LootSource->GetInventoryComponent() : nullptr;
+	return IsValid(LootSource) ? LootSource->FindComponentByClass<UProtoInventoryComponent>() : nullptr;
 }
 
 UProtoInventoryComponent* UProtoLootMenu::GetLootingInventory() const

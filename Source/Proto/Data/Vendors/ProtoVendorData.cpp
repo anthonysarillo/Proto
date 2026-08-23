@@ -1,0 +1,68 @@
+// Sarillo Creative Co.
+
+#include "Data/Vendors/ProtoVendorData.h"
+
+#include "Data/Items/ProtoItemData.h"
+
+TArray<FText> UProtoVendorData::ValidateData() const
+{
+	TArray<FText> Warnings;
+
+	if (VendorId == NAME_None)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "MissingVendorId", "VendorId is None."));
+	}
+
+	if (DisplayName.IsEmpty())
+	{
+		Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "MissingDisplayName", "DisplayName is empty."));
+	}
+
+	if (bCanRestock && RestockIntervalSeconds <= 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "InvalidRestockInterval", "bCanRestock is true but RestockIntervalSeconds is 0."));
+	}
+
+	for (int32 EntryIndex = 0; EntryIndex < StartingInventory.Num(); ++EntryIndex)
+	{
+		const FProtoVendorInventoryEntry& Entry = StartingInventory[EntryIndex];
+		if (!IsValid(Entry.ItemData))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoVendorValidation", "MissingStartingInventoryItem", "StartingInventory index {0} has no ItemData."),
+				FText::AsNumber(EntryIndex)));
+		}
+
+		if (Entry.Quantity <= 0)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoVendorValidation", "InvalidStartingInventoryQuantity", "StartingInventory index {0} has Quantity <= 0."),
+				FText::AsNumber(EntryIndex)));
+		}
+	}
+
+	for (int32 EntryIndex = 0; EntryIndex < RestockInventory.Num(); ++EntryIndex)
+	{
+		const FProtoVendorInventoryEntry& Entry = RestockInventory[EntryIndex];
+		if (!IsValid(Entry.ItemData))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoVendorValidation", "MissingRestockInventoryItem", "RestockInventory index {0} has no ItemData."),
+				FText::AsNumber(EntryIndex)));
+		}
+
+		if (Entry.Quantity <= 0)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoVendorValidation", "InvalidRestockInventoryQuantity", "RestockInventory index {0} has Quantity <= 0."),
+				FText::AsNumber(EntryIndex)));
+		}
+	}
+
+	if (AllowedSellCategories.IsEmpty())
+	{
+		Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "MissingAllowedSellCategories", "AllowedSellCategories is empty. Vendor will not buy anything."));
+	}
+
+	return Warnings;
+}

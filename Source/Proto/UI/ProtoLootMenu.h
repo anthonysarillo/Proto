@@ -1,4 +1,4 @@
-﻿// Sarillo Creative Co.
+// Sarillo Creative Co.
 
 #pragma once
 
@@ -8,6 +8,7 @@
 #include "ProtoLootMenu.generated.h"
 
 class AProtoCharacter;
+class AActor;
 class UButton;
 class UScrollBox;
 class UTextBlock;
@@ -79,7 +80,7 @@ public:
 	virtual void NativeDestruct() override;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Loot")
-	void SetLootContext(AProtoCharacter* NewLootSource, AProtoCharacter* NewLootingCharacter);
+	void SetLootContext(AActor* NewLootSource, AProtoCharacter* NewLootingCharacter);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Loot")
 	void RefreshLoot();
@@ -113,7 +114,7 @@ private:
 	TObjectPtr<UButton> CloseButton;
 
 	UPROPERTY(Transient)
-	TObjectPtr<AProtoCharacter> LootSource;
+	TObjectPtr<AActor> LootSource;
 
 	UPROPERTY(Transient)
 	TObjectPtr<AProtoCharacter> LootingCharacter;

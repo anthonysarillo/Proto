@@ -146,7 +146,7 @@ public:
 	bool ContactActor();
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Loot")
-	void ShowLootMenu(AProtoCharacter* LootSource);
+	void ShowLootMenu(AActor* LootSource);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Loot")
 	void HideLootMenu();

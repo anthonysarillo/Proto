@@ -1,0 +1,76 @@
+// Sarillo Creative Co.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "GameplayTagContainer.h"
+#include "ProtoContainer.generated.h"
+
+class UBoxComponent;
+class UProtoContactableComponent;
+class UProtoInventoryComponent;
+class UProtoVendorComponent;
+class USceneComponent;
+class UStaticMeshComponent;
+
+UCLASS()
+class PROTO_API AProtoContainer : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AProtoContainer();
+
+	virtual void BeginPlay() override;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Container")
+	void RefreshContactState();
+
+	UFUNCTION(BlueprintPure, Category="Proto|Container|Components")
+	UProtoInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Container|Components")
+	UProtoContactableComponent* GetContactableComponent() const { return ContactableComponent; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Container|Components")
+	UProtoVendorComponent* GetVendorComponent() const { return VendorComponent; }
+
+protected:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Container|Components")
+	TObjectPtr<USceneComponent> SceneRoot;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Container|Components")
+	TObjectPtr<UStaticMeshComponent> ContainerMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Container|Components")
+	TObjectPtr<UBoxComponent> ContactCollision;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Container|Components")
+	TObjectPtr<UProtoInventoryComponent> InventoryComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Container|Components")
+	TObjectPtr<UProtoContactableComponent> ContactableComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Container|Components")
+	TObjectPtr<UProtoVendorComponent> VendorComponent;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Contact")
+	FText DisplayName = NSLOCTEXT("ProtoContainer", "DefaultContainerName", "Container");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Contact")
+	FText OpenActionText = NSLOCTEXT("ProtoContainer", "DefaultOpenActionText", "E) Open");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Ownership")
+	bool bIsOwned = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Ownership", meta=(EditCondition="bIsOwned"))
+	FGameplayTag OwnerTribe;
+
+private:
+	UFUNCTION()
+	void HandleInventoryChanged();
+
+	UFUNCTION()
+	void HandleCurrencyChanged(int32 NewCurrency);
+};

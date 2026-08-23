@@ -865,6 +865,22 @@ bool AProtoPlayerController::ContactActor()
 		return false;
 	}
 
+	if (FocusedContactable->GetContactableType() == EProtoContactableType::Container)
+	{
+		AActor* LootSourceActor = FocusedContactable->GetOwner();
+		UProtoInventoryComponent* SourceInventory = IsValid(LootSourceActor)
+			? LootSourceActor->FindComponentByClass<UProtoInventoryComponent>()
+			: nullptr;
+		if (IsValid(SourceInventory) && SourceInventory->HasLoot())
+		{
+			ShowLootMenu(LootSourceActor);
+			return true;
+		}
+
+		UE_LOG(LogTemp, Log, TEXT("Loot menu not opened: container %s has no loot."), *GetNameSafe(LootSourceActor));
+		return false;
+	}
+
 	return FocusedContactable->Contact(GetPawn());
 }
 
@@ -885,15 +901,24 @@ void AProtoPlayerController::CreateLootMenu()
 	}
 }
 
-void AProtoPlayerController::ShowLootMenu(AProtoCharacter* LootSource)
+void AProtoPlayerController::ShowLootMenu(AActor* LootSource)
 {
-	if (!IsValid(LootSource) || !LootSource->IsDead())
+	if (!IsValid(LootSource))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("ShowLootMenu failed: invalid or living loot source %s."), *GetNameSafe(LootSource));
+		UE_LOG(LogTemp, Warning, TEXT("ShowLootMenu failed: invalid loot source."));
 		return;
 	}
 
-	UProtoInventoryComponent* SourceInventory = LootSource->GetInventoryComponent();
+	if (const AProtoCharacter* CharacterLootSource = Cast<AProtoCharacter>(LootSource))
+	{
+		if (!CharacterLootSource->IsDead())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("ShowLootMenu failed: character loot source %s is not dead."), *GetNameSafe(LootSource));
+			return;
+		}
+	}
+
+	UProtoInventoryComponent* SourceInventory = LootSource->FindComponentByClass<UProtoInventoryComponent>();
 	if (!IsValid(SourceInventory) || !SourceInventory->HasLoot())
 	{
 		UE_LOG(LogTemp, Log, TEXT("ShowLootMenu failed: %s has no loot inventory contents."), *GetNameSafe(LootSource));
