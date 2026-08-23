@@ -32,7 +32,7 @@ TArray<FText> UProtoItemData::ValidateData() const
 FText UProtoItemData::MakeContactDetailText() const
 {
 	return FText::Format(
-		NSLOCTEXT("ProtoItem", "ItemContactDetailFormat", "WG {0}   VAL {1}"),
+		NSLOCTEXT("ProtoItem", "ItemContactDetailFormat", "WG {0}|VAL {1}"),
 		FText::AsNumber(Weight),
 		FText::AsNumber(Value));
 }

@@ -34,7 +34,9 @@ void AProtoNonPlayer::Die(AActor* DeathInstigator)
 		Controller->StopMovement();
 	}
 
-	if (bDisableContactOnDeath && IsValid(ContactableComponent))
+	AddDeathCurrencyLoot(EnemyData);
+
+	if (IsValid(ContactableComponent))
 	{
 		const bool bHasLoot = IsValid(GetInventoryComponent()) && GetInventoryComponent()->HasLoot();
 		ContactableComponent->SetRuntimeContactInfo(
@@ -46,13 +48,12 @@ void AProtoNonPlayer::Die(AActor* DeathInstigator)
 	}
 
 	AwardKillExperience(DeathInstigator, EnemyData);
-	AwardKillCurrency(DeathInstigator, EnemyData);
 	ReportKillChallengeCredit(DeathInstigator, EnemyData, EProtoEnemyType::NonPlayer);
 
 	K2_OnNonPlayerDied(DeathInstigator);
 
-	UE_LOG(LogTemp, Log, TEXT("ProtoNonPlayer %s death behavior finished. ContactDisabled=%s."),
+	UE_LOG(LogTemp, Log, TEXT("ProtoNonPlayer %s death behavior finished. HasLoot=%s."),
 		*GetNameSafe(this),
-		bDisableContactOnDeath ? TEXT("true") : TEXT("false"));
+		IsValid(GetInventoryComponent()) && GetInventoryComponent()->HasLoot() ? TEXT("true") : TEXT("false"));
 }
 

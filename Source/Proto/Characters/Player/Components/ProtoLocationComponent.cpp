@@ -3,8 +3,10 @@
 
 #include "Characters/Player/Components/ProtoLocationComponent.h"
 
+#include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 
 UProtoLocationComponent::UProtoLocationComponent()
 {
@@ -30,6 +32,42 @@ bool UProtoLocationComponent::DiscoverLocation(UProtoLocationData* LocationData)
 
 	SetCurrentLocation(LocationData);
 	QueueLocationDiscoveredPopup(LocationData);
+
+	if (LocationData->ExperienceReward > 0)
+	{
+		if (AProtoPlayer* OwningPlayer = Cast<AProtoPlayer>(GetOwner()))
+		{
+			AProtoPlayerState* ProtoPlayerState = OwningPlayer->GetPlayerState<AProtoPlayerState>();
+			UProtoProgressionComponent* ProgressionComponent = IsValid(ProtoPlayerState)
+				? ProtoPlayerState->GetProgressionComponent()
+				: nullptr;
+
+			if (IsValid(ProgressionComponent))
+			{
+				const int32 PreviousPlayerLevel = ProgressionComponent->GetPlayerLevel();
+				const int32 PreviousExperience = ProgressionComponent->GetCurrentExperience();
+				const int32 PreviousExperienceRequiredForCurrentLevel = ProgressionComponent->GetExperienceRequiredForCurrentLevel();
+				const int32 PreviousExperienceRequiredForNextLevel = ProgressionComponent->GetExperienceToNextLevel();
+
+				ProgressionComponent->AddExperience(LocationData->ExperienceReward);
+
+				if (AProtoPlayerController* PlayerController = OwningPlayer->GetProtoPlayerController())
+				{
+					PlayerController->ShowExperiencePopup(
+						LocationData->ExperienceReward,
+						PreviousPlayerLevel,
+						PreviousExperience,
+						PreviousExperienceRequiredForCurrentLevel,
+						PreviousExperienceRequiredForNextLevel,
+						ProgressionComponent->GetPlayerLevel(),
+						ProgressionComponent->GetCurrentExperience(),
+						ProgressionComponent->GetExperienceRequiredForCurrentLevel(),
+						ProgressionComponent->GetExperienceToNextLevel());
+				}
+			}
+		}
+	}
+
 	OnLocationsChanged.Broadcast();
 	return true;
 }

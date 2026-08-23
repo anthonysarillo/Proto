@@ -64,6 +64,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Quest")
 	TArray<FProtoQuestStage> Stages;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Quest|Rewards", meta=(ClampMin="0"))
+	int32 ExperienceReward = 0;
+
 	UFUNCTION(BlueprintPure, Category="Proto|Quest")
 	FProtoQuestStage GetFirstStage() const;
 

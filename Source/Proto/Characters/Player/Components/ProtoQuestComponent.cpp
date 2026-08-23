@@ -3,8 +3,10 @@
 
 #include "Characters/Player/Components/ProtoQuestComponent.h"
 
+#include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 
 UProtoQuestComponent::UProtoQuestComponent()
 {
@@ -59,6 +61,7 @@ bool UProtoQuestComponent::CompleteQuest(UProtoQuestData* QuestData)
 
 	const FProtoQuestStage* CurrentStage = QuestData->FindStageByNumber(ActiveQuest->CurrentStageNumber);
 	ActiveQuest->Status = EProtoQuestRuntimeStatus::Completed;
+	AwardQuestExperience(QuestData);
 	if (IsValid(QuestData))
 	{
 		if (AProtoPlayer* OwningPlayer = Cast<AProtoPlayer>(GetOwner()))
@@ -131,6 +134,7 @@ bool UProtoQuestComponent::AdvanceSpecificQuestByEvent(UProtoQuestData* QuestDat
 	if (CurrentStage->StageResult == EProtoQuestStageResult::QuestFinished)
 	{
 		ActiveQuest->Status = EProtoQuestRuntimeStatus::Completed;
+		AwardQuestExperience(QuestData);
 		QueueQuestFinishedPopup(QuestData, *CurrentStage);
 		RefreshCurrentQuestAfterStatusChange(QuestData);
 		OnQuestsChanged.Broadcast();
@@ -150,6 +154,7 @@ bool UProtoQuestComponent::AdvanceSpecificQuestByEvent(UProtoQuestData* QuestDat
 	if (!NextStage)
 	{
 		ActiveQuest->Status = EProtoQuestRuntimeStatus::Completed;
+		AwardQuestExperience(QuestData);
 		QueueQuestFinishedPopup(QuestData, *CurrentStage);
 		RefreshCurrentQuestAfterStatusChange(QuestData);
 		OnQuestsChanged.Broadcast();
@@ -411,5 +416,49 @@ void UProtoQuestComponent::QueueQuestFailedPopup(UProtoQuestData* QuestData, con
 			}
 			PlayerController->QueueQuestFailedPopup(QuestData->QuestName);
 		}
+	}
+}
+
+void UProtoQuestComponent::AwardQuestExperience(UProtoQuestData* QuestData) const
+{
+	if (!IsValid(QuestData) || QuestData->ExperienceReward <= 0)
+	{
+		return;
+	}
+
+	AProtoPlayer* OwningPlayer = Cast<AProtoPlayer>(GetOwner());
+	if (!IsValid(OwningPlayer))
+	{
+		return;
+	}
+
+	AProtoPlayerState* ProtoPlayerState = OwningPlayer->GetPlayerState<AProtoPlayerState>();
+	UProtoProgressionComponent* ProgressionComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetProgressionComponent()
+		: nullptr;
+	if (!IsValid(ProgressionComponent))
+	{
+		return;
+	}
+
+	const int32 PreviousPlayerLevel = ProgressionComponent->GetPlayerLevel();
+	const int32 PreviousExperience = ProgressionComponent->GetCurrentExperience();
+	const int32 PreviousExperienceRequiredForCurrentLevel = ProgressionComponent->GetExperienceRequiredForCurrentLevel();
+	const int32 PreviousExperienceRequiredForNextLevel = ProgressionComponent->GetExperienceToNextLevel();
+
+	ProgressionComponent->AddExperience(QuestData->ExperienceReward);
+
+	if (AProtoPlayerController* PlayerController = OwningPlayer->GetProtoPlayerController())
+	{
+		PlayerController->ShowExperiencePopup(
+			QuestData->ExperienceReward,
+			PreviousPlayerLevel,
+			PreviousExperience,
+			PreviousExperienceRequiredForCurrentLevel,
+			PreviousExperienceRequiredForNextLevel,
+			ProgressionComponent->GetPlayerLevel(),
+			ProgressionComponent->GetCurrentExperience(),
+			ProgressionComponent->GetExperienceRequiredForCurrentLevel(),
+			ProgressionComponent->GetExperienceToNextLevel());
 	}
 }

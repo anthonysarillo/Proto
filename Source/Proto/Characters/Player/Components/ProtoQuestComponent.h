@@ -136,5 +136,6 @@ private:
 	void QueueQuestAdvancedPopup(UProtoQuestData* QuestData, const FProtoQuestStage& CompletedStage, const FProtoQuestStage* NextStage) const;
 	void QueueQuestFinishedPopup(UProtoQuestData* QuestData, const FProtoQuestStage& FinalStage) const;
 	void QueueQuestFailedPopup(UProtoQuestData* QuestData, const FProtoQuestStage* FailedStage) const;
+	void AwardQuestExperience(UProtoQuestData* QuestData) const;
 };
 

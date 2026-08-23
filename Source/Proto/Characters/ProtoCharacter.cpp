@@ -177,34 +177,21 @@ void AProtoCharacter::AwardKillExperience(AActor* DeathInstigator, const UProtoE
 		*GetNameSafe(EnemyData));
 }
 
-void AProtoCharacter::AwardKillCurrency(AActor* DeathInstigator, const UProtoEnemyData* EnemyData) const
+void AProtoCharacter::AddDeathCurrencyLoot(const UProtoEnemyData* EnemyData)
 {
 	if (!IsValid(EnemyData) || !EnemyData->bAwardCurrencyOnDeath || EnemyData->CurrencyReward <= 0)
 	{
 		return;
 	}
 
-	AProtoCharacter* KillingCharacter = Cast<AProtoCharacter>(DeathInstigator);
-	if (!IsValid(KillingCharacter))
+	UProtoInventoryComponent* LootInventoryComponent = GetInventoryComponent();
+	if (!IsValid(LootInventoryComponent) || !LootInventoryComponent->AddCurrency(EnemyData->CurrencyReward))
 	{
 		return;
 	}
 
-	UProtoInventoryComponent* InventoryComponent = KillingCharacter->GetInventoryComponent();
-	if (!IsValid(InventoryComponent) || !InventoryComponent->AddCurrency(EnemyData->CurrencyReward))
-	{
-		return;
-	}
-
-	if (AProtoPlayerController* ProtoPlayerController = KillingCharacter->GetProtoPlayerController())
-	{
-		ProtoPlayerController->QueueGameplayPopupMessage(FText::Format(
-			NSLOCTEXT("ProtoCharacter", "KillCurrencyRewardFormat", "+{0} Currency"),
-			FText::AsNumber(EnemyData->CurrencyReward)));
-	}
-
-	UE_LOG(LogTemp, Log, TEXT("%s awarded %d kill currency for %s."),
-		*GetNameSafe(KillingCharacter),
+	UE_LOG(LogTemp, Log, TEXT("%s added %d death currency loot from %s."),
+		*GetNameSafe(this),
 		EnemyData->CurrencyReward,
 		*GetNameSafe(EnemyData));
 }

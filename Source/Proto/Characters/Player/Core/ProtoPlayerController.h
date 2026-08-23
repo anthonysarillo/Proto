@@ -261,6 +261,9 @@ private:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true", ClampMin="0"))
 	float ContactTraceRate = .05f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true", ClampMin="0"))
+	float ContactTraceRadius = 24.f;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true"))
 	TEnumAsByte<ECollisionChannel> ContactTraceChannel;

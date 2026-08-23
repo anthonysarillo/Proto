@@ -51,6 +51,11 @@ void AProtoQuestEventTrigger::HandleTriggerBeginOverlap(UPrimitiveComponent* Ove
 		return;
 	}
 
+	if (bTriggerOnce)
+	{
+		bHasTriggered = true;
+	}
+
 	bool bDidQuestWork = false;
 	if (IsValid(QuestToStart))
 	{
@@ -64,5 +69,8 @@ void AProtoQuestEventTrigger::HandleTriggerBeginOverlap(UPrimitiveComponent* Ove
 			: QuestComponent->AdvanceQuestByEvent(QuestEventTag);
 	}
 
-	bHasTriggered = bDidQuestWork;
+	if (!bTriggerOnce)
+	{
+		bHasTriggered = bDidQuestWork;
+	}
 }

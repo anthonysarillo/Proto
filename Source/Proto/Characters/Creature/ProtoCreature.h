@@ -38,8 +38,5 @@ private:
 	bool bAllowContact = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Death", meta=(AllowPrivateAccess="true"))
-	bool bDisableContactOnDeath = true;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Death", meta=(AllowPrivateAccess="true"))
 	bool bStopControllerMovementOnDeath = true;
 };

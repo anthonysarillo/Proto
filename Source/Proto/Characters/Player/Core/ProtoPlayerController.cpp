@@ -20,6 +20,34 @@
 #include "UI/ProtoPlayerMenu.h"
 #include "UI/ProtoPauseMenu.h"
 
+namespace
+{
+	UProtoContactableComponent* ResolveContactableFromHit(const FHitResult& Hit)
+	{
+		AActor* HitActor = Hit.GetActor();
+		if (!IsValid(HitActor))
+		{
+			return nullptr;
+		}
+
+		if (UProtoContactableComponent* ContactableComponent = HitActor->FindComponentByClass<UProtoContactableComponent>())
+		{
+			return ContactableComponent->CanContact() ? ContactableComponent : nullptr;
+		}
+
+		AActor* AttachedParent = HitActor->GetAttachParentActor();
+		if (IsValid(AttachedParent))
+		{
+			if (UProtoContactableComponent* ContactableComponent = AttachedParent->FindComponentByClass<UProtoContactableComponent>())
+			{
+				return ContactableComponent->CanContact() ? ContactableComponent : nullptr;
+			}
+		}
+
+		return nullptr;
+	}
+}
+
 AProtoPlayerController::AProtoPlayerController()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -82,14 +110,14 @@ void AProtoPlayerController::Tick(float DeltaSeconds)
 		return;
 	}
 
+	UpdateCombatTarget();
+
 	const float CurrentTime = World->GetTimeSeconds();
 	if (CurrentTime - LastContactTraceTime >= ContactTraceRate)
 	{
 		LastContactTraceTime = CurrentTime;
 		TraceForContactable();
 	}
-
-	UpdateCombatTarget();
 }
 
 void AProtoPlayerController::CreatePlayerDisplay()
@@ -764,13 +792,31 @@ void AProtoPlayerController::TraceForContactable()
 	LastContactable = ThisContactable;
 	ThisContactable = nullptr;
 	
-	AActor* HitActor = Hit.GetActor();
-	if (IsValid(HitActor))
+	if (UProtoContactableComponent* HitContactable = ResolveContactableFromHit(Hit))
 	{
-		UProtoContactableComponent* HitContactable = HitActor->FindComponentByClass<UProtoContactableComponent>();
-		if (IsValid(HitContactable) && HitContactable->CanContact())
+		ThisContactable = HitContactable;
+	}
+
+	if (!ThisContactable.IsValid() && ContactTraceRadius > 0.f)
+	{
+		TArray<FHitResult> SweepHits;
+		const FCollisionShape SweepShape = FCollisionShape::MakeSphere(ContactTraceRadius);
+		GetWorld()->SweepMultiByChannel(
+			SweepHits,
+			TraceStart,
+			TraceEnd,
+			FQuat::Identity,
+			ContactTraceChannel,
+			SweepShape,
+			QueryParams);
+
+		for (const FHitResult& SweepHit : SweepHits)
 		{
-			ThisContactable = HitContactable;
+			if (UProtoContactableComponent* SweepContactable = ResolveContactableFromHit(SweepHit))
+			{
+				ThisContactable = SweepContactable;
+				break;
+			}
 		}
 	}
 
@@ -815,6 +861,7 @@ bool AProtoPlayerController::ContactActor()
 			return true;
 		}
 
+		UE_LOG(LogTemp, Log, TEXT("Loot menu not opened: %s is dead but has no loot."), *GetNameSafe(ContactedCharacter));
 		return false;
 	}
 
@@ -825,6 +872,7 @@ void AProtoPlayerController::CreateLootMenu()
 {
 	if (!LootMenuClass)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("CreateLootMenu failed: LootMenuClass is not set on %s."), *GetNameSafe(this));
 		return;
 	}
 
@@ -841,12 +889,14 @@ void AProtoPlayerController::ShowLootMenu(AProtoCharacter* LootSource)
 {
 	if (!IsValid(LootSource) || !LootSource->IsDead())
 	{
+		UE_LOG(LogTemp, Warning, TEXT("ShowLootMenu failed: invalid or living loot source %s."), *GetNameSafe(LootSource));
 		return;
 	}
 
 	UProtoInventoryComponent* SourceInventory = LootSource->GetInventoryComponent();
 	if (!IsValid(SourceInventory) || !SourceInventory->HasLoot())
 	{
+		UE_LOG(LogTemp, Log, TEXT("ShowLootMenu failed: %s has no loot inventory contents."), *GetNameSafe(LootSource));
 		return;
 	}
 
@@ -867,6 +917,7 @@ void AProtoPlayerController::ShowLootMenu(AProtoCharacter* LootSource)
 
 	if (!IsValid(LootMenu))
 	{
+		UE_LOG(LogTemp, Warning, TEXT("ShowLootMenu failed: LootMenu widget could not be created."));
 		return;
 	}
 
@@ -889,6 +940,8 @@ void AProtoPlayerController::ShowLootMenu(AProtoCharacter* LootSource)
 	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 	InputMode.SetHideCursorDuringCapture(false);
 	SetInputMode(InputMode);
+
+	UE_LOG(LogTemp, Log, TEXT("Loot menu opened for %s."), *GetNameSafe(LootSource));
 }
 
 void AProtoPlayerController::HideLootMenu()

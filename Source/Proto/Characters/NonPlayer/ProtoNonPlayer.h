@@ -34,8 +34,5 @@ private:
 	TObjectPtr<UProtoEnemyData> EnemyData = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Death", meta=(AllowPrivateAccess="true"))
-	bool bDisableContactOnDeath = true;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Death", meta=(AllowPrivateAccess="true"))
 	bool bStopControllerMovementOnDeath = true;
 };

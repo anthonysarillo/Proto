@@ -4,6 +4,7 @@
 #include "ProtoPlayerDisplay.h"
 
 #include "Characters/ProtoCharacter.h"
+#include "Components/Border.h"
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
 #include "UI/PlayerDisplay/ProtoEnemyHealth.h"
@@ -62,21 +63,22 @@ void UProtoPlayerDisplay::NativeTick(const FGeometry& MyGeometry, float InDeltaT
 
 void UProtoPlayerDisplay::ShowContactPrompt(const FText& ActionText, const FText& DisplayName, const FText& DetailText)
 {
-	if (bShowingEnemyHealth)
+	if (!IsValid(ContactSwitcher) || !IsValid(ContactPromptWidget) || !IsValid(ContactActionText) ||
+		!IsValid(ContactDisplayNameText) || !IsValid(ContactDetailLeftBorder) || !IsValid(ContactDetailLeftText) ||
+		!IsValid(ContactDetailRightBorder) || !IsValid(ContactDetailRightText))
 	{
 		return;
 	}
 
-	if (!IsValid(ContactSwitcher) || !IsValid(ContactPromptWidget) || !IsValid(ContactActionText) ||
-		!IsValid(ContactDisplayNameText) || !IsValid(ContactDetailText))
+	bShowingEnemyHealth = false;
+	if (IsValid(EnemyHealthWidget))
 	{
-		return;
+		EnemyHealthWidget->ClearEnemyCharacter();
 	}
 
 	ContactActionText->SetText(ActionText);
 	ContactDisplayNameText->SetText(DisplayName);
-	ContactDetailText->SetText(DetailText);
-	ContactDetailText->SetVisibility(DetailText.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	SetContactDetailTexts(DetailText);
 
 	ContactSwitcher->SetActiveWidget(ContactPromptWidget);
 	ContactSwitcher->SetVisibility(ESlateVisibility::HitTestInvisible);
@@ -138,11 +140,8 @@ void UProtoPlayerDisplay::HideContactSwitcher()
 		ContactDisplayNameText->SetText(FText::GetEmpty());
 	}
 
-	if (IsValid(ContactDetailText))
-	{
-		ContactDetailText->SetText(FText::GetEmpty());
-		ContactDetailText->SetVisibility(ESlateVisibility::Collapsed);
-	}
+	SetContactDetailVisibility(ContactDetailLeftBorder, ContactDetailLeftText, FText::GetEmpty());
+	SetContactDetailVisibility(ContactDetailRightBorder, ContactDetailRightText, FText::GetEmpty());
 
 	if (IsValid(EnemyHealthWidget))
 	{
@@ -196,7 +195,8 @@ void UProtoPlayerDisplay::ApplyDisplaySettings()
 
 	ApplyTextBlockStyle(ContactActionText, HudColor, TextSize);
 	ApplyTextBlockStyle(ContactDisplayNameText, HudColor, TextSize);
-	ApplyTextBlockStyle(ContactDetailText, HudColor, TextSize);
+	ApplyTextBlockStyle(ContactDetailLeftText, HudColor, TextSize);
+	ApplyTextBlockStyle(ContactDetailRightText, HudColor, TextSize);
 
 	K2_OnDisplaySettingsApplied(DisplaySettings, HudColor);
 }
@@ -243,6 +243,57 @@ void UProtoPlayerDisplay::ApplyTextBlockStyle(UTextBlock* TextBlock, FLinearColo
 	FSlateFontInfo FontInfo = TextBlock->GetFont();
 	FontInfo.Size = TextSize;
 	TextBlock->SetFont(FontInfo);
+}
+
+void UProtoPlayerDisplay::SetContactDetailTexts(const FText& DetailText)
+{
+	FText LeftText;
+	FText RightText;
+	SplitContactDetailText(DetailText, LeftText, RightText);
+
+	SetContactDetailVisibility(ContactDetailLeftBorder, ContactDetailLeftText, LeftText);
+	SetContactDetailVisibility(ContactDetailRightBorder, ContactDetailRightText, RightText);
+}
+
+void UProtoPlayerDisplay::SplitContactDetailText(const FText& DetailText, FText& OutLeftText, FText& OutRightText)
+{
+	OutLeftText = FText::GetEmpty();
+	OutRightText = FText::GetEmpty();
+
+	const FString DetailString = DetailText.ToString().TrimStartAndEnd();
+	if (DetailString.IsEmpty())
+	{
+		return;
+	}
+
+	FString LeftString;
+	FString RightString;
+	if (DetailString.Split(TEXT("|"), &LeftString, &RightString))
+	{
+		OutLeftText = FText::FromString(LeftString.TrimStartAndEnd());
+		OutRightText = FText::FromString(RightString.TrimStartAndEnd());
+		return;
+	}
+
+	OutLeftText = DetailText;
+}
+
+void UProtoPlayerDisplay::SetContactDetailVisibility(UBorder* DetailBorder, UTextBlock* DetailTextBlock, const FText& DetailText)
+{
+	const ESlateVisibility DetailVisibility = DetailText.IsEmpty()
+		? ESlateVisibility::Collapsed
+		: ESlateVisibility::HitTestInvisible;
+
+	if (IsValid(DetailTextBlock))
+	{
+		DetailTextBlock->SetText(DetailText);
+		DetailTextBlock->SetVisibility(DetailVisibility);
+	}
+
+	if (IsValid(DetailBorder))
+	{
+		DetailBorder->SetVisibility(DetailVisibility);
+	}
 }
 
 void UProtoPlayerDisplay::QueueGameplayPopupMessage(const FText& Message, float DisplayTimeOverride)

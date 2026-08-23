@@ -1,4 +1,4 @@
-﻿// Sarillo Creative Co.
+// Sarillo Creative Co.
 
 #include "Characters/Creature/ProtoCreature.h"
 
@@ -6,6 +6,7 @@
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactableData.h"
 #include "Contact/ProtoContactTypes.h"
+#include "Components/CapsuleComponent.h"
 #include "Data/World/ProtoEnemyData.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
@@ -14,6 +15,7 @@ AProtoCreature::AProtoCreature()
 	PrimaryActorTick.bCanEverTick = false;
 
 	GetCharacterMovement()->GetNavMovementProperties()->bUseAccelerationForPaths = true;
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 
 	ContactableComponent = CreateDefaultSubobject<UProtoContactableComponent>("ContactableComponent");
@@ -23,7 +25,18 @@ void AProtoCreature::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (!bAllowContact && IsValid(ContactableComponent))
+	if (!IsValid(ContactableComponent))
+	{
+		return;
+	}
+
+	if (IsValid(ContactableComponent->GetContactableData()))
+	{
+		ContactableComponent->ApplyContactableData();
+		return;
+	}
+
+	if (!bAllowContact)
 	{
 		const FText CreatureName = IsValid(EnemyData) && !EnemyData->DisplayName.IsEmpty()
 			? EnemyData->DisplayName
@@ -35,7 +48,7 @@ void AProtoCreature::BeginPlay()
 			FText::GetEmpty(),
 			false);
 	}
-	else if (bAllowContact && IsValid(ContactableComponent) && !IsValid(ContactableComponent->GetContactableData()))
+	else
 	{
 		const FText CreatureName = IsValid(EnemyData) && !EnemyData->DisplayName.IsEmpty()
 			? EnemyData->DisplayName
@@ -63,7 +76,9 @@ void AProtoCreature::Die(AActor* DeathInstigator)
 		Controller->StopMovement();
 	}
 
-	if (bDisableContactOnDeath && IsValid(ContactableComponent))
+	AddDeathCurrencyLoot(EnemyData);
+
+	if (IsValid(ContactableComponent))
 	{
 		const bool bHasLoot = IsValid(GetInventoryComponent()) && GetInventoryComponent()->HasLoot();
 		const FText CreatureName = IsValid(EnemyData) && !EnemyData->DisplayName.IsEmpty()
@@ -78,12 +93,11 @@ void AProtoCreature::Die(AActor* DeathInstigator)
 	}
 
 	AwardKillExperience(DeathInstigator, EnemyData);
-	AwardKillCurrency(DeathInstigator, EnemyData);
 	ReportKillChallengeCredit(DeathInstigator, EnemyData, EProtoEnemyType::Creature);
 
 	K2_OnCreatureDied(DeathInstigator);
 
-	UE_LOG(LogTemp, Log, TEXT("ProtoCreature %s death behavior finished. ContactDisabled=%s."),
+	UE_LOG(LogTemp, Log, TEXT("ProtoCreature %s death behavior finished. HasLoot=%s."),
 		*GetNameSafe(this),
-		bDisableContactOnDeath ? TEXT("true") : TEXT("false"));
+		IsValid(GetInventoryComponent()) && GetInventoryComponent()->HasLoot() ? TEXT("true") : TEXT("false"));
 }

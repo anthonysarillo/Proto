@@ -10,6 +10,7 @@
 class UTextBlock;
 class UWidget;
 class UWidgetSwitcher;
+class UBorder;
 class AProtoCharacter;
 class AProtoPlayer;
 class UProtoEnemyHealth;
@@ -102,7 +103,16 @@ private:
 	TObjectPtr<UTextBlock> ContactDisplayNameText;
 
 	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UTextBlock> ContactDetailText;
+	TObjectPtr<UBorder> ContactDetailLeftBorder;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> ContactDetailLeftText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UBorder> ContactDetailRightBorder;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> ContactDetailRightText;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UWidget> CombatPromptWidget;
@@ -144,6 +154,9 @@ private:
 	FLinearColor GetHudColor(EProtoUIColor HudColorSetting) const;
 	int32 GetTextSize(EProtoTextSize TextSizeSetting) const;
 	void ApplyTextBlockStyle(UTextBlock* TextBlock, FLinearColor HudColor, int32 TextSize) const;
+	void SetContactDetailTexts(const FText& DetailText);
+	static void SplitContactDetailText(const FText& DetailText, FText& OutLeftText, FText& OutRightText);
+	static void SetContactDetailVisibility(UBorder* DetailBorder, UTextBlock* DetailTextBlock, const FText& DetailText);
 	void ClearEnemyHealthDisplay();
 
 	bool bShowingEnemyHealth = false;

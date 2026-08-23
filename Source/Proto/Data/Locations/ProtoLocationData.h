@@ -35,4 +35,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Location")
 	bool bCanFastTravel = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Location|Rewards", meta=(ClampMin="0"))
+	int32 ExperienceReward = 0;
 };
