@@ -55,7 +55,7 @@ void UProtoStatHeader::SetCurrency(int32 Currency)
 	}
 
 	CurrencyText->SetText(FText::Format(
-		NSLOCTEXT("ProtoStatHeader", "CurrencyFormat", "CURRENCY {0}"),
+		NSLOCTEXT("ProtoStatHeader", "CurrencyFormat", "${0}"),
 		FText::AsNumber(Currency)));
 }
 

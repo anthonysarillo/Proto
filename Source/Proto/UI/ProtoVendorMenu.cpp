@@ -44,7 +44,7 @@ void UProtoVendorEntryWidget::SetVendorEntry(const FProtoInventoryEntry& NewInve
 	if (IsValid(PriceText))
 	{
 		PriceText->SetText(FText::Format(
-			NSLOCTEXT("ProtoVendorEntry", "PriceFormat", "{0}"),
+			NSLOCTEXT("ProtoVendorEntry", "PriceFormat", "${0}"),
 			FText::AsNumber(Price)));
 	}
 }
@@ -140,14 +140,14 @@ void UProtoVendorMenu::RefreshVendor()
 	if (IsValid(VendorCurrencyText))
 	{
 		VendorCurrencyText->SetText(FText::Format(
-			NSLOCTEXT("ProtoVendorMenu", "VendorCurrencyFormat", "Currency {0}"),
+			NSLOCTEXT("ProtoVendorMenu", "VendorCurrencyFormat", "${0}"),
 			FText::AsNumber(IsValid(VendorInventory) ? VendorInventory->GetCurrency() : 0)));
 	}
 
 	if (IsValid(PlayerCurrencyText))
 	{
 		PlayerCurrencyText->SetText(FText::Format(
-			NSLOCTEXT("ProtoVendorMenu", "PlayerCurrencyFormat", "Currency {0}"),
+			NSLOCTEXT("ProtoVendorMenu", "PlayerCurrencyFormat", "${0}"),
 			FText::AsNumber(IsValid(PlayerInventory) ? PlayerInventory->GetCurrency() : 0)));
 	}
 
