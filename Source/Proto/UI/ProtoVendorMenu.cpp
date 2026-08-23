@@ -10,6 +10,7 @@
 #include "Components/TextBlock.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Data/Items/ProtoItemData.h"
+#include "UI/Popups/ProtoConfirmationPopup.h"
 
 void UProtoVendorEntryWidget::NativeOnInitialized()
 {
@@ -58,6 +59,16 @@ void UProtoVendorMenu::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
+	if (IsValid(ResetTransactionButton))
+	{
+		ResetTransactionButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleResetTransactionButtonClicked);
+	}
+
+	if (IsValid(AcceptTransactionButton))
+	{
+		AcceptTransactionButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAcceptTransactionButtonClicked);
+	}
+
 	if (IsValid(CloseButton))
 	{
 		CloseButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleCloseButtonClicked);
@@ -97,6 +108,8 @@ void UProtoVendorMenu::SetVendorContext(AActor* NewVendorActor, AProtoCharacter*
 
 	VendorActor = NewVendorActor;
 	BuyingCharacter = NewBuyingCharacter;
+	PendingBuyEntries.Reset();
+	PendingSellEntries.Reset();
 
 	if (UProtoInventoryComponent* VendorInventory = GetVendorInventory())
 	{
@@ -117,6 +130,8 @@ void UProtoVendorMenu::RefreshVendor()
 {
 	UProtoInventoryComponent* VendorInventory = GetVendorInventory();
 	UProtoInventoryComponent* PlayerInventory = GetPlayerInventory();
+	const int32 PendingBuyTotal = CalculatePendingBuyTotal();
+	const int32 PendingSellTotal = CalculatePendingSellTotal();
 
 	if (IsValid(VendorTitleText))
 	{
@@ -141,27 +156,39 @@ void UProtoVendorMenu::RefreshVendor()
 	{
 		VendorCurrencyText->SetText(FText::Format(
 			NSLOCTEXT("ProtoVendorMenu", "VendorCurrencyFormat", "${0}"),
-			FText::AsNumber(IsValid(VendorInventory) ? VendorInventory->GetCurrency() : 0)));
+			FText::AsNumber(IsValid(VendorInventory) ? VendorInventory->GetCurrency() + PendingBuyTotal - PendingSellTotal : 0)));
 	}
 
 	if (IsValid(PlayerCurrencyText))
 	{
 		PlayerCurrencyText->SetText(FText::Format(
 			NSLOCTEXT("ProtoVendorMenu", "PlayerCurrencyFormat", "${0}"),
-			FText::AsNumber(IsValid(PlayerInventory) ? PlayerInventory->GetCurrency() : 0)));
+			FText::AsNumber(IsValid(PlayerInventory) ? PlayerInventory->GetCurrency() - PendingBuyTotal + PendingSellTotal : 0)));
+	}
+
+	TArray<FProtoInventoryEntry> VendorDisplayEntries = IsValid(VendorInventory) ? VendorInventory->GetItems() : TArray<FProtoInventoryEntry>();
+	TArray<FProtoInventoryEntry> PlayerDisplayEntries = IsValid(PlayerInventory) ? PlayerInventory->GetItems() : TArray<FProtoInventoryEntry>();
+
+	for (const FProtoInventoryEntry& PendingBuyEntry : PendingBuyEntries)
+	{
+		RemoveDisplayQuantity(VendorDisplayEntries, PendingBuyEntry, PendingBuyEntry.Quantity);
+		AddOrMergeDisplayEntry(PlayerDisplayEntries, PendingBuyEntry);
+	}
+
+	for (const FProtoInventoryEntry& PendingSellEntry : PendingSellEntries)
+	{
+		RemoveDisplayQuantity(PlayerDisplayEntries, PendingSellEntry, PendingSellEntry.Quantity);
+		AddOrMergeDisplayEntry(VendorDisplayEntries, PendingSellEntry);
 	}
 
 	if (IsValid(VendorItemScrollBox))
 	{
 		VendorItemScrollBox->ClearChildren();
-		if (IsValid(VendorInventory))
+		for (const FProtoInventoryEntry& InventoryEntry : VendorDisplayEntries)
 		{
-			for (const FProtoInventoryEntry& InventoryEntry : VendorInventory->GetItems())
+			if (IsValid(InventoryEntry.ItemData) && InventoryEntry.Quantity > 0)
 			{
-				if (IsValid(InventoryEntry.ItemData) && InventoryEntry.Quantity > 0)
-				{
-					AddEntryToScrollBox(VendorItemScrollBox, InventoryEntry, false, CalculateBuyPrice(InventoryEntry));
-				}
+				AddEntryToScrollBox(VendorItemScrollBox, InventoryEntry, false, CalculateBuyPrice(InventoryEntry));
 			}
 		}
 	}
@@ -169,14 +196,11 @@ void UProtoVendorMenu::RefreshVendor()
 	if (IsValid(PlayerItemScrollBox))
 	{
 		PlayerItemScrollBox->ClearChildren();
-		if (IsValid(PlayerInventory))
+		for (const FProtoInventoryEntry& InventoryEntry : PlayerDisplayEntries)
 		{
-			for (const FProtoInventoryEntry& InventoryEntry : PlayerInventory->GetItems())
+			if (IsValid(InventoryEntry.ItemData) && InventoryEntry.Quantity > 0)
 			{
-				if (IsValid(InventoryEntry.ItemData) && InventoryEntry.Quantity > 0)
-				{
-					AddEntryToScrollBox(PlayerItemScrollBox, InventoryEntry, true, CalculateSellPrice(InventoryEntry));
-				}
+				AddEntryToScrollBox(PlayerItemScrollBox, InventoryEntry, true, CalculateSellPrice(InventoryEntry));
 			}
 		}
 	}
@@ -204,6 +228,128 @@ int32 UProtoVendorMenu::CalculateSellPrice(const FProtoInventoryEntry& Inventory
 	return IsValid(InventoryEntry.ItemData)
 		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(InventoryEntry.ItemData->Value) * SellPriceMultiplier))
 		: 0;
+}
+
+int32 UProtoVendorMenu::CalculatePendingBuyTotal() const
+{
+	int32 Total = 0;
+	for (const FProtoInventoryEntry& PendingEntry : PendingBuyEntries)
+	{
+		Total += CalculateBuyPrice(PendingEntry) * PendingEntry.Quantity;
+	}
+	return Total;
+}
+
+int32 UProtoVendorMenu::CalculatePendingSellTotal() const
+{
+	int32 Total = 0;
+	for (const FProtoInventoryEntry& PendingEntry : PendingSellEntries)
+	{
+		Total += CalculateSellPrice(PendingEntry) * PendingEntry.Quantity;
+	}
+	return Total;
+}
+
+int32 UProtoVendorMenu::GetPendingQuantityForItem(const TArray<FProtoInventoryEntry>& PendingEntries, const FProtoInventoryEntry& InventoryEntry) const
+{
+	if (!IsValid(InventoryEntry.ItemData))
+	{
+		return 0;
+	}
+
+	int32 Quantity = 0;
+	for (const FProtoInventoryEntry& PendingEntry : PendingEntries)
+	{
+		if (PendingEntry.ItemData == InventoryEntry.ItemData)
+		{
+			Quantity += PendingEntry.Quantity;
+		}
+	}
+	return Quantity;
+}
+
+bool UProtoVendorMenu::RemovePendingItem(TArray<FProtoInventoryEntry>& PendingEntries, const FProtoInventoryEntry& InventoryEntry)
+{
+	if (!IsValid(InventoryEntry.ItemData))
+	{
+		return false;
+	}
+
+	for (int32 Index = 0; Index < PendingEntries.Num(); ++Index)
+	{
+		if (PendingEntries[Index].ItemData == InventoryEntry.ItemData)
+		{
+			--PendingEntries[Index].Quantity;
+			if (PendingEntries[Index].Quantity <= 0)
+			{
+				PendingEntries.RemoveAt(Index);
+			}
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void UProtoVendorMenu::AddPendingItem(TArray<FProtoInventoryEntry>& PendingEntries, const FProtoInventoryEntry& InventoryEntry)
+{
+	if (!IsValid(InventoryEntry.ItemData))
+	{
+		return;
+	}
+
+	for (FProtoInventoryEntry& PendingEntry : PendingEntries)
+	{
+		if (PendingEntry.ItemData == InventoryEntry.ItemData)
+		{
+			++PendingEntry.Quantity;
+			return;
+		}
+	}
+
+	FProtoInventoryEntry NewPendingEntry = InventoryEntry;
+	NewPendingEntry.Quantity = 1;
+	PendingEntries.Add(NewPendingEntry);
+}
+
+void UProtoVendorMenu::AddOrMergeDisplayEntry(TArray<FProtoInventoryEntry>& DisplayEntries, const FProtoInventoryEntry& InventoryEntry)
+{
+	if (!IsValid(InventoryEntry.ItemData) || InventoryEntry.Quantity <= 0)
+	{
+		return;
+	}
+
+	for (FProtoInventoryEntry& DisplayEntry : DisplayEntries)
+	{
+		if (DisplayEntry.ItemData == InventoryEntry.ItemData)
+		{
+			DisplayEntry.Quantity += InventoryEntry.Quantity;
+			return;
+		}
+	}
+
+	DisplayEntries.Add(InventoryEntry);
+}
+
+void UProtoVendorMenu::RemoveDisplayQuantity(TArray<FProtoInventoryEntry>& DisplayEntries, const FProtoInventoryEntry& InventoryEntry, int32 Quantity)
+{
+	if (!IsValid(InventoryEntry.ItemData) || Quantity <= 0)
+	{
+		return;
+	}
+
+	for (int32 Index = 0; Index < DisplayEntries.Num(); ++Index)
+	{
+		if (DisplayEntries[Index].ItemData == InventoryEntry.ItemData)
+		{
+			DisplayEntries[Index].Quantity -= Quantity;
+			if (DisplayEntries[Index].Quantity <= 0)
+			{
+				DisplayEntries.RemoveAt(Index);
+			}
+			return;
+		}
+	}
 }
 
 void UProtoVendorMenu::AddEntryToScrollBox(UScrollBox* ScrollBox, const FProtoInventoryEntry& InventoryEntry, bool bIsPlayerItem, int32 Price)
@@ -238,7 +384,7 @@ void UProtoVendorMenu::QueueVendorMessage(const FText& Message) const
 	}
 }
 
-bool UProtoVendorMenu::TryBuyItem(const FProtoInventoryEntry& InventoryEntry, int32 Price)
+bool UProtoVendorMenu::TryStageBuyItem(const FProtoInventoryEntry& InventoryEntry, int32 Price)
 {
 	UProtoInventoryComponent* VendorInventory = GetVendorInventory();
 	UProtoInventoryComponent* PlayerInventory = GetPlayerInventory();
@@ -247,38 +393,18 @@ bool UProtoVendorMenu::TryBuyItem(const FProtoInventoryEntry& InventoryEntry, in
 		return false;
 	}
 
-	if (PlayerInventory->GetCurrency() < Price)
+	if (PlayerInventory->GetCurrency() - CalculatePendingBuyTotal() + CalculatePendingSellTotal() < Price)
 	{
 		QueueVendorMessage(NSLOCTEXT("ProtoVendorMenu", "NotEnoughCurrency", "Not enough currency."));
 		return false;
 	}
 
-	if (Price > 0 && !PlayerInventory->RemoveCurrency(Price))
-	{
-		return false;
-	}
-
-	if (Price > 0)
-	{
-		VendorInventory->AddCurrency(Price);
-	}
-
-	if (!VendorInventory->TransferItemTo(PlayerInventory, InventoryEntry, 1))
-	{
-		if (Price > 0)
-		{
-			VendorInventory->RemoveCurrency(Price);
-			PlayerInventory->AddCurrency(Price);
-		}
-		QueueVendorMessage(NSLOCTEXT("ProtoVendorMenu", "BuyFailed", "Could not buy item."));
-		return false;
-	}
-
+	AddPendingItem(PendingBuyEntries, InventoryEntry);
 	RefreshVendor();
 	return true;
 }
 
-bool UProtoVendorMenu::TrySellItem(const FProtoInventoryEntry& InventoryEntry, int32 Price)
+bool UProtoVendorMenu::TryStageSellItem(const FProtoInventoryEntry& InventoryEntry, int32 Price)
 {
 	UProtoInventoryComponent* VendorInventory = GetVendorInventory();
 	UProtoInventoryComponent* PlayerInventory = GetPlayerInventory();
@@ -287,72 +413,189 @@ bool UProtoVendorMenu::TrySellItem(const FProtoInventoryEntry& InventoryEntry, i
 		return false;
 	}
 
-	if (VendorInventory->GetCurrency() < Price)
+	if (VendorInventory->GetCurrency() + CalculatePendingBuyTotal() - CalculatePendingSellTotal() < Price)
 	{
 		QueueVendorMessage(NSLOCTEXT("ProtoVendorMenu", "VendorCannotAfford", "Vendor cannot afford that."));
 		return false;
 	}
 
-	if (Price > 0 && !VendorInventory->RemoveCurrency(Price))
-	{
-		return false;
-	}
-
-	if (Price > 0)
-	{
-		PlayerInventory->AddCurrency(Price);
-	}
-
-	if (!PlayerInventory->TransferItemTo(VendorInventory, InventoryEntry, 1))
-	{
-		if (Price > 0)
-		{
-			PlayerInventory->RemoveCurrency(Price);
-			VendorInventory->AddCurrency(Price);
-		}
-		QueueVendorMessage(NSLOCTEXT("ProtoVendorMenu", "SellFailed", "Could not sell item."));
-		return false;
-	}
-
+	AddPendingItem(PendingSellEntries, InventoryEntry);
 	RefreshVendor();
 	return true;
 }
 
+bool UProtoVendorMenu::CommitTransaction()
+{
+	UProtoInventoryComponent* VendorInventory = GetVendorInventory();
+	UProtoInventoryComponent* PlayerInventory = GetPlayerInventory();
+	if (!IsValid(VendorInventory) || !IsValid(PlayerInventory))
+	{
+		return false;
+	}
+
+	const int32 BuyTotal = CalculatePendingBuyTotal();
+	const int32 SellTotal = CalculatePendingSellTotal();
+	const int32 PlayerOwes = FMath::Max(0, BuyTotal - SellTotal);
+	const int32 VendorOwes = FMath::Max(0, SellTotal - BuyTotal);
+	if (PendingBuyEntries.Num() <= 0 && PendingSellEntries.Num() <= 0)
+	{
+		return false;
+	}
+
+	if (PlayerInventory->GetCurrency() < PlayerOwes)
+	{
+		QueueVendorMessage(NSLOCTEXT("ProtoVendorMenu", "NotEnoughCurrency", "Not enough currency."));
+		return false;
+	}
+
+	if (VendorInventory->GetCurrency() < VendorOwes)
+	{
+		QueueVendorMessage(NSLOCTEXT("ProtoVendorMenu", "VendorCannotAfford", "Vendor cannot afford that."));
+		return false;
+	}
+
+	bCommittingTransaction = true;
+
+	for (const FProtoInventoryEntry& PendingEntry : PendingBuyEntries)
+	{
+		if (!VendorInventory->TransferItemTo(PlayerInventory, PendingEntry, PendingEntry.Quantity))
+		{
+			bCommittingTransaction = false;
+			QueueVendorMessage(NSLOCTEXT("ProtoVendorMenu", "BuyFailed", "Could not buy item."));
+			RefreshVendor();
+			return false;
+		}
+	}
+
+	for (const FProtoInventoryEntry& PendingEntry : PendingSellEntries)
+	{
+		if (!PlayerInventory->TransferItemTo(VendorInventory, PendingEntry, PendingEntry.Quantity))
+		{
+			bCommittingTransaction = false;
+			QueueVendorMessage(NSLOCTEXT("ProtoVendorMenu", "SellFailed", "Could not sell item."));
+			RefreshVendor();
+			return false;
+		}
+	}
+
+	if (PlayerOwes > 0)
+	{
+		PlayerInventory->RemoveCurrency(PlayerOwes);
+		VendorInventory->AddCurrency(PlayerOwes);
+	}
+
+	if (VendorOwes > 0)
+	{
+		VendorInventory->RemoveCurrency(VendorOwes);
+		PlayerInventory->AddCurrency(VendorOwes);
+	}
+
+	PendingBuyEntries.Reset();
+	PendingSellEntries.Reset();
+	bCommittingTransaction = false;
+	RefreshVendor();
+	return true;
+}
+
+void UProtoVendorMenu::ShowAcceptConfirmationPopup()
+{
+	if (!ConfirmationPopupClass)
+	{
+		CommitTransaction();
+		return;
+	}
+
+	UProtoConfirmationPopup* ConfirmationPopup = CreateWidget<UProtoConfirmationPopup>(GetOwningPlayer(), ConfirmationPopupClass);
+	if (!IsValid(ConfirmationPopup))
+	{
+		return;
+	}
+
+	ConfirmationPopup->ConfigurePopup(AcceptTransactionMessage, ConfirmText, CancelText);
+	ConfirmationPopup->OnConfirmed.AddUniqueDynamic(this, &ThisClass::HandleAcceptTransactionConfirmed);
+	ConfirmationPopup->AddToViewport(100);
+}
+
 void UProtoVendorMenu::HandleVendorInventoryChanged()
 {
-	RefreshVendor();
+	if (!bCommittingTransaction)
+	{
+		RefreshVendor();
+	}
 }
 
 void UProtoVendorMenu::HandlePlayerInventoryChanged()
 {
-	RefreshVendor();
+	if (!bCommittingTransaction)
+	{
+		RefreshVendor();
+	}
 }
 
 void UProtoVendorMenu::HandleVendorCurrencyChanged(int32 NewCurrency)
 {
 	(void)NewCurrency;
-	RefreshVendor();
+	if (!bCommittingTransaction)
+	{
+		RefreshVendor();
+	}
 }
 
 void UProtoVendorMenu::HandlePlayerCurrencyChanged(int32 NewCurrency)
 {
 	(void)NewCurrency;
-	RefreshVendor();
+	if (!bCommittingTransaction)
+	{
+		RefreshVendor();
+	}
 }
 
 void UProtoVendorMenu::HandleVendorEntryClicked(FProtoInventoryEntry InventoryEntry, bool bIsPlayerItem, int32 Price)
 {
 	if (bIsPlayerItem)
 	{
-		TrySellItem(InventoryEntry, Price);
+		if (!RemovePendingItem(PendingBuyEntries, InventoryEntry))
+		{
+			TryStageSellItem(InventoryEntry, Price);
+		}
 	}
 	else
 	{
-		TryBuyItem(InventoryEntry, Price);
+		if (!RemovePendingItem(PendingSellEntries, InventoryEntry))
+		{
+			TryStageBuyItem(InventoryEntry, Price);
+		}
 	}
+
+	RefreshVendor();
+}
+
+void UProtoVendorMenu::HandleResetTransactionButtonClicked()
+{
+	PendingBuyEntries.Reset();
+	PendingSellEntries.Reset();
+	RefreshVendor();
+}
+
+void UProtoVendorMenu::HandleAcceptTransactionButtonClicked()
+{
+	if (PendingBuyEntries.Num() <= 0 && PendingSellEntries.Num() <= 0)
+	{
+		QueueVendorMessage(NSLOCTEXT("ProtoVendorMenu", "NoTransaction", "No transaction selected."));
+		return;
+	}
+
+	ShowAcceptConfirmationPopup();
+}
+
+void UProtoVendorMenu::HandleAcceptTransactionConfirmed()
+{
+	CommitTransaction();
 }
 
 void UProtoVendorMenu::HandleCloseButtonClicked()
 {
+	PendingBuyEntries.Reset();
+	PendingSellEntries.Reset();
 	OnCloseRequested.Broadcast();
 }
