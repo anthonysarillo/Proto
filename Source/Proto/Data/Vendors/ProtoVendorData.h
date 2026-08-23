@@ -4,7 +4,6 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
-#include "Types/ProtoItemTypes.h"
 #include "ProtoVendorData.generated.h"
 
 class UProtoItemData;
@@ -53,14 +52,4 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Inventory")
 	TArray<FProtoVendorInventoryEntry> RestockInventory;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Rules")
-	TArray<EProtoItemCategory> AllowedSellCategories =
-	{
-		EProtoItemCategory::Weapon,
-		EProtoItemCategory::Armor,
-		EProtoItemCategory::Provision,
-		EProtoItemCategory::Resource,
-		EProtoItemCategory::Collectible
-	};
 };

@@ -97,16 +97,6 @@ bool UProtoVendorComponent::IsVendorEnabled() const
 	return IsValid(VendorData);
 }
 
-bool UProtoVendorComponent::CanBuyItemFromPlayer(const UProtoItemData* ItemData) const
-{
-	if (!IsVendorEnabled() || !IsValid(ItemData))
-	{
-		return false;
-	}
-
-	return VendorData->AllowedSellCategories.Contains(ItemData->ItemCategory);
-}
-
 UProtoInventoryComponent* UProtoVendorComponent::GetOwnerInventory() const
 {
 	return IsValid(GetOwner()) ? GetOwner()->FindComponentByClass<UProtoInventoryComponent>() : nullptr;

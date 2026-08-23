@@ -59,10 +59,5 @@ TArray<FText> UProtoVendorData::ValidateData() const
 		}
 	}
 
-	if (AllowedSellCategories.IsEmpty())
-	{
-		Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "MissingAllowedSellCategories", "AllowedSellCategories is empty. Vendor will not buy anything."));
-	}
-
 	return Warnings;
 }

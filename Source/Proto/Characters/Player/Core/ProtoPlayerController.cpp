@@ -19,6 +19,8 @@
 #include "UI/ProtoLootMenu.h"
 #include "UI/ProtoPlayerMenu.h"
 #include "UI/ProtoPauseMenu.h"
+#include "UI/ProtoVendorMenu.h"
+#include "World/Vendors/ProtoVendorComponent.h"
 
 namespace
 {
@@ -97,6 +99,7 @@ void AProtoPlayerController::BeginPlay()
 	CreatePlayerMenu();
 	CreatePauseMenu();
 	CreateLootMenu();
+	CreateVendorMenu();
 	ApplyGameplayInputMode();
 }
 
@@ -393,6 +396,12 @@ void AProtoPlayerController::TogglePlayerMenu()
 		return;
 	}
 
+	if (bIsVendorMenuVisible)
+	{
+		HideVendorMenu();
+		return;
+	}
+
 	if (ShouldBlockInGameActions())
 	{
 		return;
@@ -494,6 +503,11 @@ void AProtoPlayerController::ShowMainMenu()
 		HidePauseMenu();
 	}
 
+	if (bIsVendorMenuVisible)
+	{
+		HideVendorMenu();
+	}
+
 	if (!IsValid(MainMenu))
 	{
 		CreateMainMenu();
@@ -565,7 +579,7 @@ bool AProtoPlayerController::IsCurrentMapMainMenuMap() const
 
 bool AProtoPlayerController::ShouldBlockInGameActions() const
 {
-	return bIsMainMenuVisible || bIsLootMenuVisible || IsCurrentMapMainMenuMap();
+	return bIsMainMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || IsCurrentMapMainMenuMap();
 }
 
 void AProtoPlayerController::UpdateCombatTarget()
@@ -604,6 +618,7 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	bIsPlayerMenuVisible = false;
 	bIsPauseMenuVisible = false;
 	bIsLootMenuVisible = false;
+	bIsVendorMenuVisible = false;
 
 	UGameplayStatics::SetGamePaused(this, false);
 
@@ -623,6 +638,10 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	{
 		LootMenu->SetVisibility(ESlateVisibility::Collapsed);
 	}
+	if (IsValid(VendorMenu))
+	{
+		VendorMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
 
 	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
 	{
@@ -641,6 +660,12 @@ void AProtoPlayerController::TogglePauseMenu()
 	if (bIsLootMenuVisible)
 	{
 		HideLootMenu();
+		return;
+	}
+
+	if (bIsVendorMenuVisible)
+	{
+		HideVendorMenu();
 		return;
 	}
 
@@ -674,6 +699,11 @@ void AProtoPlayerController::ShowPauseMenu()
 	if (bIsLootMenuVisible)
 	{
 		HideLootMenu();
+	}
+
+	if (bIsVendorMenuVisible)
+	{
+		HideVendorMenu();
 	}
 
 	if (!IsValid(PauseMenu))
@@ -867,17 +897,28 @@ bool AProtoPlayerController::ContactActor()
 
 	if (FocusedContactable->GetContactableType() == EProtoContactableType::Container)
 	{
-		AActor* LootSourceActor = FocusedContactable->GetOwner();
-		UProtoInventoryComponent* SourceInventory = IsValid(LootSourceActor)
-			? LootSourceActor->FindComponentByClass<UProtoInventoryComponent>()
+		AActor* SourceActor = FocusedContactable->GetOwner();
+		if (const UProtoVendorComponent* VendorComponent = IsValid(SourceActor)
+			? SourceActor->FindComponentByClass<UProtoVendorComponent>()
+			: nullptr)
+		{
+			if (VendorComponent->IsVendorEnabled())
+			{
+				ShowVendorMenu(SourceActor);
+				return true;
+			}
+		}
+
+		UProtoInventoryComponent* SourceInventory = IsValid(SourceActor)
+			? SourceActor->FindComponentByClass<UProtoInventoryComponent>()
 			: nullptr;
 		if (IsValid(SourceInventory) && SourceInventory->HasLoot())
 		{
-			ShowLootMenu(LootSourceActor);
+			ShowLootMenu(SourceActor);
 			return true;
 		}
 
-		UE_LOG(LogTemp, Log, TEXT("Loot menu not opened: container %s has no loot."), *GetNameSafe(LootSourceActor));
+		UE_LOG(LogTemp, Log, TEXT("Loot menu not opened: container %s has no loot."), *GetNameSafe(SourceActor));
 		return false;
 	}
 
@@ -898,6 +939,23 @@ void AProtoPlayerController::CreateLootMenu()
 		LootMenu->AddToViewport(25);
 		LootMenu->OnCloseRequested.AddUniqueDynamic(this, &ThisClass::HandleLootMenuCloseRequested);
 		LootMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void AProtoPlayerController::CreateVendorMenu()
+{
+	if (!VendorMenuClass)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("CreateVendorMenu skipped: VendorMenuClass is not set on %s."), *GetNameSafe(this));
+		return;
+	}
+
+	VendorMenu = CreateWidget<UProtoVendorMenu>(this, VendorMenuClass);
+	if (IsValid(VendorMenu))
+	{
+		VendorMenu->AddToViewport(25);
+		VendorMenu->OnCloseRequested.AddUniqueDynamic(this, &ThisClass::HandleVendorMenuCloseRequested);
+		VendorMenu->SetVisibility(ESlateVisibility::Collapsed);
 	}
 }
 
@@ -933,6 +991,11 @@ void AProtoPlayerController::ShowLootMenu(AActor* LootSource)
 	if (bIsPauseMenuVisible)
 	{
 		HidePauseMenu();
+	}
+
+	if (bIsVendorMenuVisible)
+	{
+		HideVendorMenu();
 	}
 
 	if (!IsValid(LootMenu))
@@ -994,5 +1057,103 @@ void AProtoPlayerController::HideLootMenu()
 void AProtoPlayerController::HandleLootMenuCloseRequested()
 {
 	HideLootMenu();
+}
+
+void AProtoPlayerController::ShowVendorMenu(AActor* InVendorActor)
+{
+	if (!IsValid(InVendorActor))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ShowVendorMenu failed: invalid vendor actor."));
+		return;
+	}
+
+	const UProtoVendorComponent* VendorComponent = InVendorActor->FindComponentByClass<UProtoVendorComponent>();
+	if (!IsValid(VendorComponent) || !VendorComponent->IsVendorEnabled())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ShowVendorMenu failed: %s has no enabled vendor component."), *GetNameSafe(InVendorActor));
+		return;
+	}
+
+	UProtoInventoryComponent* VendorInventory = InVendorActor->FindComponentByClass<UProtoInventoryComponent>();
+	if (!IsValid(VendorInventory))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ShowVendorMenu failed: %s has no inventory component."), *GetNameSafe(InVendorActor));
+		return;
+	}
+
+	if (bIsPlayerMenuVisible)
+	{
+		HidePlayerMenu();
+	}
+
+	if (bIsPauseMenuVisible)
+	{
+		HidePauseMenu();
+	}
+
+	if (bIsLootMenuVisible)
+	{
+		HideLootMenu();
+	}
+
+	if (!IsValid(VendorMenu))
+	{
+		CreateVendorMenu();
+	}
+
+	if (!IsValid(VendorMenu))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ShowVendorMenu failed: VendorMenu widget could not be created."));
+		return;
+	}
+
+	VendorMenu->SetVendorContext(InVendorActor, Cast<AProtoCharacter>(GetPawn()));
+	VendorMenu->SetVisibility(ESlateVisibility::Visible);
+	bIsVendorMenuVisible = true;
+	HidePlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(true);
+	}
+
+	SetIgnoreMoveInput(true);
+	SetIgnoreLookInput(true);
+	bShowMouseCursor = true;
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetWidgetToFocus(VendorMenu->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	InputMode.SetHideCursorDuringCapture(false);
+	SetInputMode(InputMode);
+
+	UE_LOG(LogTemp, Log, TEXT("Vendor menu opened for %s."), *GetNameSafe(InVendorActor));
+}
+
+void AProtoPlayerController::HideVendorMenu()
+{
+	if (!IsValid(VendorMenu))
+	{
+		return;
+	}
+
+	VendorMenu->SetVisibility(ESlateVisibility::Collapsed);
+	bIsVendorMenuVisible = false;
+	ShowPlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(false);
+	}
+
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
+}
+
+void AProtoPlayerController::HandleVendorMenuCloseRequested()
+{
+	HideVendorMenu();
 }
 

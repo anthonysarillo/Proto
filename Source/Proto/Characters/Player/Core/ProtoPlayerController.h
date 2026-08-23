@@ -16,6 +16,7 @@ class UProtoMainMenu;
 class UProtoPlayerDisplay;
 class UProtoPlayerMenu;
 class UProtoPauseMenu;
+class UProtoVendorMenu;
 class UInputMappingContext;
 
 UENUM(BlueprintType)
@@ -150,6 +151,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Loot")
 	void HideLootMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Vendor")
+	void ShowVendorMenu(AActor* VendorActor);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Vendor")
+	void HideVendorMenu();
 	
 protected:
 	virtual void BeginPlay() override;
@@ -229,6 +236,20 @@ private:
 	void HandleLootMenuCloseRequested();
 
 	bool bIsLootMenuVisible = false;
+
+	// Proto | UI | Vendor
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Vendor", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoVendorMenu> VendorMenu;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|Vendor", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoVendorMenu> VendorMenuClass;
+
+	void CreateVendorMenu();
+
+	UFUNCTION()
+	void HandleVendorMenuCloseRequested();
+
+	bool bIsVendorMenuVisible = false;
 	
 	// Proto | Combat
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Combat", meta=(AllowPrivateAccess="true", ClampMin="0"))

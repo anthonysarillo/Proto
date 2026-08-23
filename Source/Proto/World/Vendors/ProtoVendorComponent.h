@@ -32,9 +32,6 @@ public:
 	bool IsVendorEnabled() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Vendor")
-	bool CanBuyItemFromPlayer(const UProtoItemData* ItemData) const;
-
-	UFUNCTION(BlueprintPure, Category="Proto|Vendor")
 	UProtoVendorData* GetVendorData() const { return VendorData; }
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|Vendor")
