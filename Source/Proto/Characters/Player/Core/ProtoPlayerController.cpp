@@ -8,8 +8,11 @@
 #include "Blueprint/UserWidget.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/Components/ProtoPlayerCameraComponent.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Contact/ProtoContactableComponent.h"
+#include "Conversation/ProtoConversationComponent.h"
+#include "Conversation/ProtoConversationData.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Subsystems/ProtoSaveSubsystem.h"
@@ -17,6 +20,7 @@
 #include "UI/ProtoPlayerDisplay.h"
 #include "UI/ProtoMainMenu.h"
 #include "UI/ProtoLootMenu.h"
+#include "UI/ProtoConversationMenu.h"
 #include "UI/ProtoPlayerMenu.h"
 #include "UI/ProtoPauseMenu.h"
 #include "UI/ProtoVendorMenu.h"
@@ -100,6 +104,7 @@ void AProtoPlayerController::BeginPlay()
 	CreatePauseMenu();
 	CreateLootMenu();
 	CreateVendorMenu();
+	CreateConversationMenu();
 	ApplyGameplayInputMode();
 }
 
@@ -114,6 +119,12 @@ void AProtoPlayerController::Tick(float DeltaSeconds)
 	}
 
 	UpdateCombatTarget();
+
+	if (bIsConversationMenuVisible)
+	{
+		UpdateConversationSpeakerFacing(DeltaSeconds);
+		return;
+	}
 
 	const float CurrentTime = World->GetTimeSeconds();
 	if (CurrentTime - LastContactTraceTime >= ContactTraceRate)
@@ -402,6 +413,12 @@ void AProtoPlayerController::TogglePlayerMenu()
 		return;
 	}
 
+	if (bIsConversationMenuVisible)
+	{
+		HideConversationMenu();
+		return;
+	}
+
 	if (ShouldBlockInGameActions())
 	{
 		return;
@@ -508,6 +525,11 @@ void AProtoPlayerController::ShowMainMenu()
 		HideVendorMenu();
 	}
 
+	if (bIsConversationMenuVisible)
+	{
+		HideConversationMenu();
+	}
+
 	if (!IsValid(MainMenu))
 	{
 		CreateMainMenu();
@@ -579,7 +601,7 @@ bool AProtoPlayerController::IsCurrentMapMainMenuMap() const
 
 bool AProtoPlayerController::ShouldBlockInGameActions() const
 {
-	return bIsMainMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || IsCurrentMapMainMenuMap();
+	return bIsMainMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || bIsConversationMenuVisible || IsCurrentMapMainMenuMap();
 }
 
 void AProtoPlayerController::UpdateCombatTarget()
@@ -619,6 +641,7 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	bIsPauseMenuVisible = false;
 	bIsLootMenuVisible = false;
 	bIsVendorMenuVisible = false;
+	bIsConversationMenuVisible = false;
 
 	UGameplayStatics::SetGamePaused(this, false);
 
@@ -641,6 +664,10 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	if (IsValid(VendorMenu))
 	{
 		VendorMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (IsValid(ConversationMenu))
+	{
+		ConversationMenu->SetVisibility(ESlateVisibility::Collapsed);
 	}
 
 	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
@@ -666,6 +693,12 @@ void AProtoPlayerController::TogglePauseMenu()
 	if (bIsVendorMenuVisible)
 	{
 		HideVendorMenu();
+		return;
+	}
+
+	if (bIsConversationMenuVisible)
+	{
+		HideConversationMenu();
 		return;
 	}
 
@@ -704,6 +737,11 @@ void AProtoPlayerController::ShowPauseMenu()
 	if (bIsVendorMenuVisible)
 	{
 		HideVendorMenu();
+	}
+
+	if (bIsConversationMenuVisible)
+	{
+		HideConversationMenu();
 	}
 
 	if (!IsValid(PauseMenu))
@@ -922,6 +960,18 @@ bool AProtoPlayerController::ContactActor()
 		return false;
 	}
 
+	if (FocusedContactable->GetContactableType() == EProtoContactableType::NonPlayer)
+	{
+		AActor* SpeakerActor = FocusedContactable->GetOwner();
+		UProtoConversationComponent* ConversationComponent = IsValid(SpeakerActor)
+			? SpeakerActor->FindComponentByClass<UProtoConversationComponent>()
+			: nullptr;
+		if (IsValid(ConversationComponent) && ConversationComponent->StartConversation(this))
+		{
+			return true;
+		}
+	}
+
 	return FocusedContactable->Contact(GetPawn());
 }
 
@@ -956,6 +1006,23 @@ void AProtoPlayerController::CreateVendorMenu()
 		VendorMenu->AddToViewport(25);
 		VendorMenu->OnCloseRequested.AddUniqueDynamic(this, &ThisClass::HandleVendorMenuCloseRequested);
 		VendorMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void AProtoPlayerController::CreateConversationMenu()
+{
+	if (!ConversationMenuClass)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("CreateConversationMenu skipped: ConversationMenuClass is not set on %s."), *GetNameSafe(this));
+		return;
+	}
+
+	ConversationMenu = CreateWidget<UProtoConversationMenu>(this, ConversationMenuClass);
+	if (IsValid(ConversationMenu))
+	{
+		ConversationMenu->AddToViewport(25);
+		ConversationMenu->OnConversationClosed.AddUniqueDynamic(this, &ThisClass::HandleConversationMenuClosed);
+		ConversationMenu->SetVisibility(ESlateVisibility::Collapsed);
 	}
 }
 
@@ -996,6 +1063,11 @@ void AProtoPlayerController::ShowLootMenu(AActor* LootSource)
 	if (bIsVendorMenuVisible)
 	{
 		HideVendorMenu();
+	}
+
+	if (bIsConversationMenuVisible)
+	{
+		HideConversationMenu();
 	}
 
 	if (!IsValid(LootMenu))
@@ -1096,6 +1168,11 @@ void AProtoPlayerController::ShowVendorMenu(AActor* InVendorActor)
 		HideLootMenu();
 	}
 
+	if (bIsConversationMenuVisible)
+	{
+		HideConversationMenu();
+	}
+
 	if (!IsValid(VendorMenu))
 	{
 		CreateVendorMenu();
@@ -1155,5 +1232,147 @@ void AProtoPlayerController::HideVendorMenu()
 void AProtoPlayerController::HandleVendorMenuCloseRequested()
 {
 	HideVendorMenu();
+}
+
+void AProtoPlayerController::ShowConversationMenu(AActor* SpeakerActor)
+{
+	if (!IsValid(SpeakerActor))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ShowConversationMenu failed: invalid speaker actor."));
+		return;
+	}
+
+	UProtoConversationComponent* ConversationComponent = SpeakerActor->FindComponentByClass<UProtoConversationComponent>();
+	if (!IsValid(ConversationComponent) || !ConversationComponent->CanStartConversation())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ShowConversationMenu failed: %s has no usable conversation component."), *GetNameSafe(SpeakerActor));
+		return;
+	}
+
+	UProtoConversationData* ConversationData = ConversationComponent->GetConversationData();
+	if (!IsValid(ConversationData))
+	{
+		return;
+	}
+
+	if (bIsPlayerMenuVisible)
+	{
+		HidePlayerMenu();
+	}
+
+	if (bIsPauseMenuVisible)
+	{
+		HidePauseMenu();
+	}
+
+	if (bIsLootMenuVisible)
+	{
+		HideLootMenu();
+	}
+
+	if (bIsVendorMenuVisible)
+	{
+		HideVendorMenu();
+	}
+
+	if (!IsValid(ConversationMenu))
+	{
+		CreateConversationMenu();
+	}
+
+	if (!IsValid(ConversationMenu))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ShowConversationMenu failed: ConversationMenu widget could not be created."));
+		return;
+	}
+
+	ConversationMenu->StartConversation(SpeakerActor, ConversationData);
+	ConversationMenu->SetVisibility(ESlateVisibility::Visible);
+	bIsConversationMenuVisible = true;
+	ConversationSpeakerActor = SpeakerActor;
+	if (IsValid(PlayerDisplay))
+	{
+		PlayerDisplay->SetCoreGameplayWidgetsHiddenForConversation(true);
+	}
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(true);
+		ProtoPlayer->SetConversationCameraActive(true);
+	}
+
+	SetIgnoreMoveInput(true);
+	SetIgnoreLookInput(true);
+	bShowMouseCursor = true;
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetWidgetToFocus(ConversationMenu->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	InputMode.SetHideCursorDuringCapture(false);
+	SetInputMode(InputMode);
+
+	UE_LOG(LogTemp, Log, TEXT("Conversation menu opened for %s."), *GetNameSafe(SpeakerActor));
+}
+
+void AProtoPlayerController::HideConversationMenu()
+{
+	if (!IsValid(ConversationMenu))
+	{
+		return;
+	}
+
+	ConversationMenu->SetVisibility(ESlateVisibility::Collapsed);
+	bIsConversationMenuVisible = false;
+	ConversationSpeakerActor = nullptr;
+	if (IsValid(PlayerDisplay))
+	{
+		PlayerDisplay->SetCoreGameplayWidgetsHiddenForConversation(false);
+	}
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetConversationCameraActive(false);
+		ProtoPlayer->SetGameplayInputBlocked(false);
+	}
+
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
+}
+
+void AProtoPlayerController::HandleConversationMenuClosed()
+{
+	HideConversationMenu();
+}
+
+void AProtoPlayerController::UpdateConversationSpeakerFacing(float DeltaSeconds)
+{
+	AActor* SpeakerActor = ConversationSpeakerActor.Get();
+	AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn());
+	if (!IsValid(SpeakerActor) || !IsValid(ProtoPlayer) || !IsValid(ProtoPlayer->GetConversationCamera()))
+	{
+		return;
+	}
+
+	const FVector SpeakerLocation = SpeakerActor->GetActorLocation();
+	const FVector CameraLocation = ProtoPlayer->GetConversationCamera()->GetComponentLocation();
+	FVector DirectionToCamera = CameraLocation - SpeakerLocation;
+	DirectionToCamera.Z = 0.f;
+
+	if (DirectionToCamera.IsNearlyZero())
+	{
+		return;
+	}
+
+	const FRotator TargetRotation = DirectionToCamera.Rotation();
+	const FRotator CurrentRotation = SpeakerActor->GetActorRotation();
+	const FRotator TargetYawRotation(0.f, TargetRotation.Yaw, 0.f);
+	const FRotator CurrentYawRotation(0.f, CurrentRotation.Yaw, 0.f);
+	const FRotator NewRotation = ConversationSpeakerTurnRate <= 0.f
+		? TargetYawRotation
+		: FMath::RInterpConstantTo(CurrentYawRotation, TargetYawRotation, DeltaSeconds, ConversationSpeakerTurnRate);
+
+	SpeakerActor->SetActorRotation(FRotator(CurrentRotation.Pitch, NewRotation.Yaw, CurrentRotation.Roll));
 }
 

@@ -11,6 +11,7 @@ class AProtoPlayer;
 class AProtoCharacter;
 class AActor;
 class UProtoContactableComponent;
+class UProtoConversationMenu;
 class UProtoLootMenu;
 class UProtoMainMenu;
 class UProtoPlayerDisplay;
@@ -157,6 +158,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Vendor")
 	void HideVendorMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Conversation")
+	void ShowConversationMenu(AActor* SpeakerActor);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Conversation")
+	void HideConversationMenu();
 	
 protected:
 	virtual void BeginPlay() override;
@@ -250,6 +257,27 @@ private:
 	void HandleVendorMenuCloseRequested();
 
 	bool bIsVendorMenuVisible = false;
+
+	// Proto | UI | Conversation
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Conversation", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoConversationMenu> ConversationMenu;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|Conversation", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoConversationMenu> ConversationMenuClass;
+
+	void CreateConversationMenu();
+
+	UFUNCTION()
+	void HandleConversationMenuClosed();
+
+	void UpdateConversationSpeakerFacing(float DeltaSeconds);
+
+	bool bIsConversationMenuVisible = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Conversation", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float ConversationSpeakerTurnRate = 360.f;
+
+	TWeakObjectPtr<AActor> ConversationSpeakerActor;
 	
 	// Proto | Combat
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Combat", meta=(AllowPrivateAccess="true", ClampMin="0"))

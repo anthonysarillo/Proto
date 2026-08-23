@@ -5,6 +5,7 @@
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Contact/ProtoContactableData.h"
+#include "Conversation/ProtoConversationData.h"
 #include "Data/Attributes/ProtoChallengeData.h"
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Events/ProtoEventData.h"
@@ -72,6 +73,11 @@ TArray<FText> UProtoDataValidationLibrary::ValidateProtoDataAsset(const UObject*
 	if (const UProtoVendorData* VendorData = Cast<UProtoVendorData>(DataAsset))
 	{
 		return VendorData->ValidateData();
+	}
+
+	if (const UProtoConversationData* ConversationData = Cast<UProtoConversationData>(DataAsset))
+	{
+		return ConversationData->ValidateData();
 	}
 
 	return TArray<FText>();
@@ -157,5 +163,6 @@ bool UProtoDataValidationLibrary::IsSupportedProtoDataAsset(const UObject* DataA
 		|| DataAsset->IsA<UProtoTribeData>()
 		|| DataAsset->IsA<UProtoEnemyData>()
 		|| DataAsset->IsA<UProtoEventData>()
-		|| DataAsset->IsA<UProtoVendorData>();
+		|| DataAsset->IsA<UProtoVendorData>()
+		|| DataAsset->IsA<UProtoConversationData>();
 }

@@ -6,6 +6,7 @@
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactTypes.h"
+#include "Conversation/ProtoConversationComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 
@@ -18,6 +19,7 @@ AProtoNonPlayer::AProtoNonPlayer()
 	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 
 	ContactableComponent = CreateDefaultSubobject<UProtoContactableComponent>("ContactableComponent");
+	ConversationComponent = CreateDefaultSubobject<UProtoConversationComponent>("ConversationComponent");
 }
 
 void AProtoNonPlayer::Die(AActor* DeathInstigator)

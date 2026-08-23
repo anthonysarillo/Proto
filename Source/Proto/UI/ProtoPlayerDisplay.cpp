@@ -63,6 +63,11 @@ void UProtoPlayerDisplay::NativeTick(const FGeometry& MyGeometry, float InDeltaT
 
 void UProtoPlayerDisplay::ShowContactPrompt(const FText& ActionText, const FText& DisplayName, const FText& DetailText)
 {
+	if (bCoreGameplayWidgetsHiddenForConversation)
+	{
+		return;
+	}
+
 	if (!IsValid(ContactSwitcher) || !IsValid(ContactPromptWidget) || !IsValid(ContactActionText) ||
 		!IsValid(ContactDisplayNameText) || !IsValid(ContactDetailLeftBorder) || !IsValid(ContactDetailLeftText) ||
 		!IsValid(ContactDetailRightBorder) || !IsValid(ContactDetailRightText))
@@ -96,6 +101,11 @@ void UProtoPlayerDisplay::ShowCombatPrompt(const FText& CombatText)
 {
 	(void)CombatText;
 
+	if (bCoreGameplayWidgetsHiddenForConversation)
+	{
+		return;
+	}
+
 	if (!IsValid(ContactSwitcher) || !IsValid(CombatPromptWidget) || !IsValid(EnemyHealthWidget))
 	{
 		return;
@@ -109,6 +119,11 @@ void UProtoPlayerDisplay::ShowCombatPrompt(const FText& CombatText)
 
 void UProtoPlayerDisplay::ShowEnemyHealth(AProtoCharacter* EnemyCharacter)
 {
+	if (bCoreGameplayWidgetsHiddenForConversation)
+	{
+		return;
+	}
+
 	if (!IsValid(ContactSwitcher) || !IsValid(CombatPromptWidget) || !IsValid(EnemyHealthWidget) || !IsValid(EnemyCharacter))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("ShowEnemyHealth skipped. ContactSwitcher=%s CombatPromptWidget=%s EnemyHealthWidget=%s EnemyCharacter=%s."),
@@ -193,12 +208,70 @@ void UProtoPlayerDisplay::ApplyDisplaySettings()
 		CrosshairWidget->SetVisibility(DisplaySettings.bShowCrosshair ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
 
+	ApplyCoreGameplayWidgetVisibility();
+
 	ApplyTextBlockStyle(ContactActionText, HudColor, TextSize);
 	ApplyTextBlockStyle(ContactDisplayNameText, HudColor, TextSize);
 	ApplyTextBlockStyle(ContactDetailLeftText, HudColor, TextSize);
 	ApplyTextBlockStyle(ContactDetailRightText, HudColor, TextSize);
 
 	K2_OnDisplaySettingsApplied(DisplaySettings, HudColor);
+}
+
+void UProtoPlayerDisplay::SetCoreGameplayWidgetsHiddenForConversation(bool bHiddenForConversation)
+{
+	bCoreGameplayWidgetsHiddenForConversation = bHiddenForConversation;
+	ApplyCoreGameplayWidgetVisibility();
+}
+
+void UProtoPlayerDisplay::ApplyCoreGameplayWidgetVisibility()
+{
+	if (bCoreGameplayWidgetsHiddenForConversation)
+	{
+		if (IsValid(CrosshairWidget))
+		{
+			CrosshairWidget->SetVisibility(ESlateVisibility::Collapsed);
+		}
+
+		if (IsValid(ContactSwitcher))
+		{
+			ContactSwitcher->SetVisibility(ESlateVisibility::Collapsed);
+		}
+
+		if (IsValid(PlayerHealth))
+		{
+			PlayerHealth->SetVisibility(ESlateVisibility::Collapsed);
+		}
+
+		if (IsValid(EquippedWeaponDisplay))
+		{
+			EquippedWeaponDisplay->SetVisibility(ESlateVisibility::Collapsed);
+		}
+
+		return;
+	}
+
+	const UProtoSettingsSubsystem* SettingsSubsystem = GetGameInstance()
+		? GetGameInstance()->GetSubsystem<UProtoSettingsSubsystem>()
+		: nullptr;
+	const FProtoDisplaySettings DisplaySettings = IsValid(SettingsSubsystem)
+		? SettingsSubsystem->GetDisplaySettings()
+		: FProtoDisplaySettings();
+
+	if (IsValid(CrosshairWidget))
+	{
+		CrosshairWidget->SetVisibility(DisplaySettings.bShowCrosshair ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+
+	if (IsValid(PlayerHealth))
+	{
+		PlayerHealth->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+
+	if (IsValid(EquippedWeaponDisplay))
+	{
+		EquippedWeaponDisplay->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
 }
 
 FLinearColor UProtoPlayerDisplay::GetHudColor(EProtoUIColor HudColorSetting) const

@@ -1,4 +1,4 @@
-// Sarillo Creative COLLECTIONMANAGER_API.
+// Sarillo Creative Co.
 
 #pragma once
 

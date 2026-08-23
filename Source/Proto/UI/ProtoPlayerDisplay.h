@@ -80,6 +80,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|QuestLocationPopup")
 	void QueueLocationDiscoveredPopup(const FText& LocationName, float DisplayTimeOverride = -1.f);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerDisplay")
+	void SetCoreGameplayWidgetsHiddenForConversation(bool bHiddenForConversation);
+
 protected:
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
@@ -158,7 +161,9 @@ private:
 	static void SplitContactDetailText(const FText& DetailText, FText& OutLeftText, FText& OutRightText);
 	static void SetContactDetailVisibility(UBorder* DetailBorder, UTextBlock* DetailTextBlock, const FText& DetailText);
 	void ClearEnemyHealthDisplay();
+	void ApplyCoreGameplayWidgetVisibility();
 
 	bool bShowingEnemyHealth = false;
+	bool bCoreGameplayWidgetsHiddenForConversation = false;
 	float LastEnemyHealthDisplayTime = -1000.f;
 };

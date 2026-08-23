@@ -7,6 +7,7 @@
 #include "ProtoNonPlayer.generated.h"
 
 class UProtoContactableComponent;
+class UProtoConversationComponent;
 class UProtoEnemyData;
 
 UCLASS()
@@ -22,6 +23,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Components")
 	UProtoContactableComponent* GetContactableComponent() const { return ContactableComponent; }
 
+	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Components")
+	UProtoConversationComponent* GetConversationComponent() const { return ConversationComponent; }
+
 protected:
 	UFUNCTION(BlueprintImplementableEvent, Category="Proto|NonPlayer|Death")
 	void K2_OnNonPlayerDied(AActor* DeathInstigator);
@@ -29,6 +33,9 @@ protected:
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoContactableComponent> ContactableComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoConversationComponent> ConversationComponent;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Challenge", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoEnemyData> EnemyData = nullptr;
