@@ -3,11 +3,9 @@
 
 #include "ProtoNonPlayer.h"
 
-#include "Characters/Player/Components/ProtoChallengeComponent.h"
-#include "Characters/Player/Core/ProtoPlayerState.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactTypes.h"
-#include "Data/World/ProtoEnemyData.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 
@@ -38,26 +36,18 @@ void AProtoNonPlayer::Die(AActor* DeathInstigator)
 
 	if (bDisableContactOnDeath && IsValid(ContactableComponent))
 	{
+		const bool bHasLoot = IsValid(GetInventoryComponent()) && GetInventoryComponent()->HasLoot();
 		ContactableComponent->SetRuntimeContactInfo(
 			EProtoContactableType::NonPlayer,
 			ContactableComponent->GetDisplayName(),
+			bHasLoot ? NSLOCTEXT("ProtoNonPlayer", "LootDeadNonPlayerAction", "E) Loot") : FText::GetEmpty(),
 			FText::GetEmpty(),
-			FText::GetEmpty(),
-			false);
+			bHasLoot);
 	}
 
-	if (AProtoCharacter* KillingCharacter = Cast<AProtoCharacter>(DeathInstigator))
-	{
-		if (AProtoPlayerState* ProtoPlayerState = KillingCharacter->GetPlayerState<AProtoPlayerState>())
-		{
-			if (UProtoChallengeComponent* ChallengeComponent = ProtoPlayerState->GetChallengeComponent())
-			{
-				const EProtoEnemyType EnemyType = IsValid(EnemyData) ? EnemyData->EnemyType : EProtoEnemyType::NonPlayer;
-				const FName SpecificEnemyId = IsValid(EnemyData) ? EnemyData->EnemyId : NAME_None;
-				ChallengeComponent->ReportKill(EnemyType, SpecificEnemyId, GetLastDamageWeaponData());
-			}
-		}
-	}
+	AwardKillExperience(DeathInstigator, EnemyData);
+	AwardKillCurrency(DeathInstigator, EnemyData);
+	ReportKillChallengeCredit(DeathInstigator, EnemyData, EProtoEnemyType::NonPlayer);
 
 	K2_OnNonPlayerDied(DeathInstigator);
 

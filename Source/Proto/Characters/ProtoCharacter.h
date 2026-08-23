@@ -6,6 +6,7 @@
 #include "AbilitySystemInterface.h"
 #include "GameplayEffectTypes.h"
 #include "GameFramework/Character.h"
+#include "Types/ProtoEnemyTypes.h"
 #include "ProtoCharacter.generated.h"
 
 class AProtoPlayerController;
@@ -15,6 +16,7 @@ class UGameplayAbility;
 class UProtoAbilitySystemComponent;
 class UProtoAttributeSet;
 class UProtoEquipmentComponent;
+class UProtoEnemyData;
 class UProtoInventoryComponent;
 class UProtoWeaponData;
 
@@ -68,6 +70,9 @@ public:
 	virtual void HandleBackpackChanged(float Backpack, float BackpackMax);
 
 protected:
+	void AwardKillExperience(AActor* DeathInstigator, const UProtoEnemyData* EnemyData) const;
+	void AwardKillCurrency(AActor* DeathInstigator, const UProtoEnemyData* EnemyData) const;
+	void ReportKillChallengeCredit(AActor* DeathInstigator, const UProtoEnemyData* EnemyData, EProtoEnemyType FallbackEnemyType) const;
 
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Character|Components", meta=(AllowPrivateAccess="true"))

@@ -11,6 +11,7 @@ class AProtoPlayer;
 class AProtoCharacter;
 class AActor;
 class UProtoContactableComponent;
+class UProtoLootMenu;
 class UProtoMainMenu;
 class UProtoPlayerDisplay;
 class UProtoPlayerMenu;
@@ -143,6 +144,12 @@ public:
 	// Contact
 	UFUNCTION(BlueprintCallable, Category="Proto|Contact")
 	bool ContactActor();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Loot")
+	void ShowLootMenu(AProtoCharacter* LootSource);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Loot")
+	void HideLootMenu();
 	
 protected:
 	virtual void BeginPlay() override;
@@ -209,6 +216,20 @@ private:
 
 	bool bIsMainMenuVisible = false;
 
+	// Proto | UI | Loot
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoLootMenu> LootMenu;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|Loot", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoLootMenu> LootMenuClass;
+
+	void CreateLootMenu();
+
+	UFUNCTION()
+	void HandleLootMenuCloseRequested();
+
+	bool bIsLootMenuVisible = false;
+	
 	// Proto | Combat
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Combat", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float CombatTargetClearDelay = 6.f;

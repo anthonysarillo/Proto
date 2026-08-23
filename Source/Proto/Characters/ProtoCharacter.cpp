@@ -6,10 +6,14 @@
 #include "Components/ProtoEquipmentComponent.h"
 #include "Components/ProtoInventoryComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Data/World/ProtoEnemyData.h"
 #include "GAS/ProtoAbilitySystemComponent.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Player/Components/ProtoChallengeComponent.h"
+#include "Player/Components/ProtoProgressionComponent.h"
 #include "Player/Core/ProtoPlayerController.h"
+#include "Player/Core/ProtoPlayerState.h"
 
 
 AProtoCharacter::AProtoCharacter()
@@ -119,6 +123,115 @@ bool AProtoCharacter::IsWeaponReadyVisualActive() const
 
 void AProtoCharacter::HandleBackpackChanged(float Backpack, float BackpackMax)
 {
+}
+
+void AProtoCharacter::AwardKillExperience(AActor* DeathInstigator, const UProtoEnemyData* EnemyData) const
+{
+	if (!IsValid(EnemyData) || !EnemyData->bAwardExperienceOnDeath || EnemyData->ExperienceReward <= 0)
+	{
+		return;
+	}
+
+	AProtoCharacter* KillingCharacter = Cast<AProtoCharacter>(DeathInstigator);
+	if (!IsValid(KillingCharacter))
+	{
+		return;
+	}
+
+	AProtoPlayerState* ProtoPlayerState = KillingCharacter->GetPlayerState<AProtoPlayerState>();
+	if (!IsValid(ProtoPlayerState))
+	{
+		return;
+	}
+
+	UProtoProgressionComponent* ProgressionComponent = ProtoPlayerState->GetProgressionComponent();
+	if (!IsValid(ProgressionComponent))
+	{
+		return;
+	}
+
+	const int32 PreviousPlayerLevel = ProgressionComponent->GetPlayerLevel();
+	const int32 PreviousExperience = ProgressionComponent->GetCurrentExperience();
+	const int32 PreviousExperienceRequiredForCurrentLevel = ProgressionComponent->GetExperienceRequiredForCurrentLevel();
+	const int32 PreviousExperienceRequiredForNextLevel = ProgressionComponent->GetExperienceToNextLevel();
+
+	ProgressionComponent->AddExperience(EnemyData->ExperienceReward);
+
+	if (AProtoPlayerController* ProtoPlayerController = KillingCharacter->GetProtoPlayerController())
+	{
+		ProtoPlayerController->ShowExperiencePopup(
+			EnemyData->ExperienceReward,
+			PreviousPlayerLevel,
+			PreviousExperience,
+			PreviousExperienceRequiredForCurrentLevel,
+			PreviousExperienceRequiredForNextLevel,
+			ProgressionComponent->GetPlayerLevel(),
+			ProgressionComponent->GetCurrentExperience(),
+			ProgressionComponent->GetExperienceRequiredForCurrentLevel(),
+			ProgressionComponent->GetExperienceToNextLevel());
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("%s awarded %d kill XP for %s."),
+		*GetNameSafe(KillingCharacter),
+		EnemyData->ExperienceReward,
+		*GetNameSafe(EnemyData));
+}
+
+void AProtoCharacter::AwardKillCurrency(AActor* DeathInstigator, const UProtoEnemyData* EnemyData) const
+{
+	if (!IsValid(EnemyData) || !EnemyData->bAwardCurrencyOnDeath || EnemyData->CurrencyReward <= 0)
+	{
+		return;
+	}
+
+	AProtoCharacter* KillingCharacter = Cast<AProtoCharacter>(DeathInstigator);
+	if (!IsValid(KillingCharacter))
+	{
+		return;
+	}
+
+	UProtoInventoryComponent* InventoryComponent = KillingCharacter->GetInventoryComponent();
+	if (!IsValid(InventoryComponent) || !InventoryComponent->AddCurrency(EnemyData->CurrencyReward))
+	{
+		return;
+	}
+
+	if (AProtoPlayerController* ProtoPlayerController = KillingCharacter->GetProtoPlayerController())
+	{
+		ProtoPlayerController->QueueGameplayPopupMessage(FText::Format(
+			NSLOCTEXT("ProtoCharacter", "KillCurrencyRewardFormat", "+{0} Currency"),
+			FText::AsNumber(EnemyData->CurrencyReward)));
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("%s awarded %d kill currency for %s."),
+		*GetNameSafe(KillingCharacter),
+		EnemyData->CurrencyReward,
+		*GetNameSafe(EnemyData));
+}
+
+void AProtoCharacter::ReportKillChallengeCredit(AActor* DeathInstigator, const UProtoEnemyData* EnemyData, EProtoEnemyType FallbackEnemyType) const
+{
+	AProtoCharacter* KillingCharacter = Cast<AProtoCharacter>(DeathInstigator);
+	if (!IsValid(KillingCharacter))
+	{
+		return;
+	}
+
+	AProtoPlayerState* ProtoPlayerState = KillingCharacter->GetPlayerState<AProtoPlayerState>();
+	if (!IsValid(ProtoPlayerState))
+	{
+		return;
+	}
+
+	UProtoChallengeComponent* ChallengeComponent = ProtoPlayerState->GetChallengeComponent();
+	if (!IsValid(ChallengeComponent))
+	{
+		return;
+	}
+
+	const EProtoEnemyType EnemyType = IsValid(EnemyData) ? EnemyData->EnemyType : FallbackEnemyType;
+	const FName SpecificEnemyId = IsValid(EnemyData) ? EnemyData->EnemyId : NAME_None;
+	ChallengeComponent->ReportKill(EnemyType, SpecificEnemyId, GetLastDamageWeaponData());
 }
 
 void AProtoCharacter::GiveAbilities()

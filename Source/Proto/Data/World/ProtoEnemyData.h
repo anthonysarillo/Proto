@@ -31,6 +31,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy")
 	int32 SortOrder = 0;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Progression", meta=(ClampMin="0"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Rewards")
+	bool bAwardExperienceOnDeath = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Rewards", meta=(ClampMin="0", EditCondition="bAwardExperienceOnDeath"))
 	int32 ExperienceReward = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Rewards")
+	bool bAwardCurrencyOnDeath = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Rewards", meta=(ClampMin="0", EditCondition="bAwardCurrencyOnDeath"))
+	int32 CurrencyReward = 0;
 };

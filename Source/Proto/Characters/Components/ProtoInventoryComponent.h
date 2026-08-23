@@ -58,6 +58,15 @@ public:
 	bool DropItem(UProtoItemData* ItemData, int32 Quantity = 1);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
+	bool TransferItemTo(UProtoInventoryComponent* TargetInventory, const FProtoInventoryEntry& InventoryEntry, int32 Quantity = 1);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
+	bool TransferAllTo(UProtoInventoryComponent* TargetInventory);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory")
+	bool HasLoot() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
 	bool SetWeaponClipAmmo(UProtoItemData* ItemData, int32 ClipAmmo);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")

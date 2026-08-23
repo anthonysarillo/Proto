@@ -21,5 +21,15 @@ TArray<FText> UProtoEnemyData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "MissingDisplayName", "DisplayName is empty."));
 	}
 
+	if (bAwardExperienceOnDeath && ExperienceReward <= 0)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "MissingExperienceReward", "bAwardExperienceOnDeath is true but ExperienceReward is 0."));
+	}
+
+	if (bAwardCurrencyOnDeath && CurrencyReward <= 0)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "MissingCurrencyReward", "bAwardCurrencyOnDeath is true but CurrencyReward is 0."));
+	}
+
 	return Warnings;
 }

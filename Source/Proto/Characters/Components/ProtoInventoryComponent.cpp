@@ -154,6 +154,90 @@ bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity
 	return true;
 }
 
+bool UProtoInventoryComponent::TransferItemTo(UProtoInventoryComponent* TargetInventory, const FProtoInventoryEntry& InventoryEntry, int32 Quantity)
+{
+	if (!IsValid(TargetInventory) || TargetInventory == this || !IsValid(InventoryEntry.ItemData) || Quantity <= 0)
+	{
+		return false;
+	}
+
+	const int32 ExistingIndex = FindItemIndex(InventoryEntry.ItemData);
+	if (!Items.IsValidIndex(ExistingIndex) || Items[ExistingIndex].Quantity <= 0)
+	{
+		return false;
+	}
+
+	const int32 QuantityToTransfer = FMath::Min(Quantity, Items[ExistingIndex].Quantity);
+	if (!TargetInventory->AddItemWithInstanceData(
+		Items[ExistingIndex].ItemData,
+		QuantityToTransfer,
+		Items[ExistingIndex].ClipAmmo,
+		Items[ExistingIndex].Condition))
+	{
+		return false;
+	}
+
+	Items[ExistingIndex].Quantity -= QuantityToTransfer;
+	if (Items[ExistingIndex].Quantity <= 0)
+	{
+		Items.RemoveAt(ExistingIndex);
+	}
+
+	BroadcastInventoryChanged();
+	return true;
+}
+
+bool UProtoInventoryComponent::TransferAllTo(UProtoInventoryComponent* TargetInventory)
+{
+	if (!IsValid(TargetInventory) || TargetInventory == this)
+	{
+		return false;
+	}
+
+	bool bTransferredAnything = false;
+
+	const TArray<FProtoInventoryEntry> ItemsToTransfer = Items;
+	for (const FProtoInventoryEntry& InventoryEntry : ItemsToTransfer)
+	{
+		if (IsValid(InventoryEntry.ItemData) && InventoryEntry.Quantity > 0)
+		{
+			bTransferredAnything |= TransferItemTo(TargetInventory, InventoryEntry, InventoryEntry.Quantity);
+		}
+	}
+
+	if (Currency > 0 && TargetInventory->AddCurrency(Currency))
+	{
+		Currency = 0;
+		OnCurrencyChanged.Broadcast(Currency);
+		bTransferredAnything = true;
+	}
+
+	if (bTransferredAnything)
+	{
+		BroadcastInventoryChanged();
+	}
+
+	return bTransferredAnything;
+}
+
+bool UProtoInventoryComponent::HasLoot() const
+{
+	if (Currency > 0)
+	{
+		return true;
+	}
+
+	for (const FProtoInventoryEntry& InventoryEntry : Items)
+	{
+		if (IsValid(InventoryEntry.ItemData) && InventoryEntry.Quantity > 0)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
 bool UProtoInventoryComponent::SetItemCondition(UProtoItemData* ItemData, float Condition)
 {
 	if (!IsValid(ItemData))

@@ -1,0 +1,137 @@
+﻿// Sarillo Creative Co.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
+#include "ProtoLootMenu.generated.h"
+
+class AProtoCharacter;
+class UButton;
+class UScrollBox;
+class UTextBlock;
+
+UENUM(BlueprintType)
+enum class EProtoLootEntryType : uint8
+{
+	Item,
+	Currency
+};
+
+USTRUCT(BlueprintType)
+struct FProtoLootEntry
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Loot")
+	EProtoLootEntryType EntryType = EProtoLootEntryType::Item;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Loot")
+	FProtoInventoryEntry InventoryEntry;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Loot", meta=(ClampMin="0"))
+	int32 CurrencyAmount = 0;
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoLootEntryClicked, FProtoLootEntry, LootEntry);
+
+UCLASS()
+class PROTO_API UProtoLootEntryWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+	virtual void NativeOnInitialized() override;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Loot")
+	void SetLootEntry(const FProtoLootEntry& NewLootEntry);
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|UI|Loot")
+	FOnProtoLootEntryClicked OnLootEntryClicked;
+
+private:
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UButton> EntryButton;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> EntryNameText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> QuantityText;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Loot", meta=(AllowPrivateAccess="true"))
+	FProtoLootEntry LootEntry;
+
+	UFUNCTION()
+	void HandleEntryButtonClicked();
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProtoLootMenuCloseRequested);
+
+UCLASS()
+class PROTO_API UProtoLootMenu : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+	virtual void NativeOnInitialized() override;
+	virtual void NativeDestruct() override;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Loot")
+	void SetLootContext(AProtoCharacter* NewLootSource, AProtoCharacter* NewLootingCharacter);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Loot")
+	void RefreshLoot();
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|UI|Loot")
+	FOnProtoLootMenuCloseRequested OnCloseRequested;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot")
+	TSubclassOf<UProtoLootEntryWidget> LootEntryClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot|Entries")
+	FMargin LootEntryPadding = FMargin(0.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot|Entries")
+	TEnumAsByte<EHorizontalAlignment> LootEntryHorizontalAlignment = HAlign_Fill;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot|Entries")
+	TEnumAsByte<EVerticalAlignment> LootEntryVerticalAlignment = VAlign_Fill;
+
+private:
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> LootTitleText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UScrollBox> LootScrollBox;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UButton> TakeAllButton;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UButton> CloseButton;
+
+	UPROPERTY(Transient)
+	TObjectPtr<AProtoCharacter> LootSource;
+
+	UPROPERTY(Transient)
+	TObjectPtr<AProtoCharacter> LootingCharacter;
+
+	UProtoInventoryComponent* GetLootSourceInventory() const;
+	UProtoInventoryComponent* GetLootingInventory() const;
+	void CloseIfEmpty();
+	void DisableLootSourceContactIfEmpty() const;
+
+	UFUNCTION()
+	void HandleTakeAllButtonClicked();
+
+	UFUNCTION()
+	void HandleCloseButtonClicked();
+
+	UFUNCTION()
+	void HandleLootEntryClicked(FProtoLootEntry LootEntry);
+
+	UFUNCTION()
+	void HandleLootSourceInventoryChanged();
+};

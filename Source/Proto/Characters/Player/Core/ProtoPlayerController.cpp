@@ -6,6 +6,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
 #include "Blueprint/UserWidget.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Contact/ProtoContactableComponent.h"
@@ -15,6 +16,7 @@
 #include "Subsystems/ProtoSettingsSubsystem.h"
 #include "UI/ProtoPlayerDisplay.h"
 #include "UI/ProtoMainMenu.h"
+#include "UI/ProtoLootMenu.h"
 #include "UI/ProtoPlayerMenu.h"
 #include "UI/ProtoPauseMenu.h"
 
@@ -66,6 +68,7 @@ void AProtoPlayerController::BeginPlay()
 	CreatePlayerDisplay();
 	CreatePlayerMenu();
 	CreatePauseMenu();
+	CreateLootMenu();
 	ApplyGameplayInputMode();
 }
 
@@ -356,6 +359,12 @@ void AProtoPlayerController::CreatePlayerMenu()
 
 void AProtoPlayerController::TogglePlayerMenu()
 {
+	if (bIsLootMenuVisible)
+	{
+		HideLootMenu();
+		return;
+	}
+
 	if (ShouldBlockInGameActions())
 	{
 		return;
@@ -442,6 +451,11 @@ void AProtoPlayerController::CreateMainMenu()
 
 void AProtoPlayerController::ShowMainMenu()
 {
+	if (bIsLootMenuVisible)
+	{
+		HideLootMenu();
+	}
+
 	if (bIsPlayerMenuVisible)
 	{
 		HidePlayerMenu();
@@ -523,7 +537,7 @@ bool AProtoPlayerController::IsCurrentMapMainMenuMap() const
 
 bool AProtoPlayerController::ShouldBlockInGameActions() const
 {
-	return bIsMainMenuVisible || IsCurrentMapMainMenuMap();
+	return bIsMainMenuVisible || bIsLootMenuVisible || IsCurrentMapMainMenuMap();
 }
 
 void AProtoPlayerController::UpdateCombatTarget()
@@ -561,6 +575,7 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	bIsMainMenuVisible = false;
 	bIsPlayerMenuVisible = false;
 	bIsPauseMenuVisible = false;
+	bIsLootMenuVisible = false;
 
 	UGameplayStatics::SetGamePaused(this, false);
 
@@ -575,6 +590,10 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	if (IsValid(PauseMenu))
 	{
 		PauseMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (IsValid(LootMenu))
+	{
+		LootMenu->SetVisibility(ESlateVisibility::Collapsed);
 	}
 
 	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
@@ -591,6 +610,12 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 
 void AProtoPlayerController::TogglePauseMenu()
 {
+	if (bIsLootMenuVisible)
+	{
+		HideLootMenu();
+		return;
+	}
+
 	if (ShouldBlockInGameActions())
 	{
 		return;
@@ -616,6 +641,11 @@ void AProtoPlayerController::ShowPauseMenu()
 	if (bIsPlayerMenuVisible)
 	{
 		HidePlayerMenu();
+	}
+
+	if (bIsLootMenuVisible)
+	{
+		HideLootMenu();
 	}
 
 	if (!IsValid(PauseMenu))
@@ -775,6 +805,116 @@ bool AProtoPlayerController::ContactActor()
 		return false;
 	}
 
+	AProtoCharacter* ContactedCharacter = Cast<AProtoCharacter>(FocusedContactable->GetOwner());
+	if (IsValid(ContactedCharacter) && ContactedCharacter->IsDead())
+	{
+		UProtoInventoryComponent* SourceInventory = ContactedCharacter->GetInventoryComponent();
+		if (IsValid(SourceInventory) && SourceInventory->HasLoot())
+		{
+			ShowLootMenu(ContactedCharacter);
+			return true;
+		}
+
+		return false;
+	}
+
 	return FocusedContactable->Contact(GetPawn());
+}
+
+void AProtoPlayerController::CreateLootMenu()
+{
+	if (!LootMenuClass)
+	{
+		return;
+	}
+
+	LootMenu = CreateWidget<UProtoLootMenu>(this, LootMenuClass);
+	if (IsValid(LootMenu))
+	{
+		LootMenu->AddToViewport(25);
+		LootMenu->OnCloseRequested.AddUniqueDynamic(this, &ThisClass::HandleLootMenuCloseRequested);
+		LootMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void AProtoPlayerController::ShowLootMenu(AProtoCharacter* LootSource)
+{
+	if (!IsValid(LootSource) || !LootSource->IsDead())
+	{
+		return;
+	}
+
+	UProtoInventoryComponent* SourceInventory = LootSource->GetInventoryComponent();
+	if (!IsValid(SourceInventory) || !SourceInventory->HasLoot())
+	{
+		return;
+	}
+
+	if (bIsPlayerMenuVisible)
+	{
+		HidePlayerMenu();
+	}
+
+	if (bIsPauseMenuVisible)
+	{
+		HidePauseMenu();
+	}
+
+	if (!IsValid(LootMenu))
+	{
+		CreateLootMenu();
+	}
+
+	if (!IsValid(LootMenu))
+	{
+		return;
+	}
+
+	LootMenu->SetLootContext(LootSource, Cast<AProtoCharacter>(GetPawn()));
+	LootMenu->SetVisibility(ESlateVisibility::Visible);
+	bIsLootMenuVisible = true;
+	HidePlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(true);
+	}
+
+	SetIgnoreMoveInput(true);
+	SetIgnoreLookInput(true);
+	bShowMouseCursor = true;
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetWidgetToFocus(LootMenu->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	InputMode.SetHideCursorDuringCapture(false);
+	SetInputMode(InputMode);
+}
+
+void AProtoPlayerController::HideLootMenu()
+{
+	if (!IsValid(LootMenu))
+	{
+		return;
+	}
+
+	LootMenu->SetVisibility(ESlateVisibility::Collapsed);
+	bIsLootMenuVisible = false;
+	ShowPlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(false);
+	}
+
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
+}
+
+void AProtoPlayerController::HandleLootMenuCloseRequested()
+{
+	HideLootMenu();
 }
 
