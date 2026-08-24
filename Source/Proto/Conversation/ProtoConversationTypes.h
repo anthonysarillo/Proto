@@ -4,8 +4,11 @@
 
 #include "CoreMinimal.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "GameplayTagContainer.h"
 #include "ProtoConversationTypes.generated.h"
 
+class UProtoEventData;
+class UProtoQuestData;
 class UProtoTalentData;
 
 UENUM(BlueprintType)
@@ -16,6 +19,16 @@ enum class EProtoConversationEmotion : uint8
 	Angry,
 	Sad,
 	Afraid
+};
+
+UENUM(BlueprintType)
+enum class EProtoConversationQuestAction : uint8
+{
+	None,
+	StartQuest,
+	AdvanceByEvent,
+	CompleteQuest,
+	FailQuest
 };
 
 USTRUCT(BlueprintType)
@@ -56,8 +69,29 @@ struct FProtoConversationTopic
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation")
 	bool bOpensVendor = false;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation")
+	bool bSelectOnce = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation", meta=(EditCondition="bSelectOnce"))
+	bool bHideAfterSelected = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation")
+	TObjectPtr<UProtoEventData> EventToRecord = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Quest")
+	EProtoConversationQuestAction QuestAction = EProtoConversationQuestAction::None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Quest", meta=(EditCondition="QuestAction!=EProtoConversationQuestAction::None", EditConditionHides))
+	TObjectPtr<UProtoQuestData> QuestData = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Quest", meta=(EditCondition="QuestAction==EProtoConversationQuestAction::AdvanceByEvent", EditConditionHides))
+	FGameplayTag QuestEventTag;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks")
 	bool bRequiresHumanCheck = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks", meta=(EditCondition="bRequiresHumanCheck||bRequiresTalentCheck"))
+	bool bDisableWhenChecksFail = true;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks", meta=(EditCondition="bRequiresHumanCheck"))
 	EProtoHumanAttribute RequiredHumanAttribute = EProtoHumanAttribute::Muscle;

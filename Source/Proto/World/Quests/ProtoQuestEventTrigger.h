@@ -7,6 +7,7 @@
 #include "GameplayTagContainer.h"
 #include "ProtoQuestEventTrigger.generated.h"
 
+class AProtoPlayer;
 class UBoxComponent;
 class UProtoQuestData;
 
@@ -40,9 +41,20 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
 	bool bTriggerOnce = true;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
+	bool bAdvanceIfPlayerAlreadyOverlapping = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Quest", meta=(AllowPrivateAccess="true", ClampMin="0.05"))
+	float AlreadyOverlappingCheckRate = 0.25f;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
 	bool bHasTriggered = false;
 
 	UFUNCTION()
 	void HandleTriggerBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
+
+	void HandleAlreadyOverlappingCheck();
+	bool TryRunQuestTrigger(AProtoPlayer* Player);
+
+	FTimerHandle AlreadyOverlappingTimerHandle;
 };

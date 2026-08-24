@@ -6,6 +6,7 @@
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
 #include "Components/BoxComponent.h"
+#include "TimerManager.h"
 
 AProtoQuestEventTrigger::AProtoQuestEventTrigger()
 {
@@ -30,6 +31,16 @@ void AProtoQuestEventTrigger::BeginPlay()
 	{
 		TriggerBox->OnComponentBeginOverlap.AddDynamic(this, &ThisClass::HandleTriggerBeginOverlap);
 	}
+
+	if (bAdvanceIfPlayerAlreadyOverlapping && IsValid(TriggerBox) && GetWorld())
+	{
+		GetWorld()->GetTimerManager().SetTimer(
+			AlreadyOverlappingTimerHandle,
+			this,
+			&ThisClass::HandleAlreadyOverlappingCheck,
+			AlreadyOverlappingCheckRate,
+			true);
+	}
 }
 
 void AProtoQuestEventTrigger::HandleTriggerBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
@@ -45,15 +56,59 @@ void AProtoQuestEventTrigger::HandleTriggerBeginOverlap(UPrimitiveComponent* Ove
 		return;
 	}
 
-	UProtoQuestComponent* QuestComponent = Player->GetQuestComponent();
-	if (!IsValid(QuestComponent))
+	TryRunQuestTrigger(Player);
+}
+
+void AProtoQuestEventTrigger::HandleAlreadyOverlappingCheck()
+{
+	if (bTriggerOnce && bHasTriggered)
+	{
+		if (GetWorld())
+		{
+			GetWorld()->GetTimerManager().ClearTimer(AlreadyOverlappingTimerHandle);
+		}
+		return;
+	}
+
+	if (!IsValid(TriggerBox))
 	{
 		return;
 	}
 
-	if (bTriggerOnce)
+	TArray<AActor*> OverlappingActors;
+	TriggerBox->GetOverlappingActors(OverlappingActors, AProtoPlayer::StaticClass());
+	for (AActor* OverlappingActor : OverlappingActors)
 	{
-		bHasTriggered = true;
+		if (AProtoPlayer* Player = Cast<AProtoPlayer>(OverlappingActor))
+		{
+			if (TryRunQuestTrigger(Player) && bTriggerOnce)
+			{
+				if (GetWorld())
+				{
+					GetWorld()->GetTimerManager().ClearTimer(AlreadyOverlappingTimerHandle);
+				}
+				return;
+			}
+		}
+	}
+}
+
+bool AProtoQuestEventTrigger::TryRunQuestTrigger(AProtoPlayer* Player)
+{
+	if (bTriggerOnce && bHasTriggered)
+	{
+		return false;
+	}
+
+	if (!IsValid(Player))
+	{
+		return false;
+	}
+
+	UProtoQuestComponent* QuestComponent = Player->GetQuestComponent();
+	if (!IsValid(QuestComponent))
+	{
+		return false;
 	}
 
 	bool bDidQuestWork = false;
@@ -69,8 +124,10 @@ void AProtoQuestEventTrigger::HandleTriggerBeginOverlap(UPrimitiveComponent* Ove
 			: QuestComponent->AdvanceQuestByEvent(QuestEventTag);
 	}
 
-	if (!bTriggerOnce)
+	if (bDidQuestWork)
 	{
-		bHasTriggered = bDidQuestWork;
+		bHasTriggered = true;
 	}
+
+	return bDidQuestWork;
 }

@@ -277,7 +277,15 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Conversation", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float ConversationSpeakerTurnRate = 360.f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Conversation|Camera", meta=(AllowPrivateAccess="true", ClampMin="1"))
+	float ConversationCameraTargetHeight = 70.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Conversation|Camera", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float ConversationCameraLookAtRate = 180.f;
+
 	TWeakObjectPtr<AActor> ConversationSpeakerActor;
+	FRotator PreConversationControlRotation = FRotator::ZeroRotator;
+	bool bHasPreConversationControlRotation = false;
 	
 	// Proto | Combat
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Combat", meta=(AllowPrivateAccess="true", ClampMin="0"))

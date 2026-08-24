@@ -1290,6 +1290,8 @@ void AProtoPlayerController::ShowConversationMenu(AActor* SpeakerActor)
 	ConversationMenu->SetVisibility(ESlateVisibility::Visible);
 	bIsConversationMenuVisible = true;
 	ConversationSpeakerActor = SpeakerActor;
+	PreConversationControlRotation = GetControlRotation();
+	bHasPreConversationControlRotation = true;
 	if (IsValid(PlayerDisplay))
 	{
 		PlayerDisplay->SetCoreGameplayWidgetsHiddenForConversation(true);
@@ -1335,6 +1337,12 @@ void AProtoPlayerController::HideConversationMenu()
 		ProtoPlayer->SetGameplayInputBlocked(false);
 	}
 
+	if (bHasPreConversationControlRotation)
+	{
+		SetControlRotation(PreConversationControlRotation);
+		bHasPreConversationControlRotation = false;
+	}
+
 	ResetIgnoreMoveInput();
 	ResetIgnoreLookInput();
 	bShowMouseCursor = false;
@@ -1356,7 +1364,22 @@ void AProtoPlayerController::UpdateConversationSpeakerFacing(float DeltaSeconds)
 	}
 
 	const FVector SpeakerLocation = SpeakerActor->GetActorLocation();
-	const FVector CameraLocation = ProtoPlayer->GetConversationCamera()->GetComponentLocation();
+	const FVector ConversationTargetLocation = SpeakerLocation + FVector(0.f, 0.f, ConversationCameraTargetHeight);
+	UProtoPlayerCameraComponent* ConversationCamera = ProtoPlayer->GetConversationCamera();
+	const FVector CameraLocation = ConversationCamera->GetComponentLocation();
+
+	if ((ConversationTargetLocation - CameraLocation).IsNearlyZero())
+	{
+		return;
+	}
+
+	const FRotator DesiredCameraRotation = (ConversationTargetLocation - CameraLocation).Rotation();
+	const FRotator CurrentControlRotation = GetControlRotation();
+	const FRotator NewCameraRotation = ConversationCameraLookAtRate <= 0.f
+		? DesiredCameraRotation
+		: FMath::RInterpConstantTo(CurrentControlRotation, DesiredCameraRotation, DeltaSeconds, ConversationCameraLookAtRate);
+	SetControlRotation(NewCameraRotation);
+
 	FVector DirectionToCamera = CameraLocation - SpeakerLocation;
 	DirectionToCamera.Z = 0.f;
 

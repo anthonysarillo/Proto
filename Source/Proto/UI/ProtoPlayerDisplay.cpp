@@ -245,7 +245,7 @@ void UProtoPlayerDisplay::ApplyCoreGameplayWidgetVisibility()
 
 		if (IsValid(EquippedWeaponDisplay))
 		{
-			EquippedWeaponDisplay->SetVisibility(ESlateVisibility::Collapsed);
+			EquippedWeaponDisplay->SetHiddenForConversation(true);
 		}
 
 		return;
@@ -270,7 +270,7 @@ void UProtoPlayerDisplay::ApplyCoreGameplayWidgetVisibility()
 
 	if (IsValid(EquippedWeaponDisplay))
 	{
-		EquippedWeaponDisplay->SetVisibility(ESlateVisibility::HitTestInvisible);
+		EquippedWeaponDisplay->SetHiddenForConversation(false);
 	}
 }
 

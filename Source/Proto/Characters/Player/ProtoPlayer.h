@@ -130,6 +130,10 @@ private:
 	
 	void SetFirstPersonView(bool bUseFirstPersonView);
 	void SetSupplementalCamerasInactive();
+	void SetPlayerMeshHiddenForConversation(bool bHiddenForConversation);
+
+	bool bConversationMeshHiddenApplied = false;
+	bool bPlayerMeshWasHiddenBeforeConversation = false;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Input", meta=(AllowPrivateAccess="true"))
 	bool bGameplayInputBlocked = false;

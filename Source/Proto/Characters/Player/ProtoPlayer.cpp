@@ -13,6 +13,7 @@
 #include "Core/ProtoPlayerController.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "AbilitySystemComponent.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
@@ -487,6 +488,7 @@ void AProtoPlayer::SetConversationCameraActive(bool bUseConversationCamera)
 
 	if (!bUseConversationCamera)
 	{
+		SetPlayerMeshHiddenForConversation(false);
 		RestoreGameplayCamera();
 		return;
 	}
@@ -506,6 +508,8 @@ void AProtoPlayer::SetConversationCameraActive(bool bUseConversationCamera)
 	{
 		ConversationCamera->SetActive(true);
 	}
+
+	SetPlayerMeshHiddenForConversation(true);
 }
 
 void AProtoPlayer::RestoreGameplayCamera()
@@ -516,6 +520,7 @@ void AProtoPlayer::RestoreGameplayCamera()
 	}
 
 	SetSupplementalCamerasInactive();
+	SetPlayerMeshHiddenForConversation(false);
 
 	if (IsValid(ThirdPersonCamera))
 	{
@@ -525,6 +530,35 @@ void AProtoPlayer::RestoreGameplayCamera()
 	{
 		FirstPersonCamera->SetActive(bUsingFirstPersonView);
 	}
+}
+
+void AProtoPlayer::SetPlayerMeshHiddenForConversation(bool bHiddenForConversation)
+{
+	USkeletalMeshComponent* PlayerMesh = GetMesh();
+	if (!IsValid(PlayerMesh))
+	{
+		return;
+	}
+
+	if (bHiddenForConversation)
+	{
+		if (!bConversationMeshHiddenApplied)
+		{
+			bPlayerMeshWasHiddenBeforeConversation = PlayerMesh->bHiddenInGame;
+			bConversationMeshHiddenApplied = true;
+		}
+
+		PlayerMesh->SetHiddenInGame(true, false);
+		return;
+	}
+
+	if (!bConversationMeshHiddenApplied)
+	{
+		return;
+	}
+
+	PlayerMesh->SetHiddenInGame(bPlayerMeshWasHiddenBeforeConversation, false);
+	bConversationMeshHiddenApplied = false;
 }
 
 void AProtoPlayer::SetSupplementalCamerasInactive()

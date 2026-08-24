@@ -25,6 +25,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|EquippedWeapon")
 	void RefreshEquippedWeaponDisplay();
 
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|EquippedWeapon")
+	void SetHiddenForConversation(bool bNewHiddenForConversation);
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
@@ -54,6 +57,8 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoEquipmentComponent> BoundEquipmentComponent = nullptr;
 
+	bool bHiddenForConversation = false;
+
 	UFUNCTION()
 	void HandleEquippedWeaponChanged(UProtoWeaponData* EquippedWeaponData);
 
@@ -66,4 +71,5 @@ private:
 	void BindEquipmentDelegates();
 	void UnbindEquipmentDelegates();
 	void RefreshBorderVisibility();
+	void CollapseWeaponDisplayWidgets();
 };

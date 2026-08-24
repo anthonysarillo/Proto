@@ -3,17 +3,23 @@
 #include "UI/ProtoConversationMenu.h"
 
 #include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Characters/Player/Components/ProtoEventComponent.h"
+#include "Characters/Player/Components/ProtoQuestComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
+#include "Characters/Player/ProtoPlayer.h"
 #include "Components/Button.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
 #include "Contact/ProtoContactableComponent.h"
+#include "Conversation/ProtoConversationComponent.h"
 #include "Conversation/ProtoConversationData.h"
 #include "Data/Attributes/ProtoTalentData.h"
+#include "Data/Events/ProtoEventData.h"
+#include "Data/Quests/ProtoQuestData.h"
 #include "TimerManager.h"
 
 void UProtoConversationResponseEntry::NativeOnInitialized()
@@ -26,7 +32,7 @@ void UProtoConversationResponseEntry::NativeOnInitialized()
 	}
 }
 
-void UProtoConversationResponseEntry::SetResponseTopic(const FProtoConversationTopic& NewResponseTopic, AProtoPlayerState* InteractingPlayerState)
+void UProtoConversationResponseEntry::SetResponseTopic(const FProtoConversationTopic& NewResponseTopic, AProtoPlayerState* InteractingPlayerState, bool bAlreadySelected)
 {
 	ResponseTopic = NewResponseTopic;
 
@@ -44,6 +50,11 @@ void UProtoConversationResponseEntry::SetResponseTopic(const FProtoConversationT
 
 	SetCheckText(HumanCheckText, BuildHumanCheckText(ResponseTopic, HumanComponent));
 	SetCheckText(TalentCheckText, BuildTalentCheckText(ResponseTopic, TalentComponent));
+
+	if (IsValid(ResponseButton))
+	{
+		ResponseButton->SetIsEnabled(CanSelectResponse(ResponseTopic, HumanComponent, TalentComponent, bAlreadySelected));
+	}
 }
 
 FText UProtoConversationResponseEntry::BuildHumanCheckText(const FProtoConversationTopic& Topic, const UProtoHumanComponent* HumanComponent) const
@@ -84,6 +95,43 @@ FText UProtoConversationResponseEntry::BuildTalentCheckText(const FProtoConversa
 		TalentName,
 		FText::AsNumber(CurrentValue),
 		FText::AsNumber(Topic.RequiredTalentValue));
+}
+
+bool UProtoConversationResponseEntry::CanSelectResponse(const FProtoConversationTopic& Topic, const UProtoHumanComponent* HumanComponent, const UProtoTalentComponent* TalentComponent, bool bAlreadySelected) const
+{
+	if (Topic.bSelectOnce && bAlreadySelected)
+	{
+		return false;
+	}
+
+	if (!Topic.bDisableWhenChecksFail)
+	{
+		return true;
+	}
+
+	if (Topic.bRequiresHumanCheck)
+	{
+		const int32 CurrentHumanValue = IsValid(HumanComponent)
+			? HumanComponent->GetEffectiveValue(Topic.RequiredHumanAttribute)
+			: 0;
+		if (CurrentHumanValue < Topic.RequiredHumanValue)
+		{
+			return false;
+		}
+	}
+
+	if (Topic.bRequiresTalentCheck)
+	{
+		const int32 CurrentTalentValue = IsValid(TalentComponent) && IsValid(Topic.RequiredTalent)
+			? TalentComponent->GetTalentValue(Topic.RequiredTalent)
+			: 0;
+		if (CurrentTalentValue < Topic.RequiredTalentValue)
+		{
+			return false;
+		}
+	}
+
+	return true;
 }
 
 FText UProtoConversationResponseEntry::GetHumanAttributeDisplayName(EProtoHumanAttribute HumanAttribute) const
@@ -170,6 +218,7 @@ void UProtoConversationMenu::EndConversation()
 	}
 
 	CurrentTopicId = NAME_None;
+	ReturnToParentTopicIdAfterSpeakerLine = NAME_None;
 	bPendingEndAfterSpeakerLine = false;
 	bPendingOpenVendorAfterSpeakerLine = false;
 	SpeakerActor = nullptr;
@@ -180,8 +229,10 @@ void UProtoConversationMenu::EndConversation()
 void UProtoConversationMenu::ShowTopic(const FProtoConversationTopic& Topic)
 {
 	CurrentTopicId = Topic.TopicId;
+	ReturnToParentTopicIdAfterSpeakerLine = Topic.ParentTopicId;
 	bPendingEndAfterSpeakerLine = Topic.bEndsConversation;
 	bPendingOpenVendorAfterSpeakerLine = Topic.bOpensVendor;
+	ApplyTopicActions(Topic);
 
 	if (GetWorld())
 	{
@@ -219,28 +270,37 @@ void UProtoConversationMenu::ShowTopic(const FProtoConversationTopic& Topic)
 	}
 }
 
-void UProtoConversationMenu::RebuildResponses()
+int32 UProtoConversationMenu::RebuildResponses()
 {
 	if (!IsValid(ResponseScrollBox))
 	{
-		return;
+		return 0;
 	}
 
 	ResponseScrollBox->ClearChildren();
 	if (!IsValid(ConversationData) || !ResponseEntryClass)
 	{
-		return;
+		return 0;
 	}
 
+	int32 AddedResponseCount = 0;
 	for (const FProtoConversationTopic& ResponseTopic : ConversationData->GetResponsesForTopic(CurrentTopicId))
 	{
+		const UProtoConversationComponent* SpeakerConversationComponent = GetSpeakerConversationComponent();
+		const bool bAlreadySelected = IsValid(SpeakerConversationComponent)
+			&& SpeakerConversationComponent->HasSelectedOneTimeTopic(ResponseTopic.TopicId);
+		if (ResponseTopic.bSelectOnce && ResponseTopic.bHideAfterSelected && bAlreadySelected)
+		{
+			continue;
+		}
+
 		UProtoConversationResponseEntry* ResponseEntry = CreateWidget<UProtoConversationResponseEntry>(GetOwningPlayer(), ResponseEntryClass);
 		if (!IsValid(ResponseEntry))
 		{
 			continue;
 		}
 
-		ResponseEntry->SetResponseTopic(ResponseTopic, GetProtoPlayerState());
+		ResponseEntry->SetResponseTopic(ResponseTopic, GetProtoPlayerState(), bAlreadySelected);
 		ResponseEntry->OnResponseClicked.AddUniqueDynamic(this, &ThisClass::HandleResponseClicked);
 
 		if (UScrollBoxSlot* EntrySlot = Cast<UScrollBoxSlot>(ResponseScrollBox->AddChild(ResponseEntry)))
@@ -249,7 +309,11 @@ void UProtoConversationMenu::RebuildResponses()
 			EntrySlot->SetHorizontalAlignment(ResponseEntryHorizontalAlignment);
 			EntrySlot->SetVerticalAlignment(ResponseEntryVerticalAlignment);
 		}
+
+		++AddedResponseCount;
 	}
+
+	return AddedResponseCount;
 }
 
 void UProtoConversationMenu::ShowResponsesForCurrentTopic()
@@ -274,7 +338,13 @@ void UProtoConversationMenu::ShowResponsesForCurrentTopic()
 		return;
 	}
 
-	RebuildResponses();
+	int32 AddedResponseCount = RebuildResponses();
+	if (AddedResponseCount <= 0 && ReturnToParentTopicIdAfterSpeakerLine != NAME_None)
+	{
+		CurrentTopicId = ReturnToParentTopicIdAfterSpeakerLine;
+		ReturnToParentTopicIdAfterSpeakerLine = NAME_None;
+		AddedResponseCount = RebuildResponses();
+	}
 
 	if (IsValid(ConversationSwitcher) && IsValid(ResponseListWidget))
 	{
@@ -323,11 +393,126 @@ AProtoPlayerState* UProtoConversationMenu::GetProtoPlayerState() const
 	return IsValid(ProtoPlayerController) ? ProtoPlayerController->GetPlayerState<AProtoPlayerState>() : nullptr;
 }
 
+UProtoConversationComponent* UProtoConversationMenu::GetSpeakerConversationComponent() const
+{
+	return IsValid(SpeakerActor)
+		? SpeakerActor->FindComponentByClass<UProtoConversationComponent>()
+		: nullptr;
+}
+
+bool UProtoConversationMenu::CanSelectResponse(const FProtoConversationTopic& ResponseTopic) const
+{
+	const UProtoConversationComponent* SpeakerConversationComponent = GetSpeakerConversationComponent();
+	if (ResponseTopic.bSelectOnce
+		&& IsValid(SpeakerConversationComponent)
+		&& SpeakerConversationComponent->HasSelectedOneTimeTopic(ResponseTopic.TopicId))
+	{
+		return false;
+	}
+
+	if (!ResponseTopic.bDisableWhenChecksFail)
+	{
+		return true;
+	}
+
+	const AProtoPlayerState* ProtoPlayerState = GetProtoPlayerState();
+	const UProtoHumanComponent* HumanComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetHumanComponent()
+		: nullptr;
+	const UProtoTalentComponent* TalentComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetTalentComponent()
+		: nullptr;
+
+	if (ResponseTopic.bRequiresHumanCheck)
+	{
+		const int32 CurrentHumanValue = IsValid(HumanComponent)
+			? HumanComponent->GetEffectiveValue(ResponseTopic.RequiredHumanAttribute)
+			: 0;
+		if (CurrentHumanValue < ResponseTopic.RequiredHumanValue)
+		{
+			return false;
+		}
+	}
+
+	if (ResponseTopic.bRequiresTalentCheck)
+	{
+		const int32 CurrentTalentValue = IsValid(TalentComponent) && IsValid(ResponseTopic.RequiredTalent)
+			? TalentComponent->GetTalentValue(ResponseTopic.RequiredTalent)
+			: 0;
+		if (CurrentTalentValue < ResponseTopic.RequiredTalentValue)
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+void UProtoConversationMenu::ApplyTopicActions(const FProtoConversationTopic& Topic)
+{
+	AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController();
+	AProtoPlayer* ProtoPlayer = IsValid(ProtoPlayerController)
+		? Cast<AProtoPlayer>(ProtoPlayerController->GetPawn())
+		: nullptr;
+	AProtoPlayerState* ProtoPlayerState = GetProtoPlayerState();
+
+	if (Topic.bSelectOnce)
+	{
+		if (UProtoConversationComponent* SpeakerConversationComponent = GetSpeakerConversationComponent())
+		{
+			SpeakerConversationComponent->MarkOneTimeTopicSelected(Topic.TopicId);
+		}
+	}
+
+	if (IsValid(Topic.EventToRecord) && IsValid(ProtoPlayerState) && IsValid(ProtoPlayerState->GetEventComponent()))
+	{
+		ProtoPlayerState->GetEventComponent()->RecordEvent(Topic.EventToRecord, ProtoPlayer, SpeakerActor);
+	}
+
+	UProtoQuestComponent* QuestComponent = IsValid(ProtoPlayer)
+		? ProtoPlayer->GetQuestComponent()
+		: nullptr;
+	if (!IsValid(QuestComponent))
+	{
+		return;
+	}
+
+	switch (Topic.QuestAction)
+	{
+	case EProtoConversationQuestAction::StartQuest:
+		QuestComponent->StartQuest(Topic.QuestData);
+		break;
+	case EProtoConversationQuestAction::AdvanceByEvent:
+		if (IsValid(Topic.QuestData))
+		{
+			QuestComponent->AdvanceSpecificQuestByEvent(Topic.QuestData, Topic.QuestEventTag);
+		}
+		else
+		{
+			QuestComponent->AdvanceQuestByEvent(Topic.QuestEventTag);
+		}
+		break;
+	case EProtoConversationQuestAction::CompleteQuest:
+		QuestComponent->CompleteQuest(Topic.QuestData);
+		break;
+	case EProtoConversationQuestAction::FailQuest:
+		QuestComponent->FailQuest(Topic.QuestData);
+		break;
+	default:
+		break;
+	}
+}
+
 void UProtoConversationMenu::HandleResponseClicked(FProtoConversationTopic ResponseTopic)
 {
 	if (!IsValid(ConversationData))
 	{
 		EndConversation();
+		return;
+	}
+
+	if (!CanSelectResponse(ResponseTopic))
+	{
 		return;
 	}
 

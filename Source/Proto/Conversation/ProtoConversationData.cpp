@@ -2,7 +2,9 @@
 
 #include "Conversation/ProtoConversationData.h"
 
+#include "Data/Events/ProtoEventData.h"
 #include "Data/Attributes/ProtoTalentData.h"
+#include "Data/Quests/ProtoQuestData.h"
 
 TArray<FText> UProtoConversationData::ValidateData() const
 {
@@ -65,6 +67,23 @@ TArray<FText> UProtoConversationData::ValidateData() const
 			{
 				Warnings.Add(FText::Format(
 					NSLOCTEXT("ProtoConversationValidation", "InvalidTalentCheckValue", "Topic {0} has a Talent check with no required value."),
+					FText::FromName(Topic.TopicId)));
+			}
+		}
+
+		if (Topic.QuestAction != EProtoConversationQuestAction::None)
+		{
+			if (Topic.QuestAction != EProtoConversationQuestAction::AdvanceByEvent && !IsValid(Topic.QuestData))
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoConversationValidation", "MissingQuestActionData", "Topic {0} has a QuestAction with no QuestData."),
+					FText::FromName(Topic.TopicId)));
+			}
+
+			if (Topic.QuestAction == EProtoConversationQuestAction::AdvanceByEvent && !Topic.QuestEventTag.IsValid())
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoConversationValidation", "MissingQuestEventTag", "Topic {0} advances a quest by event but has no QuestEventTag."),
 					FText::FromName(Topic.TopicId)));
 			}
 		}

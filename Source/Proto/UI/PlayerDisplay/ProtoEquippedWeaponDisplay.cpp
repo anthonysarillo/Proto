@@ -41,6 +41,13 @@ void UProtoEquippedWeaponDisplay::SetOwningProtoPlayer(AProtoPlayer* NewOwningPr
 
 void UProtoEquippedWeaponDisplay::RefreshEquippedWeaponDisplay()
 {
+	if (bHiddenForConversation)
+	{
+		CollapseWeaponDisplayWidgets();
+		SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+
 	UProtoWeaponData* EquippedWeaponData = nullptr;
 	int32 ClipAmmo = 0;
 	int32 ReserveAmmo = 0;
@@ -65,6 +72,7 @@ void UProtoEquippedWeaponDisplay::RefreshEquippedWeaponDisplay()
 		EquippedWeaponNameText->SetText(bShouldShowWeaponInfo && IsValid(EquippedWeaponData)
 			? EquippedWeaponData->DisplayName
 			: FText::GetEmpty());
+		EquippedWeaponNameText->SetVisibility(ESlateVisibility::HitTestInvisible);
 	}
 
 	if (IsValid(EquippedWeaponAmmoText))
@@ -92,6 +100,12 @@ void UProtoEquippedWeaponDisplay::RefreshEquippedWeaponDisplay()
 	}
 
 	RefreshBorderVisibility();
+}
+
+void UProtoEquippedWeaponDisplay::SetHiddenForConversation(bool bNewHiddenForConversation)
+{
+	bHiddenForConversation = bNewHiddenForConversation;
+	RefreshEquippedWeaponDisplay();
 }
 
 void UProtoEquippedWeaponDisplay::HandleEquippedWeaponChanged(UProtoWeaponData* EquippedWeaponData)
@@ -137,6 +151,13 @@ void UProtoEquippedWeaponDisplay::UnbindEquipmentDelegates()
 
 void UProtoEquippedWeaponDisplay::RefreshBorderVisibility()
 {
+	if (bHiddenForConversation)
+	{
+		CollapseWeaponDisplayWidgets();
+		SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+
 	SetVisibility(ESlateVisibility::HitTestInvisible);
 
 	if (IsValid(EquippedWeaponDurabilityBorder))
@@ -152,5 +173,40 @@ void UProtoEquippedWeaponDisplay::RefreshBorderVisibility()
 	if (IsValid(EquippedWeaponAmmoBorder))
 	{
 		EquippedWeaponAmmoBorder->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+}
+
+void UProtoEquippedWeaponDisplay::CollapseWeaponDisplayWidgets()
+{
+	if (IsValid(EquippedWeaponDurabilityBorder))
+	{
+		EquippedWeaponDurabilityBorder->SetVisibility(ESlateVisibility::Collapsed);
+	}
+
+	if (IsValid(EquippedWeaponNameBorder))
+	{
+		EquippedWeaponNameBorder->SetVisibility(ESlateVisibility::Collapsed);
+	}
+
+	if (IsValid(EquippedWeaponAmmoBorder))
+	{
+		EquippedWeaponAmmoBorder->SetVisibility(ESlateVisibility::Collapsed);
+	}
+
+	if (IsValid(EquippedWeaponDurabilityBar))
+	{
+		EquippedWeaponDurabilityBar->SetVisibility(ESlateVisibility::Collapsed);
+	}
+
+	if (IsValid(EquippedWeaponNameText))
+	{
+		EquippedWeaponNameText->SetText(FText::GetEmpty());
+		EquippedWeaponNameText->SetVisibility(ESlateVisibility::Collapsed);
+	}
+
+	if (IsValid(EquippedWeaponAmmoText))
+	{
+		EquippedWeaponAmmoText->SetText(FText::GetEmpty());
+		EquippedWeaponAmmoText->SetVisibility(ESlateVisibility::Collapsed);
 	}
 }

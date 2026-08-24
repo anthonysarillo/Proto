@@ -25,3 +25,16 @@ bool UProtoConversationComponent::StartConversation(AProtoPlayerController* Play
 	PlayerController->ShowConversationMenu(GetOwner());
 	return true;
 }
+
+bool UProtoConversationComponent::HasSelectedOneTimeTopic(FName TopicId) const
+{
+	return TopicId != NAME_None && SelectedOneTimeTopicIds.Contains(TopicId);
+}
+
+void UProtoConversationComponent::MarkOneTimeTopicSelected(FName TopicId)
+{
+	if (TopicId != NAME_None)
+	{
+		SelectedOneTimeTopicIds.Add(TopicId);
+	}
+}

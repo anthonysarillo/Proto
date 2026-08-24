@@ -11,6 +11,7 @@ class AActor;
 class AProtoPlayerController;
 class AProtoPlayerState;
 class UButton;
+class UProtoConversationComponent;
 class UProtoConversationData;
 class UProtoHumanComponent;
 class UProtoTalentComponent;
@@ -30,7 +31,7 @@ public:
 	virtual void NativeOnInitialized() override;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Conversation")
-	void SetResponseTopic(const FProtoConversationTopic& NewResponseTopic, AProtoPlayerState* InteractingPlayerState);
+	void SetResponseTopic(const FProtoConversationTopic& NewResponseTopic, AProtoPlayerState* InteractingPlayerState, bool bAlreadySelected);
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|UI|Conversation")
 	FOnProtoConversationResponseClicked OnResponseClicked;
@@ -53,6 +54,7 @@ private:
 
 	FText BuildHumanCheckText(const FProtoConversationTopic& Topic, const UProtoHumanComponent* HumanComponent) const;
 	FText BuildTalentCheckText(const FProtoConversationTopic& Topic, const UProtoTalentComponent* TalentComponent) const;
+	bool CanSelectResponse(const FProtoConversationTopic& Topic, const UProtoHumanComponent* HumanComponent, const UProtoTalentComponent* TalentComponent, bool bAlreadySelected) const;
 	FText GetHumanAttributeDisplayName(EProtoHumanAttribute HumanAttribute) const;
 	static void SetCheckText(UTextBlock* CheckTextBlock, const FText& CheckText);
 
@@ -120,6 +122,7 @@ private:
 	TObjectPtr<UProtoConversationData> ConversationData;
 
 	FName CurrentTopicId = NAME_None;
+	FName ReturnToParentTopicIdAfterSpeakerLine = NAME_None;
 	FTimerHandle SpeakerLineTimerHandle;
 	bool bPendingEndAfterSpeakerLine = false;
 	bool bPendingOpenVendorAfterSpeakerLine = false;
@@ -134,12 +137,15 @@ private:
 	float MaximumSpeakerLineDisplayTime = 7.f;
 
 	void ShowTopic(const FProtoConversationTopic& Topic);
-	void RebuildResponses();
+	int32 RebuildResponses();
 	void ShowResponsesForCurrentTopic();
 	float CalculateSpeakerLineDisplayTime(const FText& SpeakerLine) const;
 	FText ResolveSpeakerName() const;
 	AProtoPlayerController* GetProtoPlayerController() const;
 	AProtoPlayerState* GetProtoPlayerState() const;
+	UProtoConversationComponent* GetSpeakerConversationComponent() const;
+	bool CanSelectResponse(const FProtoConversationTopic& ResponseTopic) const;
+	void ApplyTopicActions(const FProtoConversationTopic& Topic);
 
 	UFUNCTION()
 	void HandleResponseClicked(FProtoConversationTopic ResponseTopic);
