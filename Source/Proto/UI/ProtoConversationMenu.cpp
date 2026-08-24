@@ -4,11 +4,15 @@
 
 #include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
+#include "Characters/Player/Components/ProtoHonorComponent.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
+#include "Characters/Player/Components/ProtoProgressionComponent.h"
+#include "Characters/Player/Components/ProtoRespectComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Player/ProtoPlayer.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
 #include "Components/Button.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
@@ -19,8 +23,27 @@
 #include "Conversation/ProtoConversationData.h"
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Events/ProtoEventData.h"
+#include "Data/Items/ProtoItemData.h"
 #include "Data/Quests/ProtoQuestData.h"
+#include "Data/World/ProtoTribeData.h"
+#include "FunctionLibraries/ProtoRewardFunctionLibrary.h"
 #include "TimerManager.h"
+
+namespace
+{
+bool AreQuestDataEquivalent(const UProtoQuestData* LeftQuestData, const UProtoQuestData* RightQuestData)
+{
+	if (LeftQuestData == RightQuestData)
+	{
+		return true;
+	}
+
+	return IsValid(LeftQuestData)
+		&& IsValid(RightQuestData)
+		&& LeftQuestData->QuestId != NAME_None
+		&& LeftQuestData->QuestId == RightQuestData->QuestId;
+}
+}
 
 void UProtoConversationResponseEntry::NativeOnInitialized()
 {
@@ -286,6 +309,11 @@ int32 UProtoConversationMenu::RebuildResponses()
 	int32 AddedResponseCount = 0;
 	for (const FProtoConversationTopic& ResponseTopic : ConversationData->GetResponsesForTopic(CurrentTopicId))
 	{
+		if (!DoesTopicPassConditions(ResponseTopic))
+		{
+			continue;
+		}
+
 		const UProtoConversationComponent* SpeakerConversationComponent = GetSpeakerConversationComponent();
 		const bool bAlreadySelected = IsValid(SpeakerConversationComponent)
 			&& SpeakerConversationComponent->HasSelectedOneTimeTopic(ResponseTopic.TopicId);
@@ -402,6 +430,11 @@ UProtoConversationComponent* UProtoConversationMenu::GetSpeakerConversationCompo
 
 bool UProtoConversationMenu::CanSelectResponse(const FProtoConversationTopic& ResponseTopic) const
 {
+	if (!DoesTopicPassConditions(ResponseTopic))
+	{
+		return false;
+	}
+
 	const UProtoConversationComponent* SpeakerConversationComponent = GetSpeakerConversationComponent();
 	if (ResponseTopic.bSelectOnce
 		&& IsValid(SpeakerConversationComponent)
@@ -448,6 +481,210 @@ bool UProtoConversationMenu::CanSelectResponse(const FProtoConversationTopic& Re
 	return true;
 }
 
+bool UProtoConversationMenu::DoesTopicPassConditions(const FProtoConversationTopic& Topic) const
+{
+	const FProtoConversationConditions& Conditions = Topic.Conditions;
+	const AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController();
+	const AProtoPlayer* ProtoPlayer = IsValid(ProtoPlayerController)
+		? Cast<AProtoPlayer>(ProtoPlayerController->GetPawn())
+		: nullptr;
+	const AProtoPlayerState* ProtoPlayerState = GetProtoPlayerState();
+
+	if (Conditions.bRequiresQuestStatus)
+	{
+		const UProtoQuestComponent* QuestComponent = IsValid(ProtoPlayer)
+			? ProtoPlayer->GetQuestComponent()
+			: nullptr;
+
+		bool bFoundMatchingQuest = false;
+		FProtoActiveQuest MatchingQuest;
+		if (IsValid(QuestComponent) && IsValid(Conditions.RequiredQuest))
+		{
+			for (const FProtoActiveQuest& Quest : QuestComponent->GetQuests())
+			{
+				if (AreQuestDataEquivalent(Quest.QuestData, Conditions.RequiredQuest))
+				{
+					MatchingQuest = Quest;
+					bFoundMatchingQuest = true;
+					break;
+				}
+			}
+		}
+
+		if (!DoesQuestMatchStatus(bFoundMatchingQuest, MatchingQuest, Conditions.RequiredQuestStatus, Conditions.RequiredQuestStageNumber))
+		{
+			return false;
+		}
+	}
+
+	if (Conditions.bRequiresRecordedEvent && !HasRecordedEvent(Conditions.RequiredRecordedEvent))
+	{
+		return false;
+	}
+
+	if (Conditions.bRequiresEventNotRecorded && HasRecordedEvent(Conditions.RequiredUnrecordedEvent))
+	{
+		return false;
+	}
+
+	if (Conditions.bRequiresRespectRange)
+	{
+		const UProtoRespectComponent* RespectComponent = IsValid(ProtoPlayerState)
+			? ProtoPlayerState->GetRespectComponent()
+			: nullptr;
+		const int32 Respect = IsValid(RespectComponent) ? RespectComponent->GetRespect() : 0;
+		if (Respect < Conditions.MinimumRespect || Respect > Conditions.MaximumRespect)
+		{
+			return false;
+		}
+	}
+
+	if (Conditions.bRequiresHonorRange)
+	{
+		const UProtoHonorComponent* HonorComponent = IsValid(ProtoPlayerState)
+			? ProtoPlayerState->GetHonorComponent()
+			: nullptr;
+		const int32 Honor = IsValid(HonorComponent)
+			? HonorComponent->GetHonorForTribe(Conditions.RequiredHonorTribe)
+			: 0;
+		if (!IsValid(Conditions.RequiredHonorTribe) || Honor < Conditions.MinimumHonor || Honor > Conditions.MaximumHonor)
+		{
+			return false;
+		}
+	}
+
+	if (Conditions.bRequiresPlayerLevel)
+	{
+		const UProtoProgressionComponent* ProgressionComponent = IsValid(ProtoPlayerState)
+			? ProtoPlayerState->GetProgressionComponent()
+			: nullptr;
+		const int32 PlayerLevel = IsValid(ProgressionComponent) ? ProgressionComponent->GetPlayerLevel() : 1;
+		if (PlayerLevel < Conditions.MinimumPlayerLevel)
+		{
+			return false;
+		}
+	}
+
+	if (Conditions.bRequiresItem && !HasInventoryItem(Conditions.RequiredItem, Conditions.RequiredItemQuantity))
+	{
+		return false;
+	}
+
+	if (Conditions.bRequiresCurrency)
+	{
+		const UProtoInventoryComponent* InventoryComponent = IsValid(ProtoPlayer)
+			? ProtoPlayer->GetInventoryComponent()
+			: nullptr;
+		const int32 Currency = IsValid(InventoryComponent) ? InventoryComponent->GetCurrency() : 0;
+		if (Currency < Conditions.RequiredCurrency)
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+bool UProtoConversationMenu::HasRecordedEvent(const UProtoEventData* EventData) const
+{
+	if (!IsValid(EventData))
+	{
+		return false;
+	}
+
+	const AProtoPlayerState* ProtoPlayerState = GetProtoPlayerState();
+	const UProtoEventComponent* EventComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetEventComponent()
+		: nullptr;
+	if (!IsValid(EventComponent))
+	{
+		return false;
+	}
+
+	for (const FProtoRecordedEvent& RecordedEvent : EventComponent->GetRecordedEvents())
+	{
+		if (RecordedEvent.EventData == EventData)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool UProtoConversationMenu::HasInventoryItem(const UProtoItemData* ItemData, int32 RequiredQuantity) const
+{
+	if (!IsValid(ItemData))
+	{
+		return false;
+	}
+
+	const AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController();
+	const AProtoPlayer* ProtoPlayer = IsValid(ProtoPlayerController)
+		? Cast<AProtoPlayer>(ProtoPlayerController->GetPawn())
+		: nullptr;
+	const UProtoInventoryComponent* InventoryComponent = IsValid(ProtoPlayer)
+		? ProtoPlayer->GetInventoryComponent()
+		: nullptr;
+	if (!IsValid(InventoryComponent))
+	{
+		return false;
+	}
+
+	int32 FoundQuantity = 0;
+	for (const FProtoInventoryEntry& InventoryEntry : InventoryComponent->GetItems())
+	{
+		if (InventoryEntry.ItemData == ItemData)
+		{
+			FoundQuantity += InventoryEntry.Quantity;
+		}
+	}
+
+	return FoundQuantity >= FMath::Max(1, RequiredQuantity);
+}
+
+bool UProtoConversationMenu::DoesQuestMatchStatus(bool bFoundQuest, const FProtoActiveQuest& Quest, EProtoConversationQuestStatusCondition RequiredStatus, int32 RequiredStageNumber) const
+{
+	if (RequiredStatus == EProtoConversationQuestStatusCondition::Inactive)
+	{
+		return !bFoundQuest || Quest.Status == EProtoQuestRuntimeStatus::Inactive;
+	}
+
+	if (!bFoundQuest)
+	{
+		return false;
+	}
+
+	switch (RequiredStatus)
+	{
+	case EProtoConversationQuestStatusCondition::Any:
+		break;
+	case EProtoConversationQuestStatusCondition::Active:
+		if (Quest.Status != EProtoQuestRuntimeStatus::Active)
+		{
+			return false;
+		}
+		break;
+	case EProtoConversationQuestStatusCondition::Completed:
+		if (Quest.Status != EProtoQuestRuntimeStatus::Completed)
+		{
+			return false;
+		}
+		break;
+	case EProtoConversationQuestStatusCondition::Failed:
+		if (Quest.Status != EProtoQuestRuntimeStatus::Failed)
+		{
+			return false;
+		}
+		break;
+	case EProtoConversationQuestStatusCondition::Inactive:
+	default:
+		break;
+	}
+
+	return RequiredStageNumber <= 0 || Quest.CurrentStageNumber == RequiredStageNumber;
+}
+
 void UProtoConversationMenu::ApplyTopicActions(const FProtoConversationTopic& Topic)
 {
 	AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController();
@@ -467,6 +704,11 @@ void UProtoConversationMenu::ApplyTopicActions(const FProtoConversationTopic& To
 	if (IsValid(Topic.EventToRecord) && IsValid(ProtoPlayerState) && IsValid(ProtoPlayerState->GetEventComponent()))
 	{
 		ProtoPlayerState->GetEventComponent()->RecordEvent(Topic.EventToRecord, ProtoPlayer, SpeakerActor);
+	}
+
+	if (Topic.RewardBundle.HasAnyReward())
+	{
+		UProtoRewardFunctionLibrary::ApplyRewardBundle(ProtoPlayer, Topic.RewardBundle, ProtoPlayer, SpeakerActor);
 	}
 
 	UProtoQuestComponent* QuestComponent = IsValid(ProtoPlayer)

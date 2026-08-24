@@ -6,12 +6,15 @@
 #include "Characters/Player/Components/ProtoHonorComponent.h"
 #include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
+#include "Characters/Player/Components/ProtoQuestComponent.h"
 #include "Characters/Player/Components/ProtoRespectComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
+#include "Characters/Player/ProtoPlayer.h"
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Data/Locations/ProtoLocationData.h"
 #include "Data/World/ProtoTribeData.h"
+#include "FunctionLibraries/ProtoRewardFunctionLibrary.h"
 #include "Kismet/GameplayStatics.h"
 
 UProtoEventComponent::UProtoEventComponent()
@@ -46,9 +49,11 @@ bool UProtoEventComponent::RecordEvent(UProtoEventData* EventData, AActor* Insti
 	RecordedEvents.Add(RecordedEvent);
 	TrimRecordedEvents();
 	OnEventRecorded.Broadcast(RecordedEvent);
+	AdvanceQuestsForEvent(EventData);
 
-	UE_LOG(LogTemp, Log, TEXT("Proto event recorded: %s RespectDelta=%d Location=%s Instigator=%s Target=%s."),
+	UE_LOG(LogTemp, Log, TEXT("Proto event recorded: %s Tag=%s RespectDelta=%d Location=%s Instigator=%s Target=%s."),
 		*RecordedEvent.EventId.ToString(),
+		*RecordedEvent.EventTag.ToString(),
 		RecordedEvent.RespectDelta,
 		*GetNameSafe(RecordedEvent.LocationData.Get()),
 		*RecordedEvent.InstigatorName.ToString(),
@@ -66,6 +71,7 @@ FProtoSavedEventState UProtoEventComponent::MakeSaveData() const
 		FProtoSavedRecordedEvent SavedEvent;
 		SavedEvent.EventData = RecordedEvent.EventData;
 		SavedEvent.EventId = RecordedEvent.EventId;
+		SavedEvent.EventTag = RecordedEvent.EventTag;
 		SavedEvent.EventName = RecordedEvent.EventName;
 		SavedEvent.RealTime = RecordedEvent.RealTime;
 		SavedEvent.WorldTimeSeconds = RecordedEvent.WorldTimeSeconds;
@@ -91,6 +97,7 @@ void UProtoEventComponent::ApplySaveData(const FProtoSavedEventState& SaveData)
 		FProtoRecordedEvent RecordedEvent;
 		RecordedEvent.EventData = SavedEvent.EventData.LoadSynchronous();
 		RecordedEvent.EventId = SavedEvent.EventId;
+		RecordedEvent.EventTag = SavedEvent.EventTag;
 		RecordedEvent.EventName = SavedEvent.EventName;
 		RecordedEvent.RealTime = SavedEvent.RealTime;
 		RecordedEvent.WorldTimeSeconds = SavedEvent.WorldTimeSeconds;
@@ -158,28 +165,39 @@ void UProtoEventComponent::ApplyEventConsequences(const UProtoEventData* EventDa
 		}
 	}
 
-	if (IsValid(ProgressionComponent) && EventData->Reward.ExperienceGained > 0)
+	if (EventData->Reward.HasAnyReward())
 	{
-		const int32 PreviousPlayerLevel = ProgressionComponent->GetPlayerLevel();
-		const int32 PreviousExperience = ProgressionComponent->GetCurrentExperience();
-		const int32 PreviousExperienceRequiredForCurrentLevel = ProgressionComponent->GetExperienceRequiredForCurrentLevel();
-		const int32 PreviousExperienceRequiredForNextLevel = ProgressionComponent->GetExperienceToNextLevel();
+		const UWorld* World = GetWorld();
+		AProtoPlayerController* PlayerController = IsValid(World)
+			? Cast<AProtoPlayerController>(World->GetFirstPlayerController())
+			: nullptr;
+		AProtoPlayer* ProtoPlayer = IsValid(PlayerController)
+			? Cast<AProtoPlayer>(PlayerController->GetPawn())
+			: nullptr;
+		UProtoRewardFunctionLibrary::ApplyRewardBundle(ProtoPlayer, EventData->Reward, ProtoPlayer, ProtoPlayer);
+	}
+}
 
-		ProgressionComponent->AddExperience(EventData->Reward.ExperienceGained);
-		ShowExperiencePopup(
-			EventData->Reward.ExperienceGained,
-			PreviousPlayerLevel,
-			PreviousExperience,
-			PreviousExperienceRequiredForCurrentLevel,
-			PreviousExperienceRequiredForNextLevel);
+void UProtoEventComponent::AdvanceQuestsForEvent(const UProtoEventData* EventData) const
+{
+	if (!IsValid(EventData) || !EventData->EventTag.IsValid())
+	{
+		return;
 	}
 
-	if (IsValid(PerkComponent) && IsValid(EventData->Reward.PerkGiven.Get()))
+	const UWorld* World = GetWorld();
+	AProtoPlayerController* PlayerController = IsValid(World)
+		? Cast<AProtoPlayerController>(World->GetFirstPlayerController())
+		: nullptr;
+	AProtoPlayer* ProtoPlayer = IsValid(PlayerController)
+		? Cast<AProtoPlayer>(PlayerController->GetPawn())
+		: nullptr;
+	UProtoQuestComponent* QuestComponent = IsValid(ProtoPlayer)
+		? ProtoPlayer->GetQuestComponent()
+		: nullptr;
+	if (IsValid(QuestComponent))
 	{
-		PerkComponent->GrantPerkRank(EventData->Reward.PerkGiven.Get());
-		QueueGameplayPopupMessage(FText::Format(
-			NSLOCTEXT("ProtoEventComponent", "PerkGainedFormat", "Perk gained: {0}"),
-			EventData->Reward.PerkGiven.Get()->DisplayName));
+		QuestComponent->AdvanceQuestByEvent(EventData->EventTag);
 	}
 }
 
@@ -191,6 +209,7 @@ FProtoRecordedEvent UProtoEventComponent::MakeRecordedEvent(UProtoEventData* Eve
 	FProtoRecordedEvent RecordedEvent;
 	RecordedEvent.EventData = EventData;
 	RecordedEvent.EventId = EventData->EventId;
+	RecordedEvent.EventTag = EventData->EventTag;
 	RecordedEvent.EventName = EventData->DisplayName;
 	RecordedEvent.RealTime = FDateTime::Now();
 	RecordedEvent.WorldTimeSeconds = IsValid(World) ? UGameplayStatics::GetTimeSeconds(World) : 0.f;

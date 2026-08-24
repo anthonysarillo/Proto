@@ -2,9 +2,11 @@
 
 #include "Conversation/ProtoConversationData.h"
 
-#include "Data/Events/ProtoEventData.h"
 #include "Data/Attributes/ProtoTalentData.h"
+#include "Data/Events/ProtoEventData.h"
+#include "Data/Items/ProtoItemData.h"
 #include "Data/Quests/ProtoQuestData.h"
+#include "Data/World/ProtoTribeData.h"
 
 TArray<FText> UProtoConversationData::ValidateData() const
 {
@@ -73,6 +75,13 @@ TArray<FText> UProtoConversationData::ValidateData() const
 
 		if (Topic.QuestAction != EProtoConversationQuestAction::None)
 		{
+			if (IsValid(Topic.EventToRecord))
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoConversationValidation", "EventAndQuestAction", "Topic {0} records an event and also has a QuestAction. Prefer recording an event and letting active quests advance from that event tag unless this is a special case."),
+					FText::FromName(Topic.TopicId)));
+			}
+
 			if (Topic.QuestAction != EProtoConversationQuestAction::AdvanceByEvent && !IsValid(Topic.QuestData))
 			{
 				Warnings.Add(FText::Format(
@@ -86,6 +95,41 @@ TArray<FText> UProtoConversationData::ValidateData() const
 					NSLOCTEXT("ProtoConversationValidation", "MissingQuestEventTag", "Topic {0} advances a quest by event but has no QuestEventTag."),
 					FText::FromName(Topic.TopicId)));
 			}
+		}
+
+		if (Topic.Conditions.bRequiresQuestStatus && !IsValid(Topic.Conditions.RequiredQuest))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoConversationValidation", "MissingConditionQuest", "Topic {0} has a quest condition with no RequiredQuest."),
+				FText::FromName(Topic.TopicId)));
+		}
+
+		if (Topic.Conditions.bRequiresRecordedEvent && !IsValid(Topic.Conditions.RequiredRecordedEvent))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoConversationValidation", "MissingConditionRecordedEvent", "Topic {0} requires a recorded event but has no RequiredRecordedEvent."),
+				FText::FromName(Topic.TopicId)));
+		}
+
+		if (Topic.Conditions.bRequiresEventNotRecorded && !IsValid(Topic.Conditions.RequiredUnrecordedEvent))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoConversationValidation", "MissingConditionUnrecordedEvent", "Topic {0} requires an unrecorded event but has no RequiredUnrecordedEvent."),
+				FText::FromName(Topic.TopicId)));
+		}
+
+		if (Topic.Conditions.bRequiresHonorRange && !IsValid(Topic.Conditions.RequiredHonorTribe))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoConversationValidation", "MissingConditionHonorTribe", "Topic {0} has an honor condition with no RequiredHonorTribe."),
+				FText::FromName(Topic.TopicId)));
+		}
+
+		if (Topic.Conditions.bRequiresItem && !IsValid(Topic.Conditions.RequiredItem))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoConversationValidation", "MissingConditionItem", "Topic {0} has an item condition with no RequiredItem."),
+				FText::FromName(Topic.TopicId)));
 		}
 	}
 

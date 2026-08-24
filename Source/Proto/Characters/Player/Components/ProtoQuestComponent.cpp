@@ -7,6 +7,7 @@
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
+#include "FunctionLibraries/ProtoRewardFunctionLibrary.h"
 
 UProtoQuestComponent::UProtoQuestComponent()
 {
@@ -421,7 +422,7 @@ void UProtoQuestComponent::QueueQuestFailedPopup(UProtoQuestData* QuestData, con
 
 void UProtoQuestComponent::AwardQuestExperience(UProtoQuestData* QuestData) const
 {
-	if (!IsValid(QuestData) || QuestData->ExperienceReward <= 0)
+	if (!IsValid(QuestData))
 	{
 		return;
 	}
@@ -432,33 +433,12 @@ void UProtoQuestComponent::AwardQuestExperience(UProtoQuestData* QuestData) cons
 		return;
 	}
 
-	AProtoPlayerState* ProtoPlayerState = OwningPlayer->GetPlayerState<AProtoPlayerState>();
-	UProtoProgressionComponent* ProgressionComponent = IsValid(ProtoPlayerState)
-		? ProtoPlayerState->GetProgressionComponent()
-		: nullptr;
-	if (!IsValid(ProgressionComponent))
+	FProtoRewardBundle QuestRewardBundle = QuestData->RewardBundle;
+	QuestRewardBundle.ExperienceGained += FMath::Max(0, QuestData->ExperienceReward);
+	if (!QuestRewardBundle.HasAnyReward())
 	{
 		return;
 	}
 
-	const int32 PreviousPlayerLevel = ProgressionComponent->GetPlayerLevel();
-	const int32 PreviousExperience = ProgressionComponent->GetCurrentExperience();
-	const int32 PreviousExperienceRequiredForCurrentLevel = ProgressionComponent->GetExperienceRequiredForCurrentLevel();
-	const int32 PreviousExperienceRequiredForNextLevel = ProgressionComponent->GetExperienceToNextLevel();
-
-	ProgressionComponent->AddExperience(QuestData->ExperienceReward);
-
-	if (AProtoPlayerController* PlayerController = OwningPlayer->GetProtoPlayerController())
-	{
-		PlayerController->ShowExperiencePopup(
-			QuestData->ExperienceReward,
-			PreviousPlayerLevel,
-			PreviousExperience,
-			PreviousExperienceRequiredForCurrentLevel,
-			PreviousExperienceRequiredForNextLevel,
-			ProgressionComponent->GetPlayerLevel(),
-			ProgressionComponent->GetCurrentExperience(),
-			ProgressionComponent->GetExperienceRequiredForCurrentLevel(),
-			ProgressionComponent->GetExperienceToNextLevel());
-	}
+	UProtoRewardFunctionLibrary::ApplyRewardBundle(OwningPlayer, QuestRewardBundle, OwningPlayer, OwningPlayer);
 }

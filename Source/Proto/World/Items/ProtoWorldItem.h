@@ -4,10 +4,10 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "GameplayTagContainer.h"
 #include "ProtoWorldItem.generated.h"
 
 class UProtoContactableComponent;
+class UProtoEventData;
 class UProtoItemData;
 class USphereComponent;
 class UStaticMeshComponent;
@@ -77,8 +77,8 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Contact", meta=(AllowPrivateAccess="true"))
 	bool bDestroyOnContact = false;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Quest", meta=(AllowPrivateAccess="true"))
-	FGameplayTag PickupQuestEventTag;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Events", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoEventData> EventToRecordOnPickup = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Physics", meta=(AllowPrivateAccess="true"))
 	bool bSimulatePhysics = true;

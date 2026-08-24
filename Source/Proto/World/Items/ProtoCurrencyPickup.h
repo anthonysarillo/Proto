@@ -7,6 +7,7 @@
 #include "ProtoCurrencyPickup.generated.h"
 
 class UProtoContactableComponent;
+class UProtoEventData;
 class USphereComponent;
 class UStaticMeshComponent;
 
@@ -44,6 +45,9 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup", meta=(AllowPrivateAccess="true"))
 	bool bDestroyOnContact = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Events", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoEventData> EventToRecordOnPickup = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Physics", meta=(AllowPrivateAccess="true"))
 	bool bSimulatePhysics = true;

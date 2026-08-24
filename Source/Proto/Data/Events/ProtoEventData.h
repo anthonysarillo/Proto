@@ -3,11 +3,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Data/Rewards/ProtoRewardTypes.h"
 #include "Engine/DataAsset.h"
+#include "GameplayTagContainer.h"
 #include "ProtoEventData.generated.h"
 
 class UProtoTribeData;
-class UProtoPerkData;
 
 USTRUCT(BlueprintType)
 struct FProtoEventHonorDelta
@@ -19,18 +20,6 @@ struct FProtoEventHonorDelta
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Honor", meta=(ClampMin="-100", ClampMax="100"))
 	int32 HonorDelta = 0;
-};
-
-USTRUCT(BlueprintType)
-struct FProtoEventReward
-{
-	GENERATED_BODY()
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Reward", meta=(ClampMin="0"))
-	int32 ExperienceGained = 0;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Reward")
-	TObjectPtr<UProtoPerkData> PerkGiven = nullptr;
 };
 
 USTRUCT(BlueprintType)
@@ -58,6 +47,9 @@ public:
 	FName EventId = NAME_None;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event")
+	FGameplayTag EventTag;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event")
 	FText DisplayName;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event")
@@ -70,7 +62,7 @@ public:
 	TArray<FProtoEventHonorDelta> HonorDeltas;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Reward")
-	FProtoEventReward Reward;
+	FProtoRewardBundle Reward;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Challenge")
 	TArray<FProtoEventChallengeReport> ChallengeReports;

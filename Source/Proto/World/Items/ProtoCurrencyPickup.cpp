@@ -3,10 +3,14 @@
 #include "World/Items/ProtoCurrencyPickup.h"
 
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/Player/Components/ProtoEventComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
+#include "Characters/Player/ProtoPlayer.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactTypes.h"
+#include "Data/Events/ProtoEventData.h"
 
 AProtoCurrencyPickup::AProtoCurrencyPickup()
 {
@@ -103,6 +107,21 @@ void AProtoCurrencyPickup::HandleContacted(UProtoContactableComponent* Contacted
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("Currency pickup succeeded: %s picked up %d currency."), *GetNameSafe(ContactingActor), CurrencyAmount);
+
+	if (IsValid(EventToRecordOnPickup))
+	{
+		if (AProtoPlayer* Player = Cast<AProtoPlayer>(ContactingActor))
+		{
+			AProtoPlayerState* ProtoPlayerState = Player->GetPlayerState<AProtoPlayerState>();
+			UProtoEventComponent* EventComponent = IsValid(ProtoPlayerState)
+				? ProtoPlayerState->GetEventComponent()
+				: nullptr;
+			if (IsValid(EventComponent))
+			{
+				EventComponent->RecordEvent(EventToRecordOnPickup, Player, this);
+			}
+		}
+	}
 
 	if (bDestroyOnContact)
 	{

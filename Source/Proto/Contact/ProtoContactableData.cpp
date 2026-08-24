@@ -2,6 +2,8 @@
 
 #include "Contact/ProtoContactableData.h"
 
+#include "Data/Events/ProtoEventData.h"
+
 TArray<FText> UProtoContactableData::ValidateData() const
 {
 	TArray<FText> Warnings;
@@ -24,6 +26,11 @@ TArray<FText> UProtoContactableData::ValidateData() const
 	if (bCanContact && ActionText.IsEmpty())
 	{
 		Warnings.Add(NSLOCTEXT("ProtoContactValidation", "MissingActionText", "bCanContact is true but ActionText is empty."));
+	}
+
+	if (IsValid(EventToRecordOnContact) && !EventToRecordOnContact->EventTag.IsValid())
+	{
+		Warnings.Add(NSLOCTEXT("ProtoContactValidation", "ContactEventMissingTag", "EventToRecordOnContact has no EventTag."));
 	}
 
 	return Warnings;

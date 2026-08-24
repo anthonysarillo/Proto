@@ -5,6 +5,14 @@
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/World/ProtoTribeData.h"
 
+namespace
+{
+bool DoesTagStartWith(const FGameplayTag& Tag, const TCHAR* Prefix)
+{
+	return Tag.IsValid() && Tag.ToString().StartsWith(Prefix);
+}
+}
+
 TArray<FText> UProtoEventData::ValidateData() const
 {
 	TArray<FText> Warnings;
@@ -12,6 +20,17 @@ TArray<FText> UProtoEventData::ValidateData() const
 	if (EventId.IsNone())
 	{
 		Warnings.Add(NSLOCTEXT("ProtoEventData", "MissingEventId", "EventId is not set."));
+	}
+
+	if (!EventTag.IsValid())
+	{
+		Warnings.Add(NSLOCTEXT("ProtoEventData", "MissingEventTag", "EventTag is not set. Quests cannot advance from this event without an EventTag."));
+	}
+	else if (!DoesTagStartWith(EventTag, TEXT("Event.")))
+	{
+		Warnings.Add(FText::Format(
+			NSLOCTEXT("ProtoEventData", "EventTagWrongRoot", "EventTag {0} should usually start with Event."),
+			FText::FromString(EventTag.ToString())));
 	}
 
 	if (DisplayName.IsEmpty())
@@ -57,8 +76,7 @@ TArray<FText> UProtoEventData::ValidateData() const
 
 	if (RespectDelta == 0
 		&& HonorDeltas.Num() == 0
-		&& Reward.ExperienceGained == 0
-		&& !IsValid(Reward.PerkGiven.Get())
+		&& !Reward.HasAnyReward()
 		&& ChallengeReports.Num() == 0)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoEventData", "NoConsequences", "Event has no RespectDelta, HonorDeltas, Reward, or ChallengeReports."));

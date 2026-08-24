@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "GameplayTagContainer.h"
 #include "ProtoEventComponent.generated.h"
 
 class UProtoEventData;
@@ -24,6 +25,9 @@ struct FProtoRecordedEvent
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event")
 	FName EventId = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event")
+	FGameplayTag EventTag;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event")
 	FText EventName;
@@ -66,6 +70,9 @@ struct FProtoSavedRecordedEvent
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Event")
 	FName EventId = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Event")
+	FGameplayTag EventTag;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Event")
 	FText EventName;
@@ -163,6 +170,7 @@ private:
 	TObjectPtr<UProtoChallengeComponent> ChallengeComponent;
 
 	void ApplyEventConsequences(const UProtoEventData* EventData) const;
+	void AdvanceQuestsForEvent(const UProtoEventData* EventData) const;
 	FProtoRecordedEvent MakeRecordedEvent(UProtoEventData* EventData, AActor* InstigatorActor, AActor* TargetActor, UProtoLocationData* LocationData) const;
 	void TrimRecordedEvents();
 	void QueueGameplayPopupMessage(const FText& Message) const;

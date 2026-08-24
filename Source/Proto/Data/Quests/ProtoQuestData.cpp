@@ -3,6 +3,27 @@
 
 #include "Data/Quests/ProtoQuestData.h"
 
+namespace
+{
+bool DoesTagStartWith(const FGameplayTag& Tag, const TCHAR* Prefix)
+{
+	return Tag.IsValid() && Tag.ToString().StartsWith(Prefix);
+}
+
+bool IsBroadQuestCompletionEventTag(const FGameplayTag& Tag)
+{
+	if (!Tag.IsValid())
+	{
+		return false;
+	}
+
+	const FString TagString = Tag.ToString();
+	return TagString == TEXT("Event.Pickup.Item")
+		|| TagString == TEXT("Event.Contact.NonPlayer")
+		|| TagString == TEXT("Event.Contact.Actor");
+}
+}
+
 TArray<FText> UProtoQuestData::ValidateData() const
 {
 	TArray<FText> Warnings;
@@ -67,6 +88,31 @@ TArray<FText> UProtoQuestData::ValidateData() const
 			Warnings.Add(FText::Format(
 				NSLOCTEXT("ProtoQuestValidation", "MissingStageCompletionEvent", "StageNumber {0} has no CompletionEventTag. Only the first stage should usually start without an event."),
 				FText::AsNumber(Stage.StageNumber)));
+		}
+		else if (Stage.CompletionEventTag.IsValid())
+		{
+			if (DoesTagStartWith(Stage.CompletionEventTag, TEXT("Quest.")))
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoQuestValidation", "StageUsesQuestTag", "StageNumber {0} uses CompletionEventTag {1}. Objective completion should use Event.* tags, not Quest.* tags."),
+					FText::AsNumber(Stage.StageNumber),
+					FText::FromString(Stage.CompletionEventTag.ToString())));
+			}
+			else if (!DoesTagStartWith(Stage.CompletionEventTag, TEXT("Event.")))
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoQuestValidation", "StageUsesNonEventTag", "StageNumber {0} uses CompletionEventTag {1}. Objective completion should usually use an Event.* tag."),
+					FText::AsNumber(Stage.StageNumber),
+					FText::FromString(Stage.CompletionEventTag.ToString())));
+			}
+
+			if (QuestType != EProtoQuestType::Tutorial && IsBroadQuestCompletionEventTag(Stage.CompletionEventTag))
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoQuestValidation", "BroadStageEventTag", "StageNumber {0} uses broad CompletionEventTag {1}. Authored quest objectives should usually use a specific Event.Quest.* tag."),
+					FText::AsNumber(Stage.StageNumber),
+					FText::FromString(Stage.CompletionEventTag.ToString())));
+			}
 		}
 
 		if (Stage.StageResult == EProtoQuestStageResult::QuestFinished || Stage.StageResult == EProtoQuestStageResult::QuestFailed)

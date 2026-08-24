@@ -7,6 +7,8 @@
 #include "Engine/DataAsset.h"
 #include "ProtoContactableData.generated.h"
 
+class UProtoEventData;
+
 UCLASS(BlueprintType)
 class PROTO_API UProtoContactableData : public UDataAsset
 {
@@ -33,4 +35,7 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Contact")
 	bool bCanContact = true;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Contact|Events")
+	TObjectPtr<UProtoEventData> EventToRecordOnContact = nullptr;
 };

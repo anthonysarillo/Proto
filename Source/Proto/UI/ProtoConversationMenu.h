@@ -10,10 +10,13 @@
 class AActor;
 class AProtoPlayerController;
 class AProtoPlayerState;
+struct FProtoActiveQuest;
 class UButton;
 class UProtoConversationComponent;
 class UProtoConversationData;
+class UProtoEventData;
 class UProtoHumanComponent;
+class UProtoItemData;
 class UProtoTalentComponent;
 class UScrollBox;
 class UTextBlock;
@@ -145,6 +148,10 @@ private:
 	AProtoPlayerState* GetProtoPlayerState() const;
 	UProtoConversationComponent* GetSpeakerConversationComponent() const;
 	bool CanSelectResponse(const FProtoConversationTopic& ResponseTopic) const;
+	bool DoesTopicPassConditions(const FProtoConversationTopic& Topic) const;
+	bool HasRecordedEvent(const UProtoEventData* EventData) const;
+	bool HasInventoryItem(const UProtoItemData* ItemData, int32 RequiredQuantity) const;
+	bool DoesQuestMatchStatus(bool bFoundQuest, const FProtoActiveQuest& Quest, EProtoConversationQuestStatusCondition RequiredStatus, int32 RequiredStageNumber) const;
 	void ApplyTopicActions(const FProtoConversationTopic& Topic);
 
 	UFUNCTION()

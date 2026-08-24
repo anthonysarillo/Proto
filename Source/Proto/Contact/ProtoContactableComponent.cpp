@@ -2,7 +2,11 @@
 
 #include "Contact/ProtoContactableComponent.h"
 
+#include "Characters/Player/Components/ProtoEventComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
+#include "Characters/Player/ProtoPlayer.h"
 #include "Contact/ProtoContactableData.h"
+#include "Data/Events/ProtoEventData.h"
 
 UProtoContactableComponent::UProtoContactableComponent()
 {
@@ -49,6 +53,21 @@ bool UProtoContactableComponent::Contact(AActor* ContactingActor)
 
 	OnContacted.Broadcast(this, ContactingActor);
 	HandleContacted(ContactingActor);
+
+	if (IsValid(ContactableData) && IsValid(ContactableData->EventToRecordOnContact))
+	{
+		if (AProtoPlayer* Player = Cast<AProtoPlayer>(ContactingActor))
+		{
+			AProtoPlayerState* ProtoPlayerState = Player->GetPlayerState<AProtoPlayerState>();
+			UProtoEventComponent* EventComponent = IsValid(ProtoPlayerState)
+				? ProtoPlayerState->GetEventComponent()
+				: nullptr;
+			if (IsValid(EventComponent))
+			{
+				EventComponent->RecordEvent(ContactableData->EventToRecordOnContact, Player, GetOwner());
+			}
+		}
+	}
 
 	UE_LOG(LogTemp, Log, TEXT("Contacted %s by %s. Type=%d Action=%s Name=%s."),
 		*GetNameSafe(GetOwner()),

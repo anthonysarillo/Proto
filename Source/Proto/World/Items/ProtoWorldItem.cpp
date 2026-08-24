@@ -3,12 +3,14 @@
 #include "World/Items/ProtoWorldItem.h"
 
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/Player/Components/ProtoEventComponent.h"
 #include "Characters/Player/ProtoPlayer.h"
-#include "Characters/Player/Components/ProtoQuestComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactTypes.h"
+#include "Data/Events/ProtoEventData.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Engine/StaticMesh.h"
 #include "PhysicsEngine/BodySetup.h"
@@ -187,13 +189,17 @@ void AProtoWorldItem::HandleContacted(UProtoContactableComponent* ContactedCompo
 		Quantity,
 		*GetNameSafe(ContactingActor));
 
-	if (PickupQuestEventTag.IsValid())
+	if (IsValid(EventToRecordOnPickup))
 	{
 		if (AProtoPlayer* Player = Cast<AProtoPlayer>(ContactingActor))
 		{
-			if (UProtoQuestComponent* QuestComponent = Player->GetQuestComponent())
+			AProtoPlayerState* ProtoPlayerState = Player->GetPlayerState<AProtoPlayerState>();
+			UProtoEventComponent* EventComponent = IsValid(ProtoPlayerState)
+				? ProtoPlayerState->GetEventComponent()
+				: nullptr;
+			if (IsValid(EventComponent))
 			{
-				QuestComponent->AdvanceQuestByEvent(PickupQuestEventTag);
+				EventComponent->RecordEvent(EventToRecordOnPickup, Player, this);
 			}
 		}
 	}

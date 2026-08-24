@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Data/Rewards/ProtoRewardTypes.h"
 #include "Engine/DataAsset.h"
 #include "GameplayTagContainer.h"
 #include "ProtoQuestData.generated.h"
@@ -66,6 +67,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Quest|Rewards", meta=(ClampMin="0"))
 	int32 ExperienceReward = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Quest|Rewards")
+	FProtoRewardBundle RewardBundle;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Quest")
 	FProtoQuestStage GetFirstStage() const;
