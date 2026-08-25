@@ -35,6 +35,11 @@ void UProtoAttributeMenu::NativeOnInitialized()
 	{
 		ChallengesButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleChallengesButtonClicked);
 	}
+
+	if (IsValid(TalentsMenu))
+	{
+		TalentsMenu->OnTalentChangesAccepted.AddUniqueDynamic(this, &ThisClass::HandleTalentChangesAccepted);
+	}
 }
 
 void UProtoAttributeMenu::SetProtoPlayerState(AProtoPlayerState* NewPlayerState)
@@ -56,6 +61,16 @@ void UProtoAttributeMenu::ShowLastOpenedMenu()
 	}
 
 	ShowAttributePage(LastOpenedPage);
+}
+
+void UProtoAttributeMenu::ShowTalentsMenu()
+{
+	ShowAttributePage(EProtoAttributeMenuPage::Talents);
+}
+
+void UProtoAttributeMenu::ShowPerksMenu()
+{
+	ShowAttributePage(EProtoAttributeMenuPage::Perks);
 }
 
 void UProtoAttributeMenu::HandleConditionButtonClicked()
@@ -81,6 +96,11 @@ void UProtoAttributeMenu::HandlePerksButtonClicked()
 void UProtoAttributeMenu::HandleChallengesButtonClicked()
 {
 	ShowAttributePage(EProtoAttributeMenuPage::Challenges);
+}
+
+void UProtoAttributeMenu::HandleTalentChangesAccepted()
+{
+	ShowPerksMenu();
 }
 
 void UProtoAttributeMenu::ShowAttributePage(EProtoAttributeMenuPage NewPage)

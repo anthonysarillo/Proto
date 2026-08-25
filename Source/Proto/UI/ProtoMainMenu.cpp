@@ -9,6 +9,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Subsystems/ProtoSaveSubsystem.h"
+#include "UI/ProtoCharacterCreationMenu.h"
 #include "UI/Popups/ProtoConfirmationPopup.h"
 #include "UI/SaveLoad/ProtoSaveLoadMenu.h"
 #include "UI/Settings/ProtoActionMappingMenu.h"
@@ -210,7 +211,7 @@ void UProtoMainMenu::HandleContinueConfirmed()
 
 void UProtoMainMenu::HandleNewGameConfirmed()
 {
-	StartNewGame();
+	ShowCharacterCreationMenu();
 }
 
 void UProtoMainMenu::HandleLoadGameConfirmed()
@@ -311,6 +312,33 @@ void UProtoMainMenu::ShowActionMappingMenu()
 
 	SetMenuState(EProtoMainMenuState::SettingsMenu);
 	RefreshSettingsButtonStates(ControlsMenu);
+}
+
+void UProtoMainMenu::ShowCharacterCreationMenu()
+{
+	if (!CharacterCreationMenuClass)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("CharacterCreationMenuClass is not assigned. Starting new game directly."));
+		StartNewGame();
+		return;
+	}
+
+	if (!IsValid(CharacterCreationMenu))
+	{
+		CharacterCreationMenu = CreateWidget<UProtoCharacterCreationMenu>(GetOwningPlayer(), CharacterCreationMenuClass);
+		if (IsValid(CharacterCreationMenu))
+		{
+			CharacterCreationMenu->AddToViewport(50);
+		}
+	}
+
+	if (!IsValid(CharacterCreationMenu))
+	{
+		return;
+	}
+
+	SetVisibility(ESlateVisibility::Collapsed);
+	CharacterCreationMenu->OpenCharacterCreation(NewGameMapName);
 }
 
 void UProtoMainMenu::RefreshSettingsButtonStates(UWidget* ActiveSettingsMenu)

@@ -15,6 +15,7 @@ class UProtoPlayerCameraComponent;
 class UProtoPlayerSpringArmComponent;
 class UProtoLocationComponent;
 class UProtoQuestComponent;
+class UProtoAppearanceComponent;
 
 UCLASS()
 class PROTO_API AProtoPlayer : public AProtoCharacter
@@ -83,6 +84,9 @@ public:
 	UProtoLocationComponent* GetLocationComponent() const { return LocationComponent; }
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Player|Components")
+	UProtoAppearanceComponent* GetAppearanceComponent() const { return AppearanceComponent; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Components")
 	UProtoPlayerCameraComponent* GetDeathCamera() const { return DeathCamera; }
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Player|Components")
@@ -104,6 +108,10 @@ private:
 	// Player | Components | Location
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoLocationComponent> LocationComponent;
+
+	// Player | Components | Appearance
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoAppearanceComponent> AppearanceComponent;
 
 	// Player | Components | SpringArm
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))

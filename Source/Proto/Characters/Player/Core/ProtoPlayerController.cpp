@@ -8,7 +8,10 @@
 #include "Blueprint/UserWidget.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/Components/ProtoAppearanceComponent.h"
 #include "Characters/Player/Components/ProtoPlayerCameraComponent.h"
+#include "Characters/Player/Components/ProtoProgressionComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Conversation/ProtoConversationComponent.h"
@@ -16,6 +19,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Subsystems/ProtoSaveSubsystem.h"
+#include "Subsystems/ProtoCharacterCreationSubsystem.h"
 #include "Subsystems/ProtoSettingsSubsystem.h"
 #include "UI/ProtoPlayerDisplay.h"
 #include "UI/ProtoMainMenu.h"
@@ -100,12 +104,80 @@ void AProtoPlayerController::BeginPlay()
 	}
 
 	CreatePlayerDisplay();
+	ApplyPendingCharacterCreationData();
 	CreatePlayerMenu();
+	BindProgressionComponent(GetPlayerState<AProtoPlayerState>() ? GetPlayerState<AProtoPlayerState>()->GetProgressionComponent() : nullptr);
 	CreatePauseMenu();
 	CreateLootMenu();
 	CreateVendorMenu();
 	CreateConversationMenu();
 	ApplyGameplayInputMode();
+}
+
+void AProtoPlayerController::SetSaveCharacterIdentity(const FString& NewCharacterId, const FString& NewCharacterName)
+{
+	if (!NewCharacterId.IsEmpty())
+	{
+		SaveCharacterId = NewCharacterId;
+	}
+
+	if (!NewCharacterName.IsEmpty())
+	{
+		SaveCharacterName = NewCharacterName;
+	}
+}
+
+void AProtoPlayerController::BindProgressionComponent(UProtoProgressionComponent* NewProgressionComponent)
+{
+	if (ProgressionComponent == NewProgressionComponent)
+	{
+		return;
+	}
+
+	if (IsValid(ProgressionComponent))
+	{
+		ProgressionComponent->OnPlayerLevelChanged.RemoveDynamic(this, &ThisClass::HandlePlayerLevelChanged);
+	}
+
+	ProgressionComponent = NewProgressionComponent;
+
+	if (IsValid(ProgressionComponent))
+	{
+		ProgressionComponent->OnPlayerLevelChanged.AddUniqueDynamic(this, &ThisClass::HandlePlayerLevelChanged);
+	}
+}
+
+void AProtoPlayerController::HandlePlayerLevelChanged(int32 OldLevel, int32 NewLevel)
+{
+	if (NewLevel <= OldLevel || NewLevel % 2 != 0)
+	{
+		return;
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(LevelUpTalentMenuTimerHandle);
+		World->GetTimerManager().SetTimer(
+			LevelUpTalentMenuTimerHandle,
+			this,
+			&ThisClass::ShowLevelUpTalentMenu,
+			LevelUpTalentMenuDelay,
+			false);
+	}
+}
+
+void AProtoPlayerController::ShowLevelUpTalentMenu()
+{
+	if (ShouldBlockInGameActions())
+	{
+		return;
+	}
+
+	ShowPlayerMenu();
+	if (IsValid(PlayerMenu))
+	{
+		PlayerMenu->ShowAttributeTalentsMenu();
+	}
 }
 
 void AProtoPlayerController::Tick(float DeltaSeconds)
@@ -680,6 +752,38 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	bShowMouseCursor = false;
 	SetInputMode(FInputModeGameOnly());
 	ShowPlayerDisplay();
+}
+
+void AProtoPlayerController::ApplyPendingCharacterCreationData()
+{
+	UProtoCharacterCreationSubsystem* CharacterCreationSubsystem = GetGameInstance()
+		? GetGameInstance()->GetSubsystem<UProtoCharacterCreationSubsystem>()
+		: nullptr;
+	if (!IsValid(CharacterCreationSubsystem) || !CharacterCreationSubsystem->HasPendingCharacterCreationData())
+	{
+		return;
+	}
+
+	FProtoCharacterCreationData CharacterCreationData;
+	if (!CharacterCreationSubsystem->ConsumePendingCharacterCreationData(CharacterCreationData))
+	{
+		return;
+	}
+
+	if (AProtoPlayerState* ProtoPlayerState = GetPlayerState<AProtoPlayerState>())
+	{
+		ProtoPlayerState->ApplyCharacterCreationData(CharacterCreationData);
+	}
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		if (UProtoAppearanceComponent* AppearanceComponent = ProtoPlayer->GetAppearanceComponent())
+		{
+			AppearanceComponent->ApplyCharacterCreationData(CharacterCreationData);
+		}
+	}
+
+	SetSaveCharacterIdentity(CharacterCreationData.CharacterId, CharacterCreationData.CharacterName);
 }
 
 void AProtoPlayerController::TogglePauseMenu()

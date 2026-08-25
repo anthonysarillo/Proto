@@ -7,7 +7,7 @@
 
 namespace
 {
-bool DoesTagStartWith(const FGameplayTag& Tag, const TCHAR* Prefix)
+bool DoesEventTagStartWith(const FGameplayTag& Tag, const TCHAR* Prefix)
 {
 	return Tag.IsValid() && Tag.ToString().StartsWith(Prefix);
 }
@@ -26,7 +26,7 @@ TArray<FText> UProtoEventData::ValidateData() const
 	{
 		Warnings.Add(NSLOCTEXT("ProtoEventData", "MissingEventTag", "EventTag is not set. Quests cannot advance from this event without an EventTag."));
 	}
-	else if (!DoesTagStartWith(EventTag, TEXT("Event.")))
+	else if (!DoesEventTagStartWith(EventTag, TEXT("Event.")))
 	{
 		Warnings.Add(FText::Format(
 			NSLOCTEXT("ProtoEventData", "EventTagWrongRoot", "EventTag {0} should usually start with Event."),

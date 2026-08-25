@@ -21,7 +21,7 @@ public:
 	virtual void NativeOnInitialized() override;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Talent")
-	void SetTalentEntry(UProtoTalentData* NewTalentData, int32 TalentValue, bool bCanSpendPoints);
+	void SetTalentEntry(UProtoTalentData* NewTalentData, int32 TalentValue, bool bShowPointButtons, bool bCanIncrease, bool bCanDecrease);
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|UI|Talent")
 	FOnProtoTalentEntryTalentEvent OnEntryHovered;

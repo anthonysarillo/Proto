@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerState.h"
+#include "Subsystems/ProtoCharacterCreationSubsystem.h"
 #include "ProtoPlayerState.generated.h"
 
 class UProtoProgressionComponent;
@@ -52,6 +53,9 @@ public:
 	UProtoEventComponent* GetEventComponent() const { return EventComponent; }
 
 	virtual void BeginPlay() override;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|CharacterCreation")
+	void ApplyCharacterCreationData(const FProtoCharacterCreationData& CharacterCreationData);
 
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))

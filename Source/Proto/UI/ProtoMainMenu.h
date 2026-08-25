@@ -10,6 +10,7 @@
 class UButton;
 class UProtoActionMappingMenu;
 class UProtoAudioSettingsMenu;
+class UProtoCharacterCreationMenu;
 class UProtoConfirmationPopup;
 class UProtoControlsSettingsMenu;
 class UProtoDisplaySettingsMenu;
@@ -95,6 +96,9 @@ private:
 	TObjectPtr<UProtoActionMappingMenu> ProtoActionMappingMenu;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|UI|MainMenu", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoCharacterCreationMenu> CharacterCreationMenuClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|UI|MainMenu", meta=(AllowPrivateAccess="true"))
 	TSubclassOf<UProtoConfirmationPopup> ConfirmationPopupClass;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|MainMenu", meta=(AllowPrivateAccess="true"))
@@ -120,6 +124,9 @@ private:
 
 	UPROPERTY(Transient)
 	FProtoSaveMetadata PendingContinueMetadata;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoCharacterCreationMenu> CharacterCreationMenu;
 
 	EProtoMainMenuState MenuState = EProtoMainMenuState::Primary;
 
@@ -176,6 +183,7 @@ private:
 	void ShowLoadMenu();
 	void ShowSettingsMenu(UWidget* SettingsMenu);
 	void ShowActionMappingMenu();
+	void ShowCharacterCreationMenu();
 	void RefreshSettingsButtonStates(UWidget* ActiveSettingsMenu);
 	void StartNewGame();
 	void LoadSave(const FProtoSaveMetadata& SaveMetadata);

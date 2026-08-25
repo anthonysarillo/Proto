@@ -27,7 +27,7 @@ void UProtoTalentEntry::NativeOnInitialized()
 	}
 }
 
-void UProtoTalentEntry::SetTalentEntry(UProtoTalentData* NewTalentData, int32 TalentValue, bool bCanSpendPoints)
+void UProtoTalentEntry::SetTalentEntry(UProtoTalentData* NewTalentData, int32 TalentValue, bool bShowPointButtons, bool bCanIncrease, bool bCanDecrease)
 {
 	TalentData = NewTalentData;
 
@@ -38,19 +38,19 @@ void UProtoTalentEntry::SetTalentEntry(UProtoTalentData* NewTalentData, int32 Ta
 
 	if (IsValid(TalentValueText))
 	{
-		TalentValueText->SetText(FText::AsNumber(FMath::Clamp(TalentValue, 0, 100)));
+		TalentValueText->SetText(FText::AsNumber(FMath::Clamp(TalentValue, 5, 100)));
 	}
 
 	if (IsValid(PlusButton))
 	{
-		PlusButton->SetVisibility(bCanSpendPoints ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-		PlusButton->SetIsEnabled(bCanSpendPoints && TalentValue < 100);
+		PlusButton->SetVisibility(bShowPointButtons ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		PlusButton->SetIsEnabled(bCanIncrease && TalentValue < 100);
 	}
 
 	if (IsValid(MinusButton))
 	{
-		MinusButton->SetVisibility(bCanSpendPoints ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-		MinusButton->SetIsEnabled(bCanSpendPoints && TalentValue > 0);
+		MinusButton->SetVisibility(bShowPointButtons ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		MinusButton->SetIsEnabled(bCanDecrease);
 	}
 }
 

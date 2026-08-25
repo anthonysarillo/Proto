@@ -14,9 +14,15 @@ void UProtoHumanAttributeEntry::NativeOnInitialized()
 		EntryButton->IsFocusable = false;
 		EntryButton->OnHovered.AddUniqueDynamic(this, &ThisClass::HandleEntryHovered);
 	}
+
+	if (IsValid(PlusButton))
+	{
+		PlusButton->IsFocusable = false;
+		PlusButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePlusClicked);
+	}
 }
 
-void UProtoHumanAttributeEntry::SetHumanAttribute(EProtoHumanAttribute NewHumanAttribute, const FText& DisplayName, int32 EffectiveValue, int32 Modifier)
+void UProtoHumanAttributeEntry::SetHumanAttribute(EProtoHumanAttribute NewHumanAttribute, const FText& DisplayName, int32 EffectiveValue, int32 Modifier, bool bCanIncrease)
 {
 	HumanAttribute = NewHumanAttribute;
 
@@ -46,9 +52,20 @@ void UProtoHumanAttributeEntry::SetHumanAttribute(EProtoHumanAttribute NewHumanA
 			AttributeModifierText->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		}
 	}
+
+	if (IsValid(PlusButton))
+	{
+		PlusButton->SetVisibility(bCanIncrease ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		PlusButton->SetIsEnabled(bCanIncrease && EffectiveValue < 10);
+	}
 }
 
 void UProtoHumanAttributeEntry::HandleEntryHovered()
 {
 	OnEntryHovered.Broadcast(HumanAttribute);
+}
+
+void UProtoHumanAttributeEntry::HandlePlusClicked()
+{
+	OnPlusClicked.Broadcast(HumanAttribute);
 }

@@ -5,6 +5,7 @@
 
 #include "EnhancedInputComponent.h"
 #include "Components/ProtoLocationComponent.h"
+#include "Components/ProtoAppearanceComponent.h"
 #include "Components/ProtoPlayerCameraComponent.h"
 #include "Components/ProtoQuestComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
@@ -33,6 +34,7 @@ AProtoPlayer::AProtoPlayer()
 	
 	QuestComponent = CreateDefaultSubobject<UProtoQuestComponent>("QuestComponent");
 	LocationComponent = CreateDefaultSubobject<UProtoLocationComponent>("LocationComponent");
+	AppearanceComponent = CreateDefaultSubobject<UProtoAppearanceComponent>("AppearanceComponent");
 
 	SpringArm = CreateDefaultSubobject<UProtoPlayerSpringArmComponent>("SpringArm");
 	SpringArm->SetupAttachment(GetRootComponent());

@@ -47,6 +47,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
 	void ShowInfoMenu();
 
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
+	void ShowAttributeTalentsMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
+	void ShowAttributePerksMenu();
+
 private:
 	void DisableButtonKeyboardFocus() const;
 

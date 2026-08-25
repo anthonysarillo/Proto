@@ -17,6 +17,7 @@ class UProtoMainMenu;
 class UProtoPlayerDisplay;
 class UProtoPlayerMenu;
 class UProtoPauseMenu;
+class UProtoProgressionComponent;
 class UProtoVendorMenu;
 class UInputMappingContext;
 
@@ -142,6 +143,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|UI|MainMenu")
 	bool IsMainMenuVisible() const { return bIsMainMenuVisible; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Save")
+	void SetSaveCharacterIdentity(const FString& NewCharacterId, const FString& NewCharacterName);
 	
 	// Contact
 	UFUNCTION(BlueprintCallable, Category="Proto|Contact")
@@ -194,7 +198,22 @@ private:
 
 	void CreatePlayerMenu();
 
+	void BindProgressionComponent(UProtoProgressionComponent* NewProgressionComponent);
+
+	UFUNCTION()
+	void HandlePlayerLevelChanged(int32 OldLevel, int32 NewLevel);
+
+	void ShowLevelUpTalentMenu();
+
 	bool bIsPlayerMenuVisible = false;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoProgressionComponent> ProgressionComponent;
+
+	FTimerHandle LevelUpTalentMenuTimerHandle;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|PlayerMenu|LevelUp", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float LevelUpTalentMenuDelay = 5.f;
 
 	// Proto | UI | PauseMenu
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|PauseMenu", meta=(AllowPrivateAccess="true"))
@@ -227,6 +246,7 @@ private:
 	bool IsCurrentMapMainMenuMap() const;
 	bool ShouldBlockInGameActions() const;
 	void ApplyGameplayInputMode();
+	void ApplyPendingCharacterCreationData();
 
 	bool bIsMainMenuVisible = false;
 

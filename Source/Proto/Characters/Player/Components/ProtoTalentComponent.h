@@ -18,8 +18,8 @@ struct FProtoTalentValue
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent")
 	TObjectPtr<UProtoTalentData> TalentData = nullptr;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent", meta=(ClampMin="0", ClampMax="100"))
-	int32 Value = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent", meta=(ClampMin="5", ClampMax="100"))
+	int32 Value = 5;
 };
 
 USTRUCT(BlueprintType)
@@ -109,7 +109,7 @@ private:
 	int32 LastRewardedEvenLevel = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Talent|Character Creation", meta=(AllowPrivateAccess="true", ClampMin="0", ClampMax="100"))
-	int32 TaggedTalentStartingValue = 15;
+	int32 TaggedTalentBonusValue = 15;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Talent|Character Creation", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	int32 MaxTaggedTalents = 3;

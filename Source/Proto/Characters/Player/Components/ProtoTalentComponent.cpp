@@ -96,7 +96,7 @@ bool UProtoTalentComponent::RefundTalentPoint(UProtoTalentData* TalentData)
 	}
 
 	const int32 TalentIndex = FindTalentIndex(TalentData);
-	if (!Talents.IsValidIndex(TalentIndex) || Talents[TalentIndex].Value <= 0)
+	if (!Talents.IsValidIndex(TalentIndex) || Talents[TalentIndex].Value <= 5)
 	{
 		return false;
 	}
@@ -123,8 +123,7 @@ void UProtoTalentComponent::ApplyCharacterCreationTagTalents(const TArray<UProto
 			continue;
 		}
 
-		Talents[TalentIndex].Value = FMath::Max(Talents[TalentIndex].Value, TaggedTalentStartingValue);
-		Talents[TalentIndex].Value = FMath::Clamp(Talents[TalentIndex].Value, 0, 100);
+		Talents[TalentIndex].Value = FMath::Clamp(Talents[TalentIndex].Value + TaggedTalentBonusValue, 5, 100);
 		++AppliedCount;
 	}
 
@@ -165,7 +164,7 @@ void UProtoTalentComponent::ApplySaveData(const FProtoSavedTalentState& SaveData
 		const int32 TalentIndex = FindTalentIndex(TalentData);
 		if (Talents.IsValidIndex(TalentIndex))
 		{
-			Talents[TalentIndex].Value = FMath::Clamp(SavedTalent.Value, 0, 100);
+			Talents[TalentIndex].Value = FMath::Clamp(SavedTalent.Value, 5, 100);
 		}
 	}
 
@@ -245,12 +244,12 @@ void UProtoTalentComponent::EnsureConfiguredTalents()
 			continue;
 		}
 
-		if (Talent.Value <= 0)
+		if (Talent.Value < 5)
 		{
 			Talent.Value = Talent.TalentData->StartingValue;
 		}
 
-		Talent.Value = FMath::Clamp(Talent.Value, 0, 100);
+		Talent.Value = FMath::Clamp(Talent.Value, 5, 100);
 	}
 
 	SortTalents();

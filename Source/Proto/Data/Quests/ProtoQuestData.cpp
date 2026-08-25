@@ -5,7 +5,7 @@
 
 namespace
 {
-bool DoesTagStartWith(const FGameplayTag& Tag, const TCHAR* Prefix)
+bool DoesQuestTagStartWith(const FGameplayTag& Tag, const TCHAR* Prefix)
 {
 	return Tag.IsValid() && Tag.ToString().StartsWith(Prefix);
 }
@@ -91,14 +91,14 @@ TArray<FText> UProtoQuestData::ValidateData() const
 		}
 		else if (Stage.CompletionEventTag.IsValid())
 		{
-			if (DoesTagStartWith(Stage.CompletionEventTag, TEXT("Quest.")))
+			if (DoesQuestTagStartWith(Stage.CompletionEventTag, TEXT("Quest.")))
 			{
 				Warnings.Add(FText::Format(
 					NSLOCTEXT("ProtoQuestValidation", "StageUsesQuestTag", "StageNumber {0} uses CompletionEventTag {1}. Objective completion should use Event.* tags, not Quest.* tags."),
 					FText::AsNumber(Stage.StageNumber),
 					FText::FromString(Stage.CompletionEventTag.ToString())));
 			}
-			else if (!DoesTagStartWith(Stage.CompletionEventTag, TEXT("Event.")))
+			else if (!DoesQuestTagStartWith(Stage.CompletionEventTag, TEXT("Event.")))
 			{
 				Warnings.Add(FText::Format(
 					NSLOCTEXT("ProtoQuestValidation", "StageUsesNonEventTag", "StageNumber {0} uses CompletionEventTag {1}. Objective completion should usually use an Event.* tag."),

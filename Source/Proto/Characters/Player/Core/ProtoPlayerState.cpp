@@ -12,6 +12,7 @@
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoRespectComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
+#include "Data/Attributes/ProtoTalentData.h"
 
 AProtoPlayerState::AProtoPlayerState()
 {
@@ -48,5 +49,30 @@ void AProtoPlayerState::BeginPlay()
 	if (IsValid(EventComponent))
 	{
 		EventComponent->InitializeEventDependencies(HonorComponent, RespectComponent, ProgressionComponent, PerkComponent, ChallengeComponent);
+	}
+}
+
+void AProtoPlayerState::ApplyCharacterCreationData(const FProtoCharacterCreationData& CharacterCreationData)
+{
+	SetPlayerName(CharacterCreationData.CharacterName);
+
+	if (IsValid(HumanComponent))
+	{
+		HumanComponent->ApplySaveData(CharacterCreationData.HumanState);
+	}
+
+	if (IsValid(TalentComponent))
+	{
+		TArray<UProtoTalentData*> TagTalents;
+		for (const TSoftObjectPtr<UProtoTalentData>& TaggedTalent : CharacterCreationData.TaggedTalents)
+		{
+			UProtoTalentData* TalentData = TaggedTalent.LoadSynchronous();
+			if (IsValid(TalentData))
+			{
+				TagTalents.Add(TalentData);
+			}
+		}
+
+		TalentComponent->ApplyCharacterCreationTagTalents(TagTalents);
 	}
 }

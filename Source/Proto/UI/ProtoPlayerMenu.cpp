@@ -176,6 +176,24 @@ void UProtoPlayerMenu::ShowInfoMenu()
 	}
 }
 
+void UProtoPlayerMenu::ShowAttributeTalentsMenu()
+{
+	ShowAttributeMenu();
+	if (IsValid(AttributeMenu))
+	{
+		AttributeMenu->ShowTalentsMenu();
+	}
+}
+
+void UProtoPlayerMenu::ShowAttributePerksMenu()
+{
+	ShowAttributeMenu();
+	if (IsValid(AttributeMenu))
+	{
+		AttributeMenu->ShowPerksMenu();
+	}
+}
+
 void UProtoPlayerMenu::HandleAttributeButtonClicked()
 {
 	ShowAttributeMenu();

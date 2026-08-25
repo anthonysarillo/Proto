@@ -40,6 +40,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Attributes")
 	void ShowLastOpenedMenu();
 
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Attributes")
+	void ShowTalentsMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Attributes")
+	void ShowPerksMenu();
+
 private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UButton> ConditionButton;
@@ -97,6 +103,9 @@ private:
 
 	UFUNCTION()
 	void HandleChallengesButtonClicked();
+
+	UFUNCTION()
+	void HandleTalentChangesAccepted();
 
 	void ShowAttributePage(EProtoAttributeMenuPage NewPage);
 	UWidget* GetPageWidget(EProtoAttributeMenuPage Page) const;
