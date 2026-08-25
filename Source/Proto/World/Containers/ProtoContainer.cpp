@@ -9,6 +9,7 @@
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactableData.h"
 #include "Contact/ProtoContactTypes.h"
+#include "Data/Vendors/ProtoVendorData.h"
 #include "World/Vendors/ProtoVendorComponent.h"
 
 AProtoContainer::AProtoContainer()
@@ -47,7 +48,7 @@ void AProtoContainer::BeginPlay()
 
 	if (IsValid(VendorComponent))
 	{
-		VendorComponent->ApplyVendorData();
+		VendorComponent->SetVendorData(VendorData, true);
 	}
 
 	RefreshContactState();

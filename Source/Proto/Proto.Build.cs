@@ -27,6 +27,7 @@ public class Proto : ModuleRules
 			"Slate",
 			"UMG",
 			"AIModule",
+			"NavigationSystem",
 			"AssetRegistry",
 		});
 

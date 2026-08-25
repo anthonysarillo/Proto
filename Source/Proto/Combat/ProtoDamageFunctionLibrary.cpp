@@ -9,6 +9,7 @@
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
+#include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoWeaponData.h"
@@ -214,6 +215,11 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 	if (IsValid(TargetCharacter))
 	{
 		TargetCharacter->RecordLastDamageSource(DamageSource, const_cast<UProtoWeaponData*>(WeaponData));
+
+		if (AProtoNonPlayerController* TargetNonPlayerController = Cast<AProtoNonPlayerController>(TargetCharacter->GetController()))
+		{
+			TargetNonPlayerController->NotifyDamagedByActor(DamageSource);
+		}
 	}
 
 	TargetAbilitySystem->ApplyModToAttribute(

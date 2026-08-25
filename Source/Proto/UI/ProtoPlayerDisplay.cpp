@@ -68,6 +68,11 @@ void UProtoPlayerDisplay::ShowContactPrompt(const FText& ActionText, const FText
 		return;
 	}
 
+	if (bShowingEnemyHealth)
+	{
+		return;
+	}
+
 	if (!IsValid(ContactSwitcher) || !IsValid(ContactPromptWidget) || !IsValid(ContactActionText) ||
 		!IsValid(ContactDisplayNameText) || !IsValid(ContactDetailLeftBorder) || !IsValid(ContactDetailLeftText) ||
 		!IsValid(ContactDetailRightBorder) || !IsValid(ContactDetailRightText))

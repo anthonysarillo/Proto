@@ -10,6 +10,7 @@
 class UBoxComponent;
 class UProtoContactableComponent;
 class UProtoInventoryComponent;
+class UProtoVendorData;
 class UProtoVendorComponent;
 class USceneComponent;
 class UStaticMeshComponent;
@@ -60,6 +61,9 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Contact")
 	FText OpenActionText = NSLOCTEXT("ProtoContainer", "DefaultOpenActionText", "E) Open");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Vendor")
+	TObjectPtr<UProtoVendorData> VendorData = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Ownership")
 	bool bIsOwned = false;

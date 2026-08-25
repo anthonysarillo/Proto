@@ -39,12 +39,12 @@ public:
 	void MarkOneTimeTopicSelected(FName TopicId);
 
 private:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Conversation", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoConversationData> ConversationData;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Conversation", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	bool bCanStartConversation = true;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Conversation", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Conversation", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	TSet<FName> SelectedOneTimeTopicIds;
 };

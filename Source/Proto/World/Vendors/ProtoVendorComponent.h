@@ -41,19 +41,19 @@ public:
 	FOnProtoVendorRestocked OnVendorRestocked;
 
 private:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Vendor|Data", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Vendor|Data", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoVendorData> VendorData = nullptr;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Vendor|Restock", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Vendor|Restock", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	bool bApplyStartingStockOnBeginPlay = true;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Vendor|Restock", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Vendor|Restock", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	bool bRestockOnBeginPlay = false;
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Vendor|Restock", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Vendor|Restock", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	bool bStartingStockApplied = false;
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Vendor|Restock", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Vendor|Restock", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	float LastRestockTimeSeconds = -1.f;
 
 	UProtoInventoryComponent* GetOwnerInventory() const;

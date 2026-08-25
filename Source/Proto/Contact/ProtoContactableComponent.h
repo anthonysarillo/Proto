@@ -61,21 +61,21 @@ protected:
 	virtual void HandleContacted_Implementation(AActor* ContactingActor);
 
 private:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Contact|Data", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact|Data", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoContactableData> ContactableData = nullptr;
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	EProtoContactableType ContactableType = EProtoContactableType::None;
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	FText DisplayName = NSLOCTEXT("ProtoContact", "DefaultContactableName", "Contactable");
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	FText ActionText = NSLOCTEXT("ProtoContact", "DefaultContactableAction", "E) Contact");
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	FText PromptDetailText;
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
 	bool bCanContact = true;
 };
