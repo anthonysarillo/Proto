@@ -71,6 +71,7 @@ void UProtoCharacterCreationMenu::OpenCharacterCreation(FName NewGameMapName)
 void UProtoCharacterCreationMenu::HandleCharacterNameChanged(const FText& NewText)
 {
 	RefreshIdentityState();
+	RefreshAppearancePreview();
 }
 
 void UProtoCharacterCreationMenu::HandleMaleClicked()
@@ -361,6 +362,11 @@ void UProtoCharacterCreationMenu::RefreshTagTalentState()
 
 void UProtoCharacterCreationMenu::RefreshAppearancePreview()
 {
+	if (SelectedSex == EProtoCharacterSex::None || SelectedRace == EProtoCharacterRace::None)
+	{
+		return;
+	}
+
 	AProtoCharacterCreationPreviewActor* CharacterPreviewActor = ResolvePreviewActor();
 	if (!IsValid(CharacterPreviewActor))
 	{
@@ -377,10 +383,9 @@ void UProtoCharacterCreationMenu::RefreshAppearancePreview()
 		return;
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("Character creation preview using fallback sex/race appearance. Sex=%d Race=%d."),
+	UE_LOG(LogTemp, Warning, TEXT("Character creation preview missing appearance data for selected sex/race. Sex=%d Race=%d."),
 		static_cast<int32>(SelectedSex),
 		static_cast<int32>(SelectedRace));
-	CharacterPreviewActor->ApplyPreviewAppearance(SelectedSex, SelectedRace);
 }
 
 AProtoCharacterCreationPreviewActor* UProtoCharacterCreationMenu::ResolvePreviewActor()
