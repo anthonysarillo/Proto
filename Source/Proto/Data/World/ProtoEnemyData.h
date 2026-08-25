@@ -7,6 +7,8 @@
 #include "Types/ProtoEnemyTypes.h"
 #include "ProtoEnemyData.generated.h"
 
+class UProtoAppearanceData;
+
 UCLASS(BlueprintType)
 class PROTO_API UProtoEnemyData : public UDataAsset
 {
@@ -30,6 +32,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy")
 	int32 SortOrder = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Appearance")
+	TObjectPtr<UProtoAppearanceData> AppearanceData = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Rewards")
 	bool bAwardExperienceOnDeath = true;

@@ -301,8 +301,8 @@ void UProtoCharacterCreationMenu::RefreshHumanState()
 	auto RefreshButtons = [this, bCanAdd](UButton* PlusButton, UButton* MinusButton, EProtoHumanAttribute HumanAttribute)
 	{
 		const int32 Value = GetHumanValue(HumanAttribute);
-		if (IsValid(PlusButton)) { PlusButton->SetIsEnabled(bCanAdd && Value < 10); }
-		if (IsValid(MinusButton)) { MinusButton->SetIsEnabled(Value > StartingHumanValue); }
+		if (IsValid(PlusButton)) { PlusButton->SetIsEnabled(bCanAdd && Value < MaxHumanValue); }
+		if (IsValid(MinusButton)) { MinusButton->SetIsEnabled(Value > MinHumanValue); }
 	};
 
 	RefreshButtons(HeartPlusButton, HeartMinusButton, EProtoHumanAttribute::Heart);
@@ -460,8 +460,7 @@ void UProtoCharacterCreationMenu::ChangeHumanValue(EProtoHumanAttribute HumanAtt
 		return;
 	}
 
-	const int32 MinValue = StartingHumanValue;
-	const int32 NewValue = FMath::Clamp(CurrentValue + Delta, MinValue, 10);
+	const int32 NewValue = FMath::Clamp(CurrentValue + Delta, MinHumanValue, MaxHumanValue);
 	HumanValues.FindOrAdd(HumanAttribute) = NewValue;
 	RefreshHumanState();
 }
@@ -472,15 +471,23 @@ int32 UProtoCharacterCreationMenu::GetHumanValue(EProtoHumanAttribute HumanAttri
 	return Value ? *Value : StartingHumanValue;
 }
 
+int32 UProtoCharacterCreationMenu::GetTotalHumanBudget() const
+{
+	return (StartingHumanValue * 5) + BonusHumanPoints;
+}
+
+int32 UProtoCharacterCreationMenu::GetSpentHumanPoints() const
+{
+	return GetHumanValue(EProtoHumanAttribute::Heart)
+		+ GetHumanValue(EProtoHumanAttribute::Utility)
+		+ GetHumanValue(EProtoHumanAttribute::Muscle)
+		+ GetHumanValue(EProtoHumanAttribute::Acumen)
+		+ GetHumanValue(EProtoHumanAttribute::Nerve);
+}
+
 int32 UProtoCharacterCreationMenu::GetRemainingHumanPoints() const
 {
-	const int32 SpentPoints =
-		(GetHumanValue(EProtoHumanAttribute::Heart) - StartingHumanValue)
-		+ (GetHumanValue(EProtoHumanAttribute::Utility) - StartingHumanValue)
-		+ (GetHumanValue(EProtoHumanAttribute::Muscle) - StartingHumanValue)
-		+ (GetHumanValue(EProtoHumanAttribute::Acumen) - StartingHumanValue)
-		+ (GetHumanValue(EProtoHumanAttribute::Nerve) - StartingHumanValue);
-	return FMath::Max(0, BonusHumanPoints - SpentPoints);
+	return FMath::Max(0, GetTotalHumanBudget() - GetSpentHumanPoints());
 }
 
 FProtoSavedHumanState UProtoCharacterCreationMenu::MakeHumanState() const

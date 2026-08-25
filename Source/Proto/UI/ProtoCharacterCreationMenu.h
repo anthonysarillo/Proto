@@ -148,6 +148,12 @@ private:
 	int32 BonusHumanPoints = 5;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|CharacterCreation", meta=(AllowPrivateAccess="true", ClampMin="1"))
+	int32 MinHumanValue = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|CharacterCreation", meta=(AllowPrivateAccess="true", ClampMin="1"))
+	int32 MaxHumanValue = 10;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|CharacterCreation", meta=(AllowPrivateAccess="true", ClampMin="1"))
 	int32 RequiredTaggedTalents = 3;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|CharacterCreation", meta=(AllowPrivateAccess="true"))
@@ -271,6 +277,8 @@ private:
 	UProtoAppearanceData* ResolveSelectedAppearanceData() const;
 	void ChangeHumanValue(EProtoHumanAttribute HumanAttribute, int32 Delta);
 	int32 GetHumanValue(EProtoHumanAttribute HumanAttribute) const;
+	int32 GetTotalHumanBudget() const;
+	int32 GetSpentHumanPoints() const;
 	int32 GetRemainingHumanPoints() const;
 	FProtoSavedHumanState MakeHumanState() const;
 	FProtoCharacterCreationData MakeCreationData() const;

@@ -2,6 +2,8 @@
 
 #include "Data/World/ProtoEnemyData.h"
 
+#include "Data/Appearance/ProtoAppearanceData.h"
+
 TArray<FText> UProtoEnemyData::ValidateData() const
 {
 	TArray<FText> Warnings;
@@ -19,6 +21,11 @@ TArray<FText> UProtoEnemyData::ValidateData() const
 	if (DisplayName.IsEmpty())
 	{
 		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "MissingDisplayName", "DisplayName is empty."));
+	}
+
+	if (EnemyType == EProtoEnemyType::NonPlayer && !IsValid(AppearanceData))
+	{
+		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "MissingNonPlayerAppearanceData", "NonPlayer EnemyData is missing AppearanceData."));
 	}
 
 	if (bAwardExperienceOnDeath && ExperienceReward <= 0)
