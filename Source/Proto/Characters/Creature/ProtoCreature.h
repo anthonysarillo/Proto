@@ -7,6 +7,7 @@
 #include "ProtoCreature.generated.h"
 
 class UProtoContactableComponent;
+class UProtoBehaviorData;
 class UProtoEnemyData;
 
 UCLASS()
@@ -23,6 +24,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Creature|Components")
 	UProtoContactableComponent* GetContactableComponent() const { return ContactableComponent; }
 
+	UFUNCTION(BlueprintPure, Category="Proto|Creature|Data")
+	UProtoBehaviorData* GetBehaviorData() const { return BehaviorData; }
+
 protected:
 	UFUNCTION(BlueprintImplementableEvent, Category="Proto|Creature|Death")
 	void K2_OnCreatureDied(AActor* DeathInstigator);
@@ -33,6 +37,9 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Data", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoEnemyData> EnemyData = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Data", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoBehaviorData> BehaviorData = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Contact", meta=(AllowPrivateAccess="true"))
 	bool bAllowContact = false;

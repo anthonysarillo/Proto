@@ -3,6 +3,7 @@
 
 #include "ProtoCharacter.h"
 
+#include "Components/ProtoBehaviorComponent.h"
 #include "Components/ProtoEquipmentComponent.h"
 #include "Components/ProtoInventoryComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -27,6 +28,7 @@ AProtoCharacter::AProtoCharacter()
 
 	EquipmentComponent = CreateDefaultSubobject<UProtoEquipmentComponent>("EquipmentComponent");
 	InventoryComponent = CreateDefaultSubobject<UProtoInventoryComponent>("InventoryComponent");
+	BehaviorComponent = CreateDefaultSubobject<UProtoBehaviorComponent>("BehaviorComponent");
 	
 	AbilitySystemComponent = CreateDefaultSubobject<UProtoAbilitySystemComponent>("AbilitySystemComponent");
 	AttributeSet = CreateDefaultSubobject<UProtoAttributeSet>("AttributeSet");

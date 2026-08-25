@@ -15,6 +15,7 @@ class AActor;
 class UGameplayAbility;
 class UProtoAbilitySystemComponent;
 class UProtoAttributeSet;
+class UProtoBehaviorComponent;
 class UProtoEquipmentComponent;
 class UProtoEnemyData;
 class UProtoInventoryComponent;
@@ -65,6 +66,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Character|Components")
 	UProtoInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Components")
+	UProtoBehaviorComponent* GetBehaviorComponent() const { return BehaviorComponent; }
+
 	virtual void HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData);
 	virtual bool IsWeaponReadyVisualActive() const;
 	virtual void HandleBackpackChanged(float Backpack, float BackpackMax);
@@ -80,6 +84,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Character|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoInventoryComponent> InventoryComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Character|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoBehaviorComponent> BehaviorComponent;
 
 	UPROPERTY(VisibleDefaultsOnly, Category="Proto|GAS")
 	TObjectPtr<UProtoAbilitySystemComponent> AbilitySystemComponent;

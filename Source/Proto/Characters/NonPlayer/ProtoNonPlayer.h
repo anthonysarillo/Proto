@@ -10,6 +10,7 @@ class UProtoContactableComponent;
 class UProtoConversationComponent;
 class UProtoEnemyData;
 class UProtoAppearanceComponent;
+class UProtoBehaviorData;
 class UProtoNonPlayerData;
 class UProtoVendorComponent;
 
@@ -37,6 +38,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Data")
 	UProtoNonPlayerData* GetNonPlayerData() const { return NonPlayerData; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Data")
+	UProtoBehaviorData* GetBehaviorData() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Data")
 	UProtoEnemyData* GetEnemyData() const { return EnemyData; }
@@ -69,6 +73,11 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Death", meta=(AllowPrivateAccess="true"))
 	bool bStopControllerMovementOnDeath = true;
 
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Possessions", meta=(AllowPrivateAccess="true"))
+	bool bStartingPossessionsApplied = false;
+
 	void ApplyNonPlayerData();
 	void ApplyEnemyDataAppearance();
+	void ApplyStartingPossessions();
+	void RemoveNonLootableStartingPossessions();
 };

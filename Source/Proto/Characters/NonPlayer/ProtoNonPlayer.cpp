@@ -3,18 +3,42 @@
 
 #include "ProtoNonPlayer.h"
 
+#include "Characters/Components/ProtoBehaviorComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Player/Components/ProtoAppearanceComponent.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactTypes.h"
 #include "Conversation/ProtoConversationComponent.h"
 #include "Conversation/ProtoConversationData.h"
 #include "Data/Appearance/ProtoAppearanceData.h"
+#include "Data/World/ProtoBehaviorData.h"
 #include "Data/World/ProtoEnemyData.h"
 #include "Data/World/ProtoNonPlayerData.h"
+#include "Data/Items/ProtoArmorData.h"
+#include "Data/Items/ProtoResourceData.h"
+#include "Data/Items/ProtoWeaponData.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "World/Vendors/ProtoVendorComponent.h"
 
+namespace
+{
+void AddStartingAmmo(UProtoInventoryComponent* InventoryComponent, const FProtoNonPlayerStartingAmmo& StartingAmmo)
+{
+	if (IsValid(InventoryComponent) && IsValid(StartingAmmo.AmmoData) && StartingAmmo.Quantity > 0)
+	{
+		InventoryComponent->AddItem(StartingAmmo.AmmoData, StartingAmmo.Quantity);
+	}
+}
+
+void RemoveStartingAmmo(UProtoInventoryComponent* InventoryComponent, const FProtoNonPlayerStartingAmmo& StartingAmmo)
+{
+	if (IsValid(InventoryComponent) && IsValid(StartingAmmo.AmmoData) && StartingAmmo.Quantity > 0)
+	{
+		InventoryComponent->RemoveItem(StartingAmmo.AmmoData, StartingAmmo.Quantity);
+	}
+}
+}
 
 AProtoNonPlayer::AProtoNonPlayer()
 {
@@ -36,6 +60,7 @@ void AProtoNonPlayer::BeginPlay()
 
 	ApplyNonPlayerData();
 	ApplyEnemyDataAppearance();
+	ApplyStartingPossessions();
 }
 
 void AProtoNonPlayer::Die(AActor* DeathInstigator)
@@ -52,6 +77,7 @@ void AProtoNonPlayer::Die(AActor* DeathInstigator)
 		Controller->StopMovement();
 	}
 
+	RemoveNonLootableStartingPossessions();
 	AddDeathCurrencyLoot(EnemyData);
 
 	if (IsValid(ContactableComponent))
@@ -73,6 +99,11 @@ void AProtoNonPlayer::Die(AActor* DeathInstigator)
 	UE_LOG(LogTemp, Log, TEXT("ProtoNonPlayer %s death behavior finished. HasLoot=%s."),
 		*GetNameSafe(this),
 		IsValid(GetInventoryComponent()) && GetInventoryComponent()->HasLoot() ? TEXT("true") : TEXT("false"));
+}
+
+UProtoBehaviorData* AProtoNonPlayer::GetBehaviorData() const
+{
+	return IsValid(NonPlayerData) ? NonPlayerData->BehaviorData : nullptr;
 }
 
 void AProtoNonPlayer::ApplyNonPlayerData()
@@ -103,6 +134,11 @@ void AProtoNonPlayer::ApplyNonPlayerData()
 		VendorComponent->SetVendorData(NonPlayerData->VendorData, true);
 	}
 
+	if (UProtoBehaviorComponent* CharacterBehavior = GetBehaviorComponent())
+	{
+		CharacterBehavior->SetBehaviorData(NonPlayerData->BehaviorData);
+	}
+
 	UE_LOG(LogTemp, Log, TEXT("ProtoNonPlayer %s applied nonplayer data: %s."),
 		*GetNameSafe(this),
 		*GetNameSafe(NonPlayerData));
@@ -124,6 +160,160 @@ void AProtoNonPlayer::ApplyEnemyDataAppearance()
 	if (IsValid(EnemyData) && IsValid(EnemyData->AppearanceData.Get()))
 	{
 		AppearanceComponent->SetAppearanceData(EnemyData->AppearanceData);
+	}
+}
+
+void AProtoNonPlayer::ApplyStartingPossessions()
+{
+	if (bStartingPossessionsApplied || !IsValid(NonPlayerData))
+	{
+		return;
+	}
+
+	UProtoInventoryComponent* NonPlayerInventory = GetInventoryComponent();
+	UProtoEquipmentComponent* NonPlayerEquipment = GetEquipmentComponent();
+
+	if (IsValid(NonPlayerInventory))
+	{
+		if (NonPlayerData->StartingCurrency > 0)
+		{
+			NonPlayerInventory->AddCurrency(NonPlayerData->StartingCurrency);
+		}
+
+		for (const FProtoNonPlayerStartingItem& StartingItem : NonPlayerData->StartingItems)
+		{
+			if (IsValid(StartingItem.ItemData) && StartingItem.Quantity > 0)
+			{
+				NonPlayerInventory->AddItemWithInstanceData(
+					StartingItem.ItemData,
+					StartingItem.Quantity,
+					INDEX_NONE,
+					StartingItem.Condition);
+			}
+		}
+
+		AddStartingAmmo(NonPlayerInventory, NonPlayerData->SmallIronAmmo);
+		AddStartingAmmo(NonPlayerInventory, NonPlayerData->BigIronAmmo);
+		AddStartingAmmo(NonPlayerInventory, NonPlayerData->SlugsAmmo);
+
+		if (NonPlayerData->bAddEquippedItemsToInventory)
+		{
+			if (IsValid(NonPlayerData->StartingWeapon))
+			{
+				NonPlayerInventory->AddItem(NonPlayerData->StartingWeapon, 1);
+			}
+
+			if (IsValid(NonPlayerData->StartingFullBodyArmor))
+			{
+				NonPlayerInventory->AddItem(NonPlayerData->StartingFullBodyArmor, 1);
+			}
+			else
+			{
+				if (IsValid(NonPlayerData->StartingBodyArmor))
+				{
+					NonPlayerInventory->AddItem(NonPlayerData->StartingBodyArmor, 1);
+				}
+
+				if (IsValid(NonPlayerData->StartingHeadwear))
+				{
+					NonPlayerInventory->AddItem(NonPlayerData->StartingHeadwear, 1);
+				}
+			}
+		}
+	}
+
+	if (IsValid(NonPlayerEquipment))
+	{
+		if (IsValid(NonPlayerData->StartingWeapon))
+		{
+			NonPlayerEquipment->EquipWeapon(NonPlayerData->StartingWeapon);
+		}
+
+		if (IsValid(NonPlayerData->StartingFullBodyArmor))
+		{
+			NonPlayerEquipment->EquipArmor(NonPlayerData->StartingFullBodyArmor);
+		}
+		else
+		{
+			if (IsValid(NonPlayerData->StartingBodyArmor))
+			{
+				NonPlayerEquipment->EquipArmor(NonPlayerData->StartingBodyArmor);
+			}
+
+			if (IsValid(NonPlayerData->StartingHeadwear))
+			{
+				NonPlayerEquipment->EquipArmor(NonPlayerData->StartingHeadwear);
+			}
+		}
+	}
+
+	bStartingPossessionsApplied = true;
+
+	UE_LOG(LogTemp, Log, TEXT("ProtoNonPlayer %s applied starting possessions from %s."),
+		*GetNameSafe(this),
+		*GetNameSafe(NonPlayerData));
+}
+
+void AProtoNonPlayer::RemoveNonLootableStartingPossessions()
+{
+	if (!IsValid(NonPlayerData))
+	{
+		return;
+	}
+
+	UProtoInventoryComponent* NonPlayerInventory = GetInventoryComponent();
+	if (!IsValid(NonPlayerInventory))
+	{
+		return;
+	}
+
+	if (!NonPlayerData->bStartingCurrencyLootableOnDeath && NonPlayerData->StartingCurrency > 0)
+	{
+		const int32 CurrencyToRemove = FMath::Min(NonPlayerInventory->GetCurrency(), NonPlayerData->StartingCurrency);
+		if (CurrencyToRemove > 0)
+		{
+			NonPlayerInventory->RemoveCurrency(CurrencyToRemove);
+		}
+	}
+
+	if (!NonPlayerData->bStartingItemsLootableOnDeath)
+	{
+		for (const FProtoNonPlayerStartingItem& StartingItem : NonPlayerData->StartingItems)
+		{
+			if (IsValid(StartingItem.ItemData) && StartingItem.Quantity > 0)
+			{
+				NonPlayerInventory->RemoveItem(StartingItem.ItemData, StartingItem.Quantity);
+			}
+		}
+
+		RemoveStartingAmmo(NonPlayerInventory, NonPlayerData->SmallIronAmmo);
+		RemoveStartingAmmo(NonPlayerInventory, NonPlayerData->BigIronAmmo);
+		RemoveStartingAmmo(NonPlayerInventory, NonPlayerData->SlugsAmmo);
+	}
+
+	if (!NonPlayerData->bEquippedItemsLootableOnDeath && NonPlayerData->bAddEquippedItemsToInventory)
+	{
+		if (IsValid(NonPlayerData->StartingWeapon))
+		{
+			NonPlayerInventory->RemoveItem(NonPlayerData->StartingWeapon, 1);
+		}
+
+		if (IsValid(NonPlayerData->StartingFullBodyArmor))
+		{
+			NonPlayerInventory->RemoveItem(NonPlayerData->StartingFullBodyArmor, 1);
+		}
+		else
+		{
+			if (IsValid(NonPlayerData->StartingBodyArmor))
+			{
+				NonPlayerInventory->RemoveItem(NonPlayerData->StartingBodyArmor, 1);
+			}
+
+			if (IsValid(NonPlayerData->StartingHeadwear))
+			{
+				NonPlayerInventory->RemoveItem(NonPlayerData->StartingHeadwear, 1);
+			}
+		}
 	}
 }
 

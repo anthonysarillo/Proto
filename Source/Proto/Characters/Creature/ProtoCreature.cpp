@@ -2,6 +2,7 @@
 
 #include "Characters/Creature/ProtoCreature.h"
 
+#include "Characters/Components/ProtoBehaviorComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactableData.h"
@@ -24,6 +25,11 @@ AProtoCreature::AProtoCreature()
 void AProtoCreature::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (UProtoBehaviorComponent* CharacterBehavior = GetBehaviorComponent())
+	{
+		CharacterBehavior->SetBehaviorData(BehaviorData);
+	}
 
 	if (!IsValid(ContactableComponent))
 	{
