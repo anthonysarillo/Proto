@@ -11,6 +11,7 @@
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Data/World/ProtoEnemyData.h"
+#include "Data/World/ProtoNonPlayerData.h"
 #include "Data/World/ProtoTribeData.h"
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Items/ProtoItemData.h"
@@ -69,6 +70,11 @@ TArray<FText> UProtoDataValidationLibrary::ValidateProtoDataAsset(const UObject*
 	if (const UProtoEnemyData* EnemyData = Cast<UProtoEnemyData>(DataAsset))
 	{
 		return EnemyData->ValidateData();
+	}
+
+	if (const UProtoNonPlayerData* NonPlayerData = Cast<UProtoNonPlayerData>(DataAsset))
+	{
+		return NonPlayerData->ValidateData();
 	}
 
 	if (const UProtoEventData* EventData = Cast<UProtoEventData>(DataAsset))
@@ -169,6 +175,7 @@ bool UProtoDataValidationLibrary::IsSupportedProtoDataAsset(const UObject* DataA
 		|| DataAsset->IsA<UProtoChallengeData>()
 		|| DataAsset->IsA<UProtoTribeData>()
 		|| DataAsset->IsA<UProtoEnemyData>()
+		|| DataAsset->IsA<UProtoNonPlayerData>()
 		|| DataAsset->IsA<UProtoEventData>()
 		|| DataAsset->IsA<UProtoVendorData>()
 		|| DataAsset->IsA<UProtoConversationData>();

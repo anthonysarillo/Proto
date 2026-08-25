@@ -10,6 +10,8 @@ class UProtoContactableComponent;
 class UProtoConversationComponent;
 class UProtoEnemyData;
 class UProtoAppearanceComponent;
+class UProtoNonPlayerData;
+class UProtoVendorComponent;
 
 UCLASS()
 class PROTO_API AProtoNonPlayer : public AProtoCharacter
@@ -30,6 +32,15 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Components")
 	UProtoAppearanceComponent* GetAppearanceComponent() const { return AppearanceComponent; }
 
+	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Components")
+	UProtoVendorComponent* GetVendorComponent() const { return VendorComponent; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Data")
+	UProtoNonPlayerData* GetNonPlayerData() const { return NonPlayerData; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Data")
+	UProtoEnemyData* GetEnemyData() const { return EnemyData; }
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -46,11 +57,18 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoAppearanceComponent> AppearanceComponent;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Challenge", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoVendorComponent> VendorComponent;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Data", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoNonPlayerData> NonPlayerData = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Data", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoEnemyData> EnemyData = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Death", meta=(AllowPrivateAccess="true"))
 	bool bStopControllerMovementOnDeath = true;
 
+	void ApplyNonPlayerData();
 	void ApplyEnemyDataAppearance();
 };

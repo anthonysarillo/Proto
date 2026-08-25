@@ -26,6 +26,9 @@ public:
 	void ApplyVendorData();
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Vendor")
+	void SetVendorData(UProtoVendorData* NewVendorData, bool bApplyNow = true);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Vendor")
 	bool RestockVendor(bool bForce = false);
 
 	UFUNCTION(BlueprintPure, Category="Proto|Vendor")

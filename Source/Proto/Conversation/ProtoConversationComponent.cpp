@@ -10,6 +10,16 @@ UProtoConversationComponent::UProtoConversationComponent()
 	PrimaryComponentTick.bCanEverTick = false;
 }
 
+void UProtoConversationComponent::SetConversationData(UProtoConversationData* NewConversationData)
+{
+	ConversationData = NewConversationData;
+}
+
+void UProtoConversationComponent::SetCanStartConversation(bool bNewCanStartConversation)
+{
+	bCanStartConversation = bNewCanStartConversation;
+}
+
 bool UProtoConversationComponent::CanStartConversation() const
 {
 	return bCanStartConversation && IsValid(ConversationData);

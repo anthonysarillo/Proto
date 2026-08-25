@@ -20,6 +20,12 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Conversation")
 	UProtoConversationData* GetConversationData() const { return ConversationData; }
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Conversation")
+	void SetConversationData(UProtoConversationData* NewConversationData);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Conversation")
+	void SetCanStartConversation(bool bNewCanStartConversation);
+
 	UFUNCTION(BlueprintPure, Category="Proto|Conversation")
 	bool CanStartConversation() const;
 

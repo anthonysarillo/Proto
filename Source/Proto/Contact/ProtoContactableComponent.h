@@ -29,6 +29,9 @@ public:
 	void ApplyContactableData();
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Contact")
+	void SetContactableData(UProtoContactableData* NewContactableData);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Contact")
 	void SetRuntimeContactInfo(EProtoContactableType NewContactableType, const FText& NewDisplayName, const FText& NewActionText, const FText& NewPromptDetailText, bool bNewCanContact);
 
 	UFUNCTION(BlueprintPure, Category="Proto|Contact")

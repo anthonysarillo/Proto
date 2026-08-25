@@ -53,6 +53,21 @@ void UProtoVendorComponent::ApplyVendorData()
 		*GetNameSafe(VendorData));
 }
 
+void UProtoVendorComponent::SetVendorData(UProtoVendorData* NewVendorData, bool bApplyNow)
+{
+	if (VendorData != NewVendorData)
+	{
+		VendorData = NewVendorData;
+		bStartingStockApplied = false;
+		LastRestockTimeSeconds = -1.f;
+	}
+
+	if (bApplyNow)
+	{
+		ApplyVendorData();
+	}
+}
+
 bool UProtoVendorComponent::RestockVendor(bool bForce)
 {
 	if (!IsVendorEnabled() || !VendorData->bCanRestock)

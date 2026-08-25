@@ -33,6 +33,12 @@ void UProtoContactableComponent::ApplyContactableData()
 	bCanContact = ContactableData->bCanContact;
 }
 
+void UProtoContactableComponent::SetContactableData(UProtoContactableData* NewContactableData)
+{
+	ContactableData = NewContactableData;
+	ApplyContactableData();
+}
+
 void UProtoContactableComponent::SetRuntimeContactInfo(EProtoContactableType NewContactableType, const FText& NewDisplayName, const FText& NewActionText, const FText& NewPromptDetailText, bool bNewCanContact)
 {
 	ContactableType = NewContactableType;
