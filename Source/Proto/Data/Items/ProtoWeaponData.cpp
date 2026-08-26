@@ -26,7 +26,7 @@ float UProtoWeaponData::GetSecondsPerAttack() const
 
 float UProtoWeaponData::GetMaxRange() const
 {
-	return FMath::Max(0.f, EffectiveRange) * 2.f;
+	return MaxRange > 0.f ? MaxRange : EffectiveRange;
 }
 
 TArray<FText> UProtoWeaponData::ValidateData() const
@@ -58,12 +58,30 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidEffectiveRange", "EffectiveRange cannot be negative."));
 	}
 
+	if (MaxRange < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidMaxRange", "MaxRange cannot be negative."));
+	}
+
+	if (MaxRange > 0.f && EffectiveRange > 0.f && MaxRange < EffectiveRange)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MaxRangeBelowEffectiveRange", "MaxRange should be greater than or equal to EffectiveRange."));
+	}
+
 	if ((WeaponItemType == EProtoWeaponItemType::Pistol
 			|| WeaponItemType == EProtoWeaponItemType::Rifle
 			|| WeaponItemType == EProtoWeaponItemType::Shotgun)
 		&& EffectiveRange <= 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingRangedEffectiveRange", "Ranged weapons should have an EffectiveRange greater than 0."));
+	}
+
+	if ((WeaponItemType == EProtoWeaponItemType::Pistol
+			|| WeaponItemType == EProtoWeaponItemType::Rifle
+			|| WeaponItemType == EProtoWeaponItemType::Shotgun)
+		&& MaxRange <= 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingRangedMaxRange", "Ranged weapons should have a MaxRange greater than 0."));
 	}
 
 	if (StartingCondition > MaxCondition)

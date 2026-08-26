@@ -8,6 +8,7 @@
 #include "ProtoPlayerAnimInstance.generated.h"
 
 class AProtoPlayer;
+class AProtoCharacter;
 class UCharacterMovementComponent;
 
 UCLASS()
@@ -22,6 +23,9 @@ public:
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|References", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UCharacterMovementComponent> PlayerMovement;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|References", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<AProtoCharacter> ProtoCharacter;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Animation|References", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<AProtoPlayer> ProtoPlayer;

@@ -4,8 +4,12 @@
 #include "ProtoNonPlayerController.h"
 
 #include "Characters/Components/ProtoBehaviorComponent.h"
+#include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/ProtoCharacter.h"
+#include "Combat/ProtoDamageFunctionLibrary.h"
+#include "Combat/ProtoDamageTypes.h"
 #include "Data/World/ProtoBehaviorData.h"
+#include "Data/Items/ProtoWeaponData.h"
 #include "Kismet/GameplayStatics.h"
 #include "NavigationSystem.h"
 
@@ -237,6 +241,7 @@ void AProtoNonPlayerController::UpdateBehaviorBrain(float DeltaTime)
 	{
 		CurrentBehaviorTarget.Reset();
 		SetBehaviorState(EProtoNonPlayerBehaviorState::Idle);
+		ClearFocus(EAIFocusPriority::Gameplay);
 		StopMovement();
 		return;
 	}
@@ -262,6 +267,7 @@ void AProtoNonPlayerController::UpdateBehaviorBrain(float DeltaTime)
 	if (!IsValid(TargetCharacter))
 	{
 		SetBehaviorState(EProtoNonPlayerBehaviorState::Idle);
+		ClearFocus(EAIFocusPriority::Gameplay);
 		StopMovement();
 		return;
 	}
@@ -314,6 +320,7 @@ void AProtoNonPlayerController::HandleBehaviorTarget(AProtoCharacter* TargetChar
 	{
 		CurrentBehaviorTarget.Reset();
 		SetBehaviorState(EProtoNonPlayerBehaviorState::Idle);
+		ClearFocus(EAIFocusPriority::Gameplay);
 		StopMovement();
 		return;
 	}
@@ -325,6 +332,8 @@ void AProtoNonPlayerController::HandleBehaviorTarget(AProtoCharacter* TargetChar
 		return;
 	}
 
+	SetFocus(TargetCharacter, EAIFocusPriority::Gameplay);
+
 	if (ShouldFleeFromActor(TargetCharacter))
 	{
 		SetBehaviorState(EProtoNonPlayerBehaviorState::Fleeing);
@@ -335,17 +344,25 @@ void AProtoNonPlayerController::HandleBehaviorTarget(AProtoCharacter* TargetChar
 	if (ShouldAttackActor(TargetCharacter))
 	{
 		const float PreferredDistance = ControlledBehavior->GetPreferredCombatDistance();
+		const float AttackRange = GetAttackRangeForTarget(TargetCharacter);
+		const float DesiredCombatDistance = FMath::Clamp(PreferredDistance, 50.f, FMath::Max(50.f, AttackRange - HoldDistanceTolerance));
 		const float Distance = FVector::Dist(ControlledActor->GetActorLocation(), TargetCharacter->GetActorLocation());
 
-		if (Distance > PreferredDistance + HoldDistanceTolerance || IsActorPastMaximumCombatDistance(TargetCharacter))
+		if (!IsTargetInAttackRange(TargetCharacter) || Distance > DesiredCombatDistance + HoldDistanceTolerance || IsActorPastMaximumCombatDistance(TargetCharacter))
 		{
 			SetBehaviorState(EProtoNonPlayerBehaviorState::Approaching);
-			MoveToActor(TargetCharacter, FMath::Max(PreferredDistance, 50.f), true, true, true, nullptr, true);
+			MoveToActor(TargetCharacter, DesiredCombatDistance, true, true, true, nullptr, true);
+			return;
+		}
+
+		StopMovement();
+		if (TryAttackTarget(TargetCharacter))
+		{
+			SetBehaviorState(EProtoNonPlayerBehaviorState::Attacking);
 			return;
 		}
 
 		SetBehaviorState(EProtoNonPlayerBehaviorState::HoldingDistance);
-		StopMovement();
 		return;
 	}
 
@@ -358,6 +375,7 @@ void AProtoNonPlayerController::HandleBehaviorTarget(AProtoCharacter* TargetChar
 
 	CurrentBehaviorTarget.Reset();
 	SetBehaviorState(EProtoNonPlayerBehaviorState::Idle);
+	ClearFocus(EAIFocusPriority::Gameplay);
 	StopMovement();
 }
 
@@ -409,5 +427,105 @@ bool AProtoNonPlayerController::IsCurrentTargetRecentDamagedThreat(AActor* Candi
 	}
 
 	return GetWorld()->GetTimeSeconds() - LastDamagedThreatTime <= DamagedThreatMemoryTime;
+}
+
+float AProtoNonPlayerController::GetAttackRangeForTarget(AProtoCharacter* TargetCharacter) const
+{
+	const AProtoCharacter* ControlledCharacter = GetControlledProtoCharacter();
+	if (!IsValid(ControlledCharacter) || !IsValid(TargetCharacter))
+	{
+		return 0.f;
+	}
+
+	const UProtoEquipmentComponent* EquipmentComponent = ControlledCharacter->GetEquipmentComponent();
+	const UProtoWeaponData* WeaponData = IsValid(EquipmentComponent) ? EquipmentComponent->GetEquippedWeaponData() : nullptr;
+	if (IsValid(WeaponData))
+	{
+		return WeaponData->EffectiveRange > 0.f ? WeaponData->EffectiveRange : UnarmedAttackRange;
+	}
+
+	return UnarmedAttackRange;
+}
+
+bool AProtoNonPlayerController::IsTargetInAttackRange(AProtoCharacter* TargetCharacter) const
+{
+	const AProtoCharacter* ControlledCharacter = GetControlledProtoCharacter();
+	if (!IsValid(ControlledCharacter) || !IsValid(TargetCharacter))
+	{
+		return false;
+	}
+
+	const float Distance = FVector::Dist(ControlledCharacter->GetActorLocation(), TargetCharacter->GetActorLocation());
+	return Distance <= GetAttackRangeForTarget(TargetCharacter) + CombatAttackRangeTolerance;
+}
+
+bool AProtoNonPlayerController::TryAttackTarget(AProtoCharacter* TargetCharacter)
+{
+	AProtoCharacter* ControlledCharacter = GetControlledProtoCharacter();
+	if (!IsValid(ControlledCharacter) || !IsValidBehaviorTarget(TargetCharacter) || !GetWorld())
+	{
+		return false;
+	}
+
+	UProtoEquipmentComponent* EquipmentComponent = ControlledCharacter->GetEquipmentComponent();
+	const UProtoWeaponData* WeaponData = IsValid(EquipmentComponent) ? EquipmentComponent->GetEquippedWeaponData() : nullptr;
+	if (!IsValid(WeaponData))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("NonPlayer %s cannot attack %s: no equipped or fallback weapon data."),
+			*GetNameSafe(ControlledCharacter),
+			*GetNameSafe(TargetCharacter));
+		return false;
+	}
+
+	const float SecondsPerAttack = FMath::Max(0.05f, WeaponData->GetSecondsPerAttack());
+	const float CurrentTime = GetWorld()->GetTimeSeconds();
+	if (CurrentTime - LastAttackTime < SecondsPerAttack)
+	{
+		return false;
+	}
+
+	if (!EquipmentComponent->CanFireEquippedWeapon())
+	{
+		EquipmentComponent->ReloadEquippedWeaponFromInventory();
+		if (!EquipmentComponent->CanFireEquippedWeapon())
+		{
+			return false;
+		}
+	}
+
+	if (!IsTargetInAttackRange(TargetCharacter))
+	{
+		return false;
+	}
+
+	if (!EquipmentComponent->ConsumeEquippedWeaponAmmo(1))
+	{
+		return false;
+	}
+
+	FProtoDamageModifiers DamageModifiers;
+	DamageModifiers.ConditionPenalty = EquipmentComponent->GetEquippedWeaponConditionPerformanceMultiplier();
+
+	FProtoDamageResult DamageResult;
+	const bool bAppliedDamage = UProtoDamageFunctionLibrary::ApplyWeaponDamage(
+		ControlledCharacter,
+		TargetCharacter,
+		WeaponData,
+		DamageModifiers,
+		DamageResult);
+
+	if (bAppliedDamage)
+	{
+		EquipmentComponent->DamageEquippedWeaponCondition(WeaponConditionLossPerAttack);
+		LastAttackTime = CurrentTime;
+
+		UE_LOG(LogTemp, Log, TEXT("NonPlayer %s attacked %s with %s. Damage=%.2f."),
+			*GetNameSafe(ControlledCharacter),
+			*GetNameSafe(TargetCharacter),
+			*GetNameSafe(WeaponData),
+			DamageResult.FinalDamage);
+	}
+
+	return bAppliedDamage;
 }
 

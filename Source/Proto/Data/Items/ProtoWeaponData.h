@@ -47,6 +47,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Range", meta=(ClampMin="0", Units="cm"))
 	float EffectiveRange = 0.f;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Range", meta=(ClampMin="0", Units="cm"))
+	float MaxRange = 0.f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Explosive")
 	EProtoExplosiveWeaponItemType ExplosiveWeaponItemType = EProtoExplosiveWeaponItemType::None;
 

@@ -3,6 +3,7 @@
 
 #include "ProtoPlayerAnimInstance.h"
 
+#include "Characters/ProtoCharacter.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
@@ -10,10 +11,11 @@ void UProtoPlayerAnimInstance::NativeInitializeAnimation()
 {
 	Super::NativeInitializeAnimation();
 
-	ProtoPlayer = Cast<AProtoPlayer>(TryGetPawnOwner());
-	if (IsValid(ProtoPlayer))
+	ProtoCharacter = Cast<AProtoCharacter>(TryGetPawnOwner());
+	ProtoPlayer = Cast<AProtoPlayer>(ProtoCharacter);
+	if (IsValid(ProtoCharacter))
 	{
-		PlayerMovement = ProtoPlayer->GetCharacterMovement();
+		PlayerMovement = ProtoCharacter->GetCharacterMovement();
 	}
 }
 
@@ -21,42 +23,48 @@ void UProtoPlayerAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
 	Super::NativeUpdateAnimation(DeltaSeconds);
 
-	if (!IsValid(ProtoPlayer))
+	if (!IsValid(ProtoCharacter))
 	{
-		ProtoPlayer = Cast<AProtoPlayer>(TryGetPawnOwner());
+		ProtoCharacter = Cast<AProtoCharacter>(TryGetPawnOwner());
+		ProtoPlayer = Cast<AProtoPlayer>(ProtoCharacter);
 	}
 
-	if (!IsValid(ProtoPlayer))
+	if (!IsValid(ProtoCharacter))
 	{
 		return;
 	}
 
 	if (!IsValid(PlayerMovement))
 	{
-		PlayerMovement = ProtoPlayer->GetCharacterMovement();
+		PlayerMovement = ProtoCharacter->GetCharacterMovement();
 	}
 
-	Velocity = ProtoPlayer->GetVelocity();
+	Velocity = ProtoCharacter->GetVelocity();
 	const FVector HorizontalVelocity(Velocity.X, Velocity.Y, 0.f);
 	Speed = HorizontalVelocity.Size();
 	ShouldMove = Speed > 3.f;
 
-	const FVector ForwardVector = ProtoPlayer->GetActorForwardVector();
-	const FVector RightVector = ProtoPlayer->GetActorRightVector();
+	const FVector ForwardVector = ProtoCharacter->GetActorForwardVector();
+	const FVector RightVector = ProtoCharacter->GetActorRightVector();
 	const float ForwardSpeed = FVector::DotProduct(HorizontalVelocity, ForwardVector);
 	const float RightSpeed = FVector::DotProduct(HorizontalVelocity, RightVector);
 	Direction = FMath::RadiansToDegrees(FMath::Atan2(RightSpeed, ForwardSpeed));
 
 	IsFalling = IsValid(PlayerMovement) ? PlayerMovement->IsFalling() : false;
-	IsStealthed = ProtoPlayer->IsStealthed();
-	IsDrawing = ProtoPlayer->IsDrawingWeapon();
-	IsHolstering = ProtoPlayer->IsHolsteringWeapon();
-	IsReady = ProtoPlayer->IsCombatReady();
-	IsAiming = ProtoPlayer->IsAiming();
-	IsBlocking = ProtoPlayer->IsBlocking();
-	WeaponAnimType = ProtoPlayer->GetWeaponAnimType();
+	if (!IsValid(ProtoPlayer))
+	{
+		ProtoPlayer = Cast<AProtoPlayer>(ProtoCharacter);
+	}
 
-	const bool bWeaponReadyPoseActive = ProtoPlayer->IsWeaponReadyAnimationPoseActive() && !IsFalling;
+	IsStealthed = IsValid(ProtoPlayer) ? ProtoPlayer->IsStealthed() : false;
+	IsDrawing = IsValid(ProtoPlayer) ? ProtoPlayer->IsDrawingWeapon() : false;
+	IsHolstering = IsValid(ProtoPlayer) ? ProtoPlayer->IsHolsteringWeapon() : false;
+	IsReady = IsValid(ProtoPlayer) ? ProtoPlayer->IsCombatReady() : false;
+	IsAiming = IsValid(ProtoPlayer) ? ProtoPlayer->IsAiming() : false;
+	IsBlocking = IsValid(ProtoPlayer) ? ProtoPlayer->IsBlocking() : false;
+	WeaponAnimType = IsValid(ProtoPlayer) ? ProtoPlayer->GetWeaponAnimType() : EProtoPlayerWeaponAnimType::Unarmed;
+
+	const bool bWeaponReadyPoseActive = IsValid(ProtoPlayer) && ProtoPlayer->IsWeaponReadyAnimationPoseActive() && !IsFalling;
 	const bool bUsesFullBodyCombat =
 		WeaponAnimType == EProtoPlayerWeaponAnimType::Fists
 		|| WeaponAnimType == EProtoPlayerWeaponAnimType::OneHandedMelee

@@ -16,6 +16,7 @@ enum class EProtoNonPlayerBehaviorState : uint8
 	Warning,
 	Approaching,
 	HoldingDistance,
+	Attacking,
 	Fleeing
 };
 
@@ -97,6 +98,15 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
 	float DamagedThreatMemoryTime = 12.f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Combat", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
+	float UnarmedAttackRange = 150.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Combat", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
+	float CombatAttackRangeTolerance = 50.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Combat", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
+	float WeaponConditionLossPerAttack = 1.f;
+
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior", meta=(AllowPrivateAccess="true"))
 	EProtoNonPlayerBehaviorState BehaviorState = EProtoNonPlayerBehaviorState::Idle;
 
@@ -105,6 +115,7 @@ private:
 
 	float TimeUntilNextBehaviorThink = 0.f;
 	float LastDamagedThreatTime = -1000.f;
+	float LastAttackTime = -1000.f;
 
 	void UpdateBehaviorBrain(float DeltaTime);
 	AProtoCharacter* FindBestBehaviorTarget() const;
@@ -112,4 +123,7 @@ private:
 	void SetBehaviorState(EProtoNonPlayerBehaviorState NewBehaviorState);
 	void MoveAwayFromActor(AActor* ThreatActor);
 	bool IsCurrentTargetRecentDamagedThreat(AActor* CandidateActor) const;
+	float GetAttackRangeForTarget(AProtoCharacter* TargetCharacter) const;
+	bool IsTargetInAttackRange(AProtoCharacter* TargetCharacter) const;
+	bool TryAttackTarget(AProtoCharacter* TargetCharacter);
 };
