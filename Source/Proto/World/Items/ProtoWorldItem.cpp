@@ -14,6 +14,7 @@
 #include "Data/Items/ProtoItemData.h"
 #include "Engine/StaticMesh.h"
 #include "PhysicsEngine/BodySetup.h"
+#include "Subsystems/ProtoSaveSubsystem.h"
 
 AProtoWorldItem::AProtoWorldItem()
 {
@@ -95,14 +96,47 @@ void AProtoWorldItem::ApplyItemData()
 	}
 }
 
-void AProtoWorldItem::ConfigureWorldItem(UProtoItemData* NewItemData, int32 NewQuantity, bool bNewDestroyOnContact, int32 NewClipAmmo, float NewCondition)
+void AProtoWorldItem::ConfigureWorldItem(UProtoItemData* NewItemData, int32 NewQuantity, bool bNewDestroyOnContact, int32 NewLoadedAmmo, float NewCondition)
 {
 	ItemData = NewItemData;
 	Quantity = FMath::Max(1, NewQuantity);
 	bDestroyOnContact = bNewDestroyOnContact;
-	ClipAmmo = NewClipAmmo;
+	ClipAmmo = NewLoadedAmmo;
 	Condition = NewCondition;
+	bRuntimeSpawnedWorldItem = true;
 	ApplyItemData();
+}
+
+FName AProtoWorldItem::GetWorldStateId() const
+{
+	return WorldStateId.IsNone() ? GetFName() : WorldStateId;
+}
+
+FProtoSavedWorldItemActorState AProtoWorldItem::MakeWorldItemSaveData() const
+{
+	FProtoSavedWorldItemActorState SaveData;
+	SaveData.WorldStateId = GetWorldStateId();
+	SaveData.WorldItemClass = GetClass();
+	SaveData.ItemData = ItemData;
+	SaveData.Transform = GetActorTransform();
+	SaveData.Quantity = Quantity;
+	SaveData.LoadedAmmo = ClipAmmo;
+	SaveData.Condition = Condition;
+	SaveData.bRuntimeSpawned = bRuntimeSpawnedWorldItem;
+	return SaveData;
+}
+
+void AProtoWorldItem::ApplyWorldItemSaveData(const FProtoSavedWorldItemActorState& SaveData)
+{
+	SetActorTransform(SaveData.Transform, false, nullptr, ETeleportType::TeleportPhysics);
+	WorldStateId = SaveData.WorldStateId;
+	ItemData = SaveData.ItemData.LoadSynchronous();
+	Quantity = FMath::Max(1, SaveData.Quantity);
+	ClipAmmo = SaveData.LoadedAmmo;
+	Condition = SaveData.Condition;
+	bRuntimeSpawnedWorldItem = SaveData.bRuntimeSpawned;
+	ApplyItemData();
+	ApplyWorldItemPhysics(FVector::ZeroVector);
 }
 
 void AProtoWorldItem::EnableDroppedPhysics(const FVector& DropImpulse)
@@ -206,6 +240,11 @@ void AProtoWorldItem::HandleContacted(UProtoContactableComponent* ContactedCompo
 
 	if (bDestroyOnContact)
 	{
+		if (UProtoSaveSubsystem* SaveSubsystem = GetGameInstance() ? GetGameInstance()->GetSubsystem<UProtoSaveSubsystem>() : nullptr)
+		{
+			SaveSubsystem->MarkWorldItemDestroyed(GetWorldStateId());
+		}
+
 		Destroy();
 	}
 }

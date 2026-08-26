@@ -2,6 +2,7 @@
 
 #include "Characters/Animation/ProtoAnimNotifyState_MeleeHitTrace.h"
 
+#include "Characters/Components/ProtoBehaviorComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/ProtoCharacter.h"
 #include "Combat/ProtoDamageFunctionLibrary.h"
@@ -145,6 +146,25 @@ void UProtoAnimNotifyState_MeleeHitTrace::ApplyHit(USkeletalMeshComponent* MeshC
 		if (AttackingCharacter->IsDead())
 		{
 			return;
+		}
+
+		if (const UProtoBehaviorComponent* BehaviorComponent = AttackingCharacter->GetBehaviorComponent())
+		{
+			const float MeleeAccuracy = BehaviorComponent->GetMeleeAccuracy();
+			if (FMath::FRand() > MeleeAccuracy)
+			{
+				TraceState.HitActors.Add(HitActor);
+
+				if (bLogHits)
+				{
+					UE_LOG(LogTemp, Log, TEXT("Melee hit trace missed by accuracy roll. Attacker=%s Target=%s Accuracy=%.2f."),
+						*GetNameSafe(MeshComp->GetOwner()),
+						*GetNameSafe(HitActor),
+						MeleeAccuracy);
+				}
+
+				return;
+			}
 		}
 	}
 

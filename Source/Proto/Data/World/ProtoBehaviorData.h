@@ -92,4 +92,13 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat", meta=(ClampMin="0"))
 	float WarningDistance = 700.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat|Attacks", meta=(ClampMin="0.05", UIMin="0.05", UIMax="1.5"))
+	float AttackRateMultiplier = 0.65f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat|Attacks", meta=(ClampMin="0", ClampMax="1", UIMin="0", UIMax="1"))
+	float RangedAccuracy = 0.55f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat|Attacks", meta=(ClampMin="0", ClampMax="1", UIMin="0", UIMax="1"))
+	float MeleeAccuracy = 0.75f;
 };

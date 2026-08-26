@@ -45,6 +45,15 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Data")
 	UProtoEnemyData* GetEnemyData() const { return EnemyData; }
 
+	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Save")
+	FName GetWorldStateId() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Save")
+	FProtoSavedCharacterActorState MakeNonPlayerSaveData() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Save")
+	void ApplyNonPlayerSaveData(const FProtoSavedCharacterActorState& SaveData);
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -73,6 +82,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Death", meta=(AllowPrivateAccess="true"))
 	bool bStopControllerMovementOnDeath = true;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Save", meta=(AllowPrivateAccess="true"))
+	FName WorldStateId = NAME_None;
+
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Possessions", meta=(AllowPrivateAccess="true"))
 	bool bStartingPossessionsApplied = false;
 
@@ -80,4 +92,5 @@ private:
 	void ApplyEnemyDataAppearance();
 	void ApplyStartingPossessions();
 	void RemoveNonLootableStartingPossessions();
+	void RefreshDeadContactState();
 };

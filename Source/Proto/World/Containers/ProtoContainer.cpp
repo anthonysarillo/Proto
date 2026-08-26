@@ -89,6 +89,31 @@ void AProtoContainer::RefreshContactState()
 	}
 }
 
+FName AProtoContainer::GetWorldStateId() const
+{
+	return WorldStateId.IsNone() ? GetFName() : WorldStateId;
+}
+
+FProtoSavedContainerActorState AProtoContainer::MakeContainerSaveData() const
+{
+	FProtoSavedContainerActorState SaveData;
+	SaveData.WorldStateId = GetWorldStateId();
+	if (IsValid(InventoryComponent))
+	{
+		SaveData.InventoryState = InventoryComponent->MakeSaveData();
+	}
+	return SaveData;
+}
+
+void AProtoContainer::ApplyContainerSaveData(const FProtoSavedContainerActorState& SaveData)
+{
+	if (IsValid(InventoryComponent))
+	{
+		InventoryComponent->ApplySaveData(SaveData.InventoryState);
+	}
+	RefreshContactState();
+}
+
 void AProtoContainer::HandleInventoryChanged()
 {
 	RefreshContactState();

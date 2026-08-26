@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "GameplayTagContainer.h"
+#include "Save/ProtoSaveTypes.h"
 #include "ProtoContainer.generated.h"
 
 class UBoxComponent;
@@ -36,6 +37,15 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Container|Components")
 	UProtoVendorComponent* GetVendorComponent() const { return VendorComponent; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Container|Save")
+	FName GetWorldStateId() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Container|Save")
+	FProtoSavedContainerActorState MakeContainerSaveData() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Container|Save")
+	void ApplyContainerSaveData(const FProtoSavedContainerActorState& SaveData);
 
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Container|Components")
@@ -70,6 +80,9 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Ownership", meta=(EditCondition="bIsOwned"))
 	FGameplayTag OwnerTribe;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Save")
+	FName WorldStateId = NAME_None;
 
 private:
 	UFUNCTION()

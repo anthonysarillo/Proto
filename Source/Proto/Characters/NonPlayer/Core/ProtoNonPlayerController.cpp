@@ -12,6 +12,8 @@
 #include "Data/Items/ProtoWeaponData.h"
 #include "Kismet/GameplayStatics.h"
 #include "NavigationSystem.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 
 
 // Sets default values
@@ -459,6 +461,181 @@ bool AProtoNonPlayerController::IsTargetInAttackRange(AProtoCharacter* TargetCha
 	return Distance <= GetAttackRangeForTarget(TargetCharacter) + CombatAttackRangeTolerance;
 }
 
+float AProtoNonPlayerController::GetAttackRateMultiplier() const
+{
+	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
+	return IsValid(ControlledBehavior) ? ControlledBehavior->GetAttackRateMultiplier() : 0.65f;
+}
+
+bool AProtoNonPlayerController::IsRangedWeapon(const UProtoWeaponData* WeaponData) const
+{
+	if (!IsValid(WeaponData))
+	{
+		return false;
+	}
+
+	return WeaponData->WeaponItemType == EProtoWeaponItemType::Pistol
+		|| WeaponData->WeaponItemType == EProtoWeaponItemType::Rifle
+		|| WeaponData->WeaponItemType == EProtoWeaponItemType::Shotgun
+		|| WeaponData->WeaponItemType == EProtoWeaponItemType::Explosive;
+}
+
+UAnimMontage* AProtoNonPlayerController::GetAttackMontage(const UProtoWeaponData* WeaponData) const
+{
+	if (!IsValid(WeaponData))
+	{
+		return nullptr;
+	}
+
+	if (IsValid(WeaponData->AttackMontage) && IsValid(WeaponData->AlternateAttackMontage))
+	{
+		return NextDefaultAttackMontageIndex % 2 == 0
+			? WeaponData->AttackMontage
+			: WeaponData->AlternateAttackMontage;
+	}
+
+	return IsValid(WeaponData->AttackMontage)
+		? WeaponData->AttackMontage
+		: WeaponData->AlternateAttackMontage;
+}
+
+float AProtoNonPlayerController::GetAttackMontagePlayRate(const UProtoWeaponData* WeaponData, const UAnimMontage* AttackMontage) const
+{
+	if (!IsValid(WeaponData))
+	{
+		return 1.f;
+	}
+
+	float PlayRate = FMath::Max(0.01f, WeaponData->AttackMontagePlayRateMultiplier) * GetAttackRateMultiplier();
+	if (IsValid(AttackMontage))
+	{
+		const float SecondsPerAttack = WeaponData->GetSecondsPerAttack();
+		if (SecondsPerAttack > 0.f)
+		{
+			PlayRate *= AttackMontage->GetPlayLength() / SecondsPerAttack;
+		}
+	}
+
+	return FMath::Max(0.01f, PlayRate);
+}
+
+bool AProtoNonPlayerController::PlayAttackMontage(const UProtoWeaponData* WeaponData)
+{
+	AProtoCharacter* ControlledCharacter = GetControlledProtoCharacter();
+	if (!IsValid(ControlledCharacter) || !IsValid(WeaponData) || !IsValid(ControlledCharacter->GetMesh()))
+	{
+		return false;
+	}
+
+	UAnimMontage* AttackMontage = GetAttackMontage(WeaponData);
+	const bool bUsingDefaultAlternatingMontage = IsValid(WeaponData->AttackMontage)
+		&& IsValid(WeaponData->AlternateAttackMontage)
+		&& AttackMontage != WeaponData->AimedAttackMontage
+		&& AttackMontage != WeaponData->PowerAttackMontage;
+	if (!IsValid(AttackMontage))
+	{
+		return false;
+	}
+
+	UAnimInstance* AnimInstance = ControlledCharacter->GetMesh()->GetAnimInstance();
+	if (!IsValid(AnimInstance))
+	{
+		return false;
+	}
+
+	const float PlayRate = GetAttackMontagePlayRate(WeaponData, AttackMontage);
+	const float Duration = AnimInstance->Montage_Play(AttackMontage, PlayRate);
+	if (Duration <= 0.f)
+	{
+		return false;
+	}
+
+	if (bUsingDefaultAlternatingMontage)
+	{
+		++NextDefaultAttackMontageIndex;
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("NonPlayer attack montage play requested: Character=%s Weapon=%s Montage=%s PlayRate=%.2f Duration=%.3f."),
+		*GetNameSafe(ControlledCharacter),
+		*GetNameSafe(WeaponData),
+		*GetNameSafe(AttackMontage),
+		PlayRate,
+		Duration);
+
+	return true;
+}
+
+bool AProtoNonPlayerController::ApplyWeaponDamageToTarget(AProtoCharacter* TargetCharacter, const UProtoWeaponData* WeaponData, float DamageMultiplier, float& OutFinalDamage) const
+{
+	OutFinalDamage = 0.f;
+
+	AProtoCharacter* ControlledCharacter = GetControlledProtoCharacter();
+	if (!IsValid(ControlledCharacter) || !IsValid(TargetCharacter) || !IsValid(WeaponData) || TargetCharacter->IsDead())
+	{
+		return false;
+	}
+
+	FProtoDamageModifiers DamageModifiers;
+	DamageModifiers.DamageMultiplier = FMath::Max(0.f, DamageMultiplier);
+	if (const UProtoEquipmentComponent* EquipmentComponent = ControlledCharacter->GetEquipmentComponent())
+	{
+		DamageModifiers.ConditionPenalty = EquipmentComponent->GetEquippedWeaponConditionPerformanceMultiplier();
+	}
+
+	FProtoDamageResult DamageResult;
+	const bool bAppliedDamage = UProtoDamageFunctionLibrary::ApplyWeaponDamage(
+		ControlledCharacter,
+		TargetCharacter,
+		WeaponData,
+		DamageModifiers,
+		DamageResult);
+
+	OutFinalDamage = DamageResult.FinalDamage;
+	return bAppliedDamage;
+}
+
+bool AProtoNonPlayerController::ApplyRangedAttackToCurrentTarget(float DamageMultiplier)
+{
+	AProtoCharacter* ControlledCharacter = GetControlledProtoCharacter();
+	AProtoCharacter* TargetCharacter = CurrentBehaviorTarget.Get();
+	if (!IsValid(ControlledCharacter) || !IsValidBehaviorTarget(TargetCharacter))
+	{
+		return false;
+	}
+
+	const UProtoEquipmentComponent* EquipmentComponent = ControlledCharacter->GetEquipmentComponent();
+	const UProtoWeaponData* WeaponData = IsValid(EquipmentComponent) ? EquipmentComponent->GetEquippedWeaponData() : nullptr;
+	if (!IsValid(WeaponData) || !IsRangedWeapon(WeaponData))
+	{
+		return false;
+	}
+
+	const UProtoBehaviorComponent* BehaviorComponent = ControlledCharacter->GetBehaviorComponent();
+	const float RangedAccuracy = IsValid(BehaviorComponent) ? BehaviorComponent->GetRangedAccuracy() : 0.55f;
+	if (FMath::FRand() > RangedAccuracy)
+	{
+		UE_LOG(LogTemp, Log, TEXT("NonPlayer ranged attack missed: Character=%s Target=%s Weapon=%s Accuracy=%.2f."),
+			*GetNameSafe(ControlledCharacter),
+			*GetNameSafe(TargetCharacter),
+			*GetNameSafe(WeaponData),
+			RangedAccuracy);
+		return false;
+	}
+
+	float FinalDamage = 0.f;
+	const bool bAppliedDamage = ApplyWeaponDamageToTarget(TargetCharacter, WeaponData, DamageMultiplier, FinalDamage);
+	if (bAppliedDamage)
+	{
+		UE_LOG(LogTemp, Log, TEXT("NonPlayer ranged attack notify hit: Character=%s Target=%s Weapon=%s Damage=%.2f."),
+			*GetNameSafe(ControlledCharacter),
+			*GetNameSafe(TargetCharacter),
+			*GetNameSafe(WeaponData),
+			FinalDamage);
+	}
+
+	return bAppliedDamage;
+}
+
 bool AProtoNonPlayerController::TryAttackTarget(AProtoCharacter* TargetCharacter)
 {
 	AProtoCharacter* ControlledCharacter = GetControlledProtoCharacter();
@@ -477,7 +654,7 @@ bool AProtoNonPlayerController::TryAttackTarget(AProtoCharacter* TargetCharacter
 		return false;
 	}
 
-	const float SecondsPerAttack = FMath::Max(0.05f, WeaponData->GetSecondsPerAttack());
+	const float SecondsPerAttack = FMath::Max(0.05f, WeaponData->GetSecondsPerAttack() / GetAttackRateMultiplier());
 	const float CurrentTime = GetWorld()->GetTimeSeconds();
 	if (CurrentTime - LastAttackTime < SecondsPerAttack)
 	{
@@ -498,33 +675,32 @@ bool AProtoNonPlayerController::TryAttackTarget(AProtoCharacter* TargetCharacter
 		return false;
 	}
 
+	const bool bHasAttackMontage = IsValid(GetAttackMontage(WeaponData));
+
 	if (!EquipmentComponent->ConsumeEquippedWeaponAmmo(1))
 	{
 		return false;
 	}
 
-	FProtoDamageModifiers DamageModifiers;
-	DamageModifiers.ConditionPenalty = EquipmentComponent->GetEquippedWeaponConditionPerformanceMultiplier();
+	EquipmentComponent->DamageEquippedWeaponCondition(WeaponConditionLossPerAttack);
+	LastAttackTime = CurrentTime;
 
-	FProtoDamageResult DamageResult;
-	const bool bAppliedDamage = UProtoDamageFunctionLibrary::ApplyWeaponDamage(
-		ControlledCharacter,
-		TargetCharacter,
-		WeaponData,
-		DamageModifiers,
-		DamageResult);
-
-	if (bAppliedDamage)
+	if (bHasAttackMontage && PlayAttackMontage(WeaponData))
 	{
-		EquipmentComponent->DamageEquippedWeaponCondition(WeaponConditionLossPerAttack);
-		LastAttackTime = CurrentTime;
-
-		UE_LOG(LogTemp, Log, TEXT("NonPlayer %s attacked %s with %s. Damage=%.2f."),
+		UE_LOG(LogTemp, Log, TEXT("NonPlayer %s started attack on %s with %s. Damage waits for montage notify."),
 			*GetNameSafe(ControlledCharacter),
 			*GetNameSafe(TargetCharacter),
-			*GetNameSafe(WeaponData),
-			DamageResult.FinalDamage);
+			*GetNameSafe(WeaponData));
+		return true;
 	}
+
+	float FinalDamage = 0.f;
+	const bool bAppliedDamage = ApplyWeaponDamageToTarget(TargetCharacter, WeaponData, 1.f, FinalDamage);
+	UE_LOG(LogTemp, Warning, TEXT("NonPlayer %s used instant attack fallback on %s with %s. Damage=%.2f. Add attack montage notifies for animation-driven damage."),
+		*GetNameSafe(ControlledCharacter),
+		*GetNameSafe(TargetCharacter),
+		*GetNameSafe(WeaponData),
+		FinalDamage);
 
 	return bAppliedDamage;
 }

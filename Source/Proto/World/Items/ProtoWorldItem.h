@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Save/ProtoSaveTypes.h"
 #include "ProtoWorldItem.generated.h"
 
 class UProtoContactableComponent;
@@ -26,7 +27,7 @@ public:
 	void ApplyItemData();
 
 	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem")
-	void ConfigureWorldItem(UProtoItemData* NewItemData, int32 NewQuantity, bool bNewDestroyOnContact = true, int32 NewClipAmmo = -1, float NewCondition = -1.f);
+	void ConfigureWorldItem(UProtoItemData* NewItemData, int32 NewQuantity, bool bNewDestroyOnContact = true, int32 NewLoadedAmmo = -1, float NewCondition = -1.f);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem|Physics")
 	void EnableDroppedPhysics(const FVector& DropImpulse);
@@ -45,6 +46,18 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|WorldItem")
 	float GetCondition() const { return Condition; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|WorldItem|Save")
+	FName GetWorldStateId() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|WorldItem|Save")
+	bool IsRuntimeSpawnedWorldItem() const { return bRuntimeSpawnedWorldItem; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem|Save")
+	FProtoSavedWorldItemActorState MakeWorldItemSaveData() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem|Save")
+	void ApplyWorldItemSaveData(const FProtoSavedWorldItemActorState& SaveData);
 	
 protected:
 	virtual void BeginPlay() override;
@@ -65,10 +78,10 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|WorldItem", meta=(AllowPrivateAccess="true", ClampMin="1"))
 	int32 Quantity = 1;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|WorldItem", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(BlueprintReadOnly, Category="Proto|WorldItem|Runtime", meta=(AllowPrivateAccess="true"))
 	int32 ClipAmmo = INDEX_NONE;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|WorldItem", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(BlueprintReadOnly, Category="Proto|WorldItem|Runtime", meta=(AllowPrivateAccess="true"))
 	float Condition = -1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Contact", meta=(AllowPrivateAccess="true"))
@@ -88,6 +101,12 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Physics", meta=(AllowPrivateAccess="true"))
 	bool bLogPhysicsState = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Save", meta=(AllowPrivateAccess="true"))
+	FName WorldStateId = NAME_None;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|WorldItem|Save", meta=(AllowPrivateAccess="true"))
+	bool bRuntimeSpawnedWorldItem = false;
 
 	UFUNCTION()
 	void HandleContacted(UProtoContactableComponent* ContactedComponent, AActor* ContactingActor);

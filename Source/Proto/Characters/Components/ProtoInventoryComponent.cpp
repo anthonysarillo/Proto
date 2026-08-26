@@ -40,6 +40,16 @@ bool UProtoInventoryComponent::AddItemWithInstanceData(UProtoItemData* ItemData,
 		return false;
 	}
 
+	const UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(ItemData);
+	const int32 ResolvedClipAmmo = IsValid(WeaponData) && WeaponData->UsesAmmo()
+		? FMath::Clamp(ClipAmmo, 0, WeaponData->Capacity)
+		: INDEX_NONE;
+
+	const float MaxCondition = GetMaxCondition(ItemData);
+	const float ResolvedCondition = MaxCondition > 0.f
+		? FMath::Clamp(Condition >= 0.f ? Condition : GetDefaultCondition(ItemData), 0.f, MaxCondition)
+		: -1.f;
+
 	const int32 ExistingIndex = FindItemIndex(ItemData);
 	if (Items.IsValidIndex(ExistingIndex))
 	{
@@ -50,8 +60,8 @@ bool UProtoInventoryComponent::AddItemWithInstanceData(UProtoItemData* ItemData,
 		FProtoInventoryEntry NewEntry;
 		NewEntry.ItemData = ItemData;
 		NewEntry.Quantity = Quantity;
-		NewEntry.ClipAmmo = ClipAmmo;
-		NewEntry.Condition = Condition;
+		NewEntry.ClipAmmo = ResolvedClipAmmo;
+		NewEntry.Condition = ResolvedCondition;
 		Items.Add(NewEntry);
 	}
 
@@ -236,6 +246,63 @@ bool UProtoInventoryComponent::HasLoot() const
 	}
 
 	return false;
+}
+
+bool UProtoInventoryComponent::GetInventoryEntry(UProtoItemData* ItemData, FProtoInventoryEntry& OutInventoryEntry) const
+{
+	const int32 ExistingIndex = FindItemIndex(ItemData);
+	if (!Items.IsValidIndex(ExistingIndex))
+	{
+		return false;
+	}
+
+	OutInventoryEntry = Items[ExistingIndex];
+	return true;
+}
+
+FProtoSavedInventoryState UProtoInventoryComponent::MakeSaveData() const
+{
+	FProtoSavedInventoryState SaveData;
+	SaveData.Currency = Currency;
+	SaveData.BackpackMax = BackpackMax;
+
+	for (const FProtoInventoryEntry& Entry : Items)
+	{
+		if (!IsValid(Entry.ItemData) || Entry.Quantity <= 0)
+		{
+			continue;
+		}
+
+		FProtoSavedInventoryEntry SavedEntry;
+		SavedEntry.ItemData = Entry.ItemData;
+		SavedEntry.Quantity = Entry.Quantity;
+		SavedEntry.LoadedAmmo = Entry.ClipAmmo;
+		SavedEntry.Condition = Entry.Condition;
+		SaveData.Items.Add(SavedEntry);
+	}
+
+	return SaveData;
+}
+
+void UProtoInventoryComponent::ApplySaveData(const FProtoSavedInventoryState& SaveData)
+{
+	Items.Reset();
+	Currency = FMath::Max(0, SaveData.Currency);
+	BackpackMax = FMath::Max(0.f, SaveData.BackpackMax);
+
+	for (const FProtoSavedInventoryEntry& SavedEntry : SaveData.Items)
+	{
+		UProtoItemData* LoadedItemData = SavedEntry.ItemData.LoadSynchronous();
+		if (!IsValid(LoadedItemData) || SavedEntry.Quantity <= 0)
+		{
+			continue;
+		}
+
+		AddItemWithInstanceData(LoadedItemData, SavedEntry.Quantity, SavedEntry.LoadedAmmo, SavedEntry.Condition);
+	}
+
+	BroadcastInventoryChanged();
+	OnCurrencyChanged.Broadcast(Currency);
 }
 
 bool UProtoInventoryComponent::SetItemCondition(UProtoItemData* ItemData, float Condition)

@@ -82,13 +82,7 @@ void AProtoNonPlayer::Die(AActor* DeathInstigator)
 
 	if (IsValid(ContactableComponent))
 	{
-		const bool bHasLoot = IsValid(GetInventoryComponent()) && GetInventoryComponent()->HasLoot();
-		ContactableComponent->SetRuntimeContactInfo(
-			EProtoContactableType::NonPlayer,
-			ContactableComponent->GetDisplayName(),
-			bHasLoot ? NSLOCTEXT("ProtoNonPlayer", "LootDeadNonPlayerAction", "E) Loot") : FText::GetEmpty(),
-			FText::GetEmpty(),
-			bHasLoot);
+		RefreshDeadContactState();
 	}
 
 	AwardKillExperience(DeathInstigator, EnemyData);
@@ -104,6 +98,25 @@ void AProtoNonPlayer::Die(AActor* DeathInstigator)
 UProtoBehaviorData* AProtoNonPlayer::GetBehaviorData() const
 {
 	return IsValid(NonPlayerData) ? NonPlayerData->BehaviorData : nullptr;
+}
+
+FName AProtoNonPlayer::GetWorldStateId() const
+{
+	return WorldStateId.IsNone() ? GetFName() : WorldStateId;
+}
+
+FProtoSavedCharacterActorState AProtoNonPlayer::MakeNonPlayerSaveData() const
+{
+	return MakeCharacterActorSaveData(GetWorldStateId());
+}
+
+void AProtoNonPlayer::ApplyNonPlayerSaveData(const FProtoSavedCharacterActorState& SaveData)
+{
+	ApplyCharacterActorSaveData(SaveData);
+	if (IsDead())
+	{
+		RefreshDeadContactState();
+	}
 }
 
 void AProtoNonPlayer::ApplyNonPlayerData()
@@ -315,5 +328,21 @@ void AProtoNonPlayer::RemoveNonLootableStartingPossessions()
 			}
 		}
 	}
+}
+
+void AProtoNonPlayer::RefreshDeadContactState()
+{
+	if (!IsValid(ContactableComponent))
+	{
+		return;
+	}
+
+	const bool bHasLoot = IsValid(GetInventoryComponent()) && GetInventoryComponent()->HasLoot();
+	ContactableComponent->SetRuntimeContactInfo(
+		EProtoContactableType::NonPlayer,
+		ContactableComponent->GetDisplayName(),
+		bHasLoot ? NSLOCTEXT("ProtoNonPlayer", "LootDeadNonPlayerAction", "E) Loot") : FText::GetEmpty(),
+		FText::GetEmpty(),
+		bHasLoot);
 }
 

@@ -72,6 +72,15 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Distance")
 	float GetWarningDistance() const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Combat")
+	float GetAttackRateMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Combat")
+	float GetRangedAccuracy() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Combat")
+	float GetMeleeAccuracy() const;
+
 private:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Behavior", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoBehaviorData> BehaviorData = nullptr;

@@ -13,6 +13,39 @@ class UProtoItemData;
 class UProtoWeaponData;
 class UStaticMeshComponent;
 
+USTRUCT(BlueprintType)
+struct FProtoSavedEquipmentState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Equipment")
+	TSoftObjectPtr<UProtoWeaponData> EquippedWeaponData;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Equipment")
+	int32 EquippedWeaponLoadedAmmo = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Equipment")
+	float EquippedWeaponCondition = -1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Equipment")
+	TSoftObjectPtr<UProtoArmorData> EquippedBodyArmorData;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Equipment")
+	float EquippedBodyArmorCondition = -1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Equipment")
+	TSoftObjectPtr<UProtoArmorData> EquippedHeadwearData;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Equipment")
+	float EquippedHeadwearCondition = -1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Equipment")
+	TSoftObjectPtr<UProtoArmorData> EquippedFullBodyArmorData;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Equipment")
+	float EquippedFullBodyArmorCondition = -1.f;
+};
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoEquippedWeaponChanged, UProtoWeaponData*, EquippedWeaponData);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnProtoWeaponAmmoChanged, UProtoWeaponData*, EquippedWeaponData, int32, ClipAmmo, int32, ReserveAmmo);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnProtoWeaponConditionChanged, UProtoWeaponData*, EquippedWeaponData, float, Condition, float, MaxCondition);
@@ -117,6 +150,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Equipment|Ammo")
 	bool ReloadEquippedWeaponFromInventory();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Equipment|Save")
+	FProtoSavedEquipmentState MakeSaveData() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Equipment|Save")
+	void ApplySaveData(const FProtoSavedEquipmentState& SaveData);
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|Equipment")
 	FOnProtoEquippedWeaponChanged OnEquippedWeaponChanged;

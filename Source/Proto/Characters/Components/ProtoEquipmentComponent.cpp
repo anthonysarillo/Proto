@@ -479,6 +479,92 @@ bool UProtoEquipmentComponent::ReloadEquippedWeaponFromInventory()
 	return true;
 }
 
+FProtoSavedEquipmentState UProtoEquipmentComponent::MakeSaveData() const
+{
+	FProtoSavedEquipmentState SaveData;
+	SaveData.EquippedWeaponData = EquippedWeaponData;
+	SaveData.EquippedWeaponLoadedAmmo = EquippedWeaponClipAmmo;
+	SaveData.EquippedWeaponCondition = EquippedWeaponCondition;
+	SaveData.EquippedBodyArmorData = EquippedBodyArmorData;
+	SaveData.EquippedBodyArmorCondition = EquippedBodyArmorCondition;
+	SaveData.EquippedHeadwearData = EquippedHeadwearData;
+	SaveData.EquippedHeadwearCondition = EquippedHeadwearCondition;
+	SaveData.EquippedFullBodyArmorData = EquippedFullBodyArmorData;
+	SaveData.EquippedFullBodyArmorCondition = EquippedFullBodyArmorCondition;
+	return SaveData;
+}
+
+void UProtoEquipmentComponent::ApplySaveData(const FProtoSavedEquipmentState& SaveData)
+{
+	EquippedWeaponData = nullptr;
+	EquippedWeaponClipAmmo = 0;
+	EquippedWeaponCondition = -1.f;
+	EquippedBodyArmorData = nullptr;
+	EquippedBodyArmorCondition = -1.f;
+	EquippedHeadwearData = nullptr;
+	EquippedHeadwearCondition = -1.f;
+	EquippedFullBodyArmorData = nullptr;
+	EquippedFullBodyArmorCondition = -1.f;
+
+	UProtoInventoryComponent* CharacterInventory = IsValid(OwningCharacter) ? OwningCharacter->GetInventoryComponent() : nullptr;
+
+	if (UProtoWeaponData* SavedWeaponData = SaveData.EquippedWeaponData.LoadSynchronous())
+	{
+		FProtoInventoryEntry InventoryEntry;
+		if (IsValid(CharacterInventory) && CharacterInventory->GetInventoryEntry(SavedWeaponData, InventoryEntry))
+		{
+			EquipWeaponFromInventoryEntry(InventoryEntry);
+		}
+		else
+		{
+			InventoryEntry.ItemData = SavedWeaponData;
+			InventoryEntry.Quantity = 1;
+			InventoryEntry.ClipAmmo = SaveData.EquippedWeaponLoadedAmmo;
+			InventoryEntry.Condition = SaveData.EquippedWeaponCondition;
+			EquipWeaponFromInventoryEntry(InventoryEntry);
+		}
+	}
+	else if (IsValid(FallbackWeaponData))
+	{
+		EquipWeapon(FallbackWeaponData);
+	}
+	else
+	{
+		NotifyEquippedWeaponChanged();
+		NotifyWeaponAmmoChanged();
+		NotifyWeaponConditionChanged();
+	}
+
+	auto EquipSavedArmor = [this, CharacterInventory](UProtoArmorData* SavedArmorData, float SavedCondition)
+	{
+		if (!IsValid(SavedArmorData))
+		{
+			return;
+		}
+
+		FProtoInventoryEntry InventoryEntry;
+		if (!(IsValid(CharacterInventory) && CharacterInventory->GetInventoryEntry(SavedArmorData, InventoryEntry)))
+		{
+			InventoryEntry.ItemData = SavedArmorData;
+			InventoryEntry.Quantity = 1;
+			InventoryEntry.Condition = SavedCondition;
+		}
+
+		EquipArmorFromInventoryEntry(InventoryEntry);
+	};
+
+	EquipSavedArmor(SaveData.EquippedFullBodyArmorData.LoadSynchronous(), SaveData.EquippedFullBodyArmorCondition);
+	if (!IsValid(EquippedFullBodyArmorData))
+	{
+		EquipSavedArmor(SaveData.EquippedBodyArmorData.LoadSynchronous(), SaveData.EquippedBodyArmorCondition);
+		EquipSavedArmor(SaveData.EquippedHeadwearData.LoadSynchronous(), SaveData.EquippedHeadwearCondition);
+	}
+
+	RefreshArmorAttributes();
+	NotifyEquipmentChanged();
+	RefreshWeaponVisual(IsValid(OwningCharacter) ? OwningCharacter->IsWeaponReadyVisualActive() : false);
+}
+
 void UProtoEquipmentComponent::NotifyEquippedWeaponChanged()
 {
 	OnEquippedWeaponChanged.Broadcast(EquippedWeaponData);

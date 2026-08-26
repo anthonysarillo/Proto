@@ -86,16 +86,7 @@ void AProtoCreature::Die(AActor* DeathInstigator)
 
 	if (IsValid(ContactableComponent))
 	{
-		const bool bHasLoot = IsValid(GetInventoryComponent()) && GetInventoryComponent()->HasLoot();
-		const FText CreatureName = IsValid(EnemyData) && !EnemyData->DisplayName.IsEmpty()
-			? EnemyData->DisplayName
-			: ContactableComponent->GetDisplayName();
-		ContactableComponent->SetRuntimeContactInfo(
-			EProtoContactableType::Creature,
-			CreatureName,
-			bHasLoot ? NSLOCTEXT("ProtoCreature", "LootDeadCreatureAction", "E) Loot") : FText::GetEmpty(),
-			FText::GetEmpty(),
-			bHasLoot);
+		RefreshDeadContactState();
 	}
 
 	AwardKillExperience(DeathInstigator, EnemyData);
@@ -106,4 +97,42 @@ void AProtoCreature::Die(AActor* DeathInstigator)
 	UE_LOG(LogTemp, Log, TEXT("ProtoCreature %s death behavior finished. HasLoot=%s."),
 		*GetNameSafe(this),
 		IsValid(GetInventoryComponent()) && GetInventoryComponent()->HasLoot() ? TEXT("true") : TEXT("false"));
+}
+
+FName AProtoCreature::GetWorldStateId() const
+{
+	return WorldStateId.IsNone() ? GetFName() : WorldStateId;
+}
+
+FProtoSavedCharacterActorState AProtoCreature::MakeCreatureSaveData() const
+{
+	return MakeCharacterActorSaveData(GetWorldStateId());
+}
+
+void AProtoCreature::ApplyCreatureSaveData(const FProtoSavedCharacterActorState& SaveData)
+{
+	ApplyCharacterActorSaveData(SaveData);
+	if (IsDead())
+	{
+		RefreshDeadContactState();
+	}
+}
+
+void AProtoCreature::RefreshDeadContactState()
+{
+	if (!IsValid(ContactableComponent))
+	{
+		return;
+	}
+
+	const bool bHasLoot = IsValid(GetInventoryComponent()) && GetInventoryComponent()->HasLoot();
+	const FText CreatureName = IsValid(EnemyData) && !EnemyData->DisplayName.IsEmpty()
+		? EnemyData->DisplayName
+		: ContactableComponent->GetDisplayName();
+	ContactableComponent->SetRuntimeContactInfo(
+		EProtoContactableType::Creature,
+		CreatureName,
+		bHasLoot ? NSLOCTEXT("ProtoCreature", "LootDeadCreatureAction", "E) Loot") : FText::GetEmpty(),
+		FText::GetEmpty(),
+		bHasLoot);
 }

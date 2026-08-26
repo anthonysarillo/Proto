@@ -17,8 +17,15 @@
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Player/ProtoPlayer.h"
+#include "Characters/Components/ProtoEquipmentComponent.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/Creature/ProtoCreature.h"
+#include "Characters/NonPlayer/ProtoNonPlayer.h"
+#include "Data/Items/ProtoItemData.h"
 #include "Kismet/GameplayStatics.h"
 #include "Save/ProtoSaveCatalog.h"
+#include "World/Containers/ProtoContainer.h"
+#include "World/Items/ProtoWorldItem.h"
 
 namespace
 {
@@ -203,6 +210,14 @@ FString UProtoSaveSubsystem::GetManualSaveSlotName(const FString& CharacterId, i
 	return BuildSlotName(CharacterId, FString::Printf(TEXT("Manual_%03d"), FMath::Max(0, ManualSaveIndex)));
 }
 
+void UProtoSaveSubsystem::MarkWorldItemDestroyed(FName WorldStateId)
+{
+	if (!WorldStateId.IsNone())
+	{
+		DestroyedWorldItemIds.AddUnique(WorldStateId);
+	}
+}
+
 bool UProtoSaveSubsystem::SaveToSlot(APlayerController* PlayerController, const FString& CharacterId,
 	const FString& CharacterName, EProtoSaveSlotType SlotType, int32 SaveIndex)
 {
@@ -343,6 +358,18 @@ UProtoSaveGame* UProtoSaveSubsystem::BuildSaveGame(APlayerController* PlayerCont
 		SaveGame->AppearanceState = AppearanceComponent->MakeSaveData();
 	}
 
+	if (const UProtoInventoryComponent* InventoryComponent = Player->GetInventoryComponent())
+	{
+		SaveGame->InventoryState = InventoryComponent->MakeSaveData();
+	}
+
+	if (const UProtoEquipmentComponent* EquipmentComponent = Player->GetEquipmentComponent())
+	{
+		SaveGame->EquipmentState = EquipmentComponent->MakeSaveData();
+	}
+
+	SaveGame->WorldState = BuildWorldState(PlayerController->GetWorld());
+
 	return SaveGame;
 }
 
@@ -375,6 +402,18 @@ bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, con
 	{
 		AppearanceComponent->ApplySaveData(SaveGame->AppearanceState);
 	}
+
+	if (UProtoInventoryComponent* InventoryComponent = Player->GetInventoryComponent())
+	{
+		InventoryComponent->ApplySaveData(SaveGame->InventoryState);
+	}
+
+	if (UProtoEquipmentComponent* EquipmentComponent = Player->GetEquipmentComponent())
+	{
+		EquipmentComponent->ApplySaveData(SaveGame->EquipmentState);
+	}
+
+	ApplyWorldState(PlayerController->GetWorld(), SaveGame->WorldState);
 
 	if (AProtoPlayerState* ProtoPlayerState = PlayerController->GetPlayerState<AProtoPlayerState>())
 	{
@@ -426,6 +465,213 @@ bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, con
 
 	UE_LOG(LogTemp, Log, TEXT("Loaded game from slot %s."), *SaveGame->Metadata.SlotName);
 	return true;
+}
+
+FProtoSavedWorldState UProtoSaveSubsystem::BuildWorldState(UWorld* World) const
+{
+	FProtoSavedWorldState WorldState;
+	WorldState.DestroyedWorldItemIds = DestroyedWorldItemIds;
+
+	if (!IsValid(World))
+	{
+		return WorldState;
+	}
+
+	TArray<AActor*> Actors;
+
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoWorldItem::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoWorldItem* WorldItem = Cast<AProtoWorldItem>(Actor);
+		if (!IsValid(WorldItem) || !IsValid(WorldItem->GetItemData()))
+		{
+			continue;
+		}
+
+		const FName WorldStateId = WorldItem->GetWorldStateId();
+		if (WorldState.DestroyedWorldItemIds.Contains(WorldStateId))
+		{
+			continue;
+		}
+
+		WorldState.WorldItems.Add(WorldItem->MakeWorldItemSaveData());
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoContainer::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoContainer* Container = Cast<AProtoContainer>(Actor);
+		if (IsValid(Container))
+		{
+			WorldState.Containers.Add(Container->MakeContainerSaveData());
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoNonPlayer::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoNonPlayer* NonPlayer = Cast<AProtoNonPlayer>(Actor);
+		if (IsValid(NonPlayer))
+		{
+			WorldState.NonPlayers.Add(NonPlayer->MakeNonPlayerSaveData());
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoCreature::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoCreature* Creature = Cast<AProtoCreature>(Actor);
+		if (IsValid(Creature))
+		{
+			WorldState.Creatures.Add(Creature->MakeCreatureSaveData());
+		}
+	}
+
+	return WorldState;
+}
+
+void UProtoSaveSubsystem::ApplyWorldState(UWorld* World, const FProtoSavedWorldState& WorldState)
+{
+	if (!IsValid(World))
+	{
+		return;
+	}
+
+	DestroyedWorldItemIds = WorldState.DestroyedWorldItemIds;
+
+	TMap<FName, FProtoSavedWorldItemActorState> SavedWorldItemsById;
+	for (const FProtoSavedWorldItemActorState& SavedWorldItem : WorldState.WorldItems)
+	{
+		if (!SavedWorldItem.WorldStateId.IsNone())
+		{
+			SavedWorldItemsById.Add(SavedWorldItem.WorldStateId, SavedWorldItem);
+		}
+	}
+
+	TArray<AActor*> Actors;
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoWorldItem::StaticClass(), Actors);
+	TSet<FName> ExistingWorldItemIds;
+	for (AActor* Actor : Actors)
+	{
+		AProtoWorldItem* WorldItem = Cast<AProtoWorldItem>(Actor);
+		if (!IsValid(WorldItem))
+		{
+			continue;
+		}
+
+		const FName WorldStateId = WorldItem->GetWorldStateId();
+		ExistingWorldItemIds.Add(WorldStateId);
+		if (WorldState.DestroyedWorldItemIds.Contains(WorldStateId))
+		{
+			WorldItem->Destroy();
+			continue;
+		}
+
+		if (const FProtoSavedWorldItemActorState* SavedWorldItem = SavedWorldItemsById.Find(WorldStateId))
+		{
+			WorldItem->ApplyWorldItemSaveData(*SavedWorldItem);
+		}
+	}
+
+	for (const FProtoSavedWorldItemActorState& SavedWorldItem : WorldState.WorldItems)
+	{
+		if (!SavedWorldItem.bRuntimeSpawned
+			|| ExistingWorldItemIds.Contains(SavedWorldItem.WorldStateId)
+			|| WorldState.DestroyedWorldItemIds.Contains(SavedWorldItem.WorldStateId))
+		{
+			continue;
+		}
+
+		TSubclassOf<AProtoWorldItem> WorldItemClass = SavedWorldItem.WorldItemClass.LoadSynchronous();
+		if (!WorldItemClass)
+		{
+			WorldItemClass = AProtoWorldItem::StaticClass();
+		}
+
+		AProtoWorldItem* SpawnedWorldItem = World->SpawnActor<AProtoWorldItem>(WorldItemClass, SavedWorldItem.Transform);
+		if (IsValid(SpawnedWorldItem))
+		{
+			SpawnedWorldItem->ApplyWorldItemSaveData(SavedWorldItem);
+		}
+	}
+
+	TMap<FName, FProtoSavedContainerActorState> SavedContainersById;
+	for (const FProtoSavedContainerActorState& SavedContainer : WorldState.Containers)
+	{
+		if (!SavedContainer.WorldStateId.IsNone())
+		{
+			SavedContainersById.Add(SavedContainer.WorldStateId, SavedContainer);
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoContainer::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		AProtoContainer* Container = Cast<AProtoContainer>(Actor);
+		if (!IsValid(Container))
+		{
+			continue;
+		}
+
+		if (const FProtoSavedContainerActorState* SavedContainer = SavedContainersById.Find(Container->GetWorldStateId()))
+		{
+			Container->ApplyContainerSaveData(*SavedContainer);
+		}
+	}
+
+	TMap<FName, FProtoSavedCharacterActorState> SavedNonPlayersById;
+	for (const FProtoSavedCharacterActorState& SavedNonPlayer : WorldState.NonPlayers)
+	{
+		if (!SavedNonPlayer.WorldStateId.IsNone())
+		{
+			SavedNonPlayersById.Add(SavedNonPlayer.WorldStateId, SavedNonPlayer);
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoNonPlayer::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		AProtoNonPlayer* NonPlayer = Cast<AProtoNonPlayer>(Actor);
+		if (!IsValid(NonPlayer))
+		{
+			continue;
+		}
+
+		if (const FProtoSavedCharacterActorState* SavedNonPlayer = SavedNonPlayersById.Find(NonPlayer->GetWorldStateId()))
+		{
+			NonPlayer->ApplyNonPlayerSaveData(*SavedNonPlayer);
+		}
+	}
+
+	TMap<FName, FProtoSavedCharacterActorState> SavedCreaturesById;
+	for (const FProtoSavedCharacterActorState& SavedCreature : WorldState.Creatures)
+	{
+		if (!SavedCreature.WorldStateId.IsNone())
+		{
+			SavedCreaturesById.Add(SavedCreature.WorldStateId, SavedCreature);
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoCreature::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		AProtoCreature* Creature = Cast<AProtoCreature>(Actor);
+		if (!IsValid(Creature))
+		{
+			continue;
+		}
+
+		if (const FProtoSavedCharacterActorState* SavedCreature = SavedCreaturesById.Find(Creature->GetWorldStateId()))
+		{
+			Creature->ApplyCreatureSaveData(*SavedCreature);
+		}
+	}
 }
 
 FName UProtoSaveSubsystem::GetCurrentMapName(UWorld* World) const

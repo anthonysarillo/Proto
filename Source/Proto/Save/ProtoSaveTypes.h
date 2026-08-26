@@ -3,7 +3,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Characters/Components/ProtoEquipmentComponent.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
 #include "ProtoSaveTypes.generated.h"
+
+class AProtoWorldItem;
+class UProtoItemData;
 
 UENUM(BlueprintType)
 enum class EProtoSaveSlotType : uint8
@@ -53,4 +58,88 @@ struct FProtoSaveMetadata
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
 	FVector PlayerLocation = FVector::ZeroVector;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoSavedWorldItemActorState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FName WorldStateId = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	TSoftClassPtr<AProtoWorldItem> WorldItemClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	TSoftObjectPtr<UProtoItemData> ItemData;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FTransform Transform = FTransform::Identity;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World", meta=(ClampMin="1"))
+	int32 Quantity = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	int32 LoadedAmmo = INDEX_NONE;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	float Condition = -1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	bool bRuntimeSpawned = false;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoSavedContainerActorState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FName WorldStateId = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FProtoSavedInventoryState InventoryState;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoSavedCharacterActorState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FName WorldStateId = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FTransform Transform = FTransform::Identity;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	bool bDead = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FProtoSavedInventoryState InventoryState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FProtoSavedEquipmentState EquipmentState;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoSavedWorldState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	TArray<FName> DestroyedWorldItemIds;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	TArray<FProtoSavedWorldItemActorState> WorldItems;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	TArray<FProtoSavedContainerActorState> Containers;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	TArray<FProtoSavedCharacterActorState> NonPlayers;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	TArray<FProtoSavedCharacterActorState> Creatures;
 };

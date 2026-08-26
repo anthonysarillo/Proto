@@ -15,6 +15,8 @@
 #include "Characters/Player/Components/ProtoQuestComponent.h"
 #include "Characters/Player/Components/ProtoRespectComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
+#include "Characters/Components/ProtoEquipmentComponent.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
 #include "GameFramework/SaveGame.h"
 #include "Save/ProtoSaveTypes.h"
 #include "ProtoSaveGame.generated.h"
@@ -63,4 +65,13 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Event")
 	FProtoSavedEventState EventState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory")
+	FProtoSavedInventoryState InventoryState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Equipment")
+	FProtoSavedEquipmentState EquipmentState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FProtoSavedWorldState WorldState;
 };

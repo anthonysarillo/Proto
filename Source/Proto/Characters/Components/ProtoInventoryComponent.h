@@ -11,6 +11,39 @@ class AProtoCharacter;
 class UProtoItemData;
 
 USTRUCT(BlueprintType)
+struct FProtoSavedInventoryEntry
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory")
+	TSoftObjectPtr<UProtoItemData> ItemData;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory", meta=(ClampMin="1"))
+	int32 Quantity = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory")
+	int32 LoadedAmmo = INDEX_NONE;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory")
+	float Condition = -1.f;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoSavedInventoryState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory")
+	TArray<FProtoSavedInventoryEntry> Items;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory", meta=(ClampMin="0"))
+	int32 Currency = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory", meta=(ClampMin="0"))
+	float BackpackMax = 150.f;
+};
+
+USTRUCT(BlueprintType)
 struct FProtoInventoryEntry
 {
 	GENERATED_BODY()
@@ -21,10 +54,10 @@ struct FProtoInventoryEntry
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Inventory", meta=(ClampMin="1"))
 	int32 Quantity = 1;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Inventory")
+	UPROPERTY(BlueprintReadWrite, Category="Proto|Inventory|Runtime")
 	int32 ClipAmmo = INDEX_NONE;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Inventory")
+	UPROPERTY(BlueprintReadWrite, Category="Proto|Inventory|Runtime")
 	float Condition = -1.f;
 };
 
@@ -92,6 +125,14 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Inventory")
 	TArray<FProtoInventoryEntry> GetItems() const { return Items; }
+
+	bool GetInventoryEntry(UProtoItemData* ItemData, FProtoInventoryEntry& OutInventoryEntry) const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Save")
+	FProtoSavedInventoryState MakeSaveData() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Save")
+	void ApplySaveData(const FProtoSavedInventoryState& SaveData);
 
 	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Backpack")
 	float GetBackpack() const { return Backpack; }

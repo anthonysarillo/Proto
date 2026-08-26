@@ -36,5 +36,20 @@ TArray<FText> UProtoBehaviorData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidWarningDistance", "CanWarn is enabled but WarningDistance is 0."));
 	}
 
+	if (AttackRateMultiplier <= 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidAttackRateMultiplier", "AttackRateMultiplier must be greater than 0."));
+	}
+
+	if (RangedAccuracy < 0.f || RangedAccuracy > 1.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidRangedAccuracy", "RangedAccuracy must be between 0 and 1."));
+	}
+
+	if (MeleeAccuracy < 0.f || MeleeAccuracy > 1.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidMeleeAccuracy", "MeleeAccuracy must be between 0 and 1."));
+	}
+
 	return Warnings;
 }

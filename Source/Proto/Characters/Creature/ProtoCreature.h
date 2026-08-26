@@ -27,6 +27,15 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Creature|Data")
 	UProtoBehaviorData* GetBehaviorData() const { return BehaviorData; }
 
+	UFUNCTION(BlueprintPure, Category="Proto|Creature|Save")
+	FName GetWorldStateId() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Creature|Save")
+	FProtoSavedCharacterActorState MakeCreatureSaveData() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Creature|Save")
+	void ApplyCreatureSaveData(const FProtoSavedCharacterActorState& SaveData);
+
 protected:
 	UFUNCTION(BlueprintImplementableEvent, Category="Proto|Creature|Death")
 	void K2_OnCreatureDied(AActor* DeathInstigator);
@@ -46,4 +55,9 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Death", meta=(AllowPrivateAccess="true"))
 	bool bStopControllerMovementOnDeath = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Save", meta=(AllowPrivateAccess="true"))
+	FName WorldStateId = NAME_None;
+
+	void RefreshDeadContactState();
 };

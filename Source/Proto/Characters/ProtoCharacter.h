@@ -6,6 +6,7 @@
 #include "AbilitySystemInterface.h"
 #include "GameplayEffectTypes.h"
 #include "GameFramework/Character.h"
+#include "Save/ProtoSaveTypes.h"
 #include "Types/ProtoEnemyTypes.h"
 #include "ProtoCharacter.generated.h"
 
@@ -47,6 +48,15 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Character|Death")
 	bool IsDead() const { return bIsDead; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Death")
+	void ApplySavedDeathState();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Save")
+	FProtoSavedCharacterActorState MakeCharacterActorSaveData(FName WorldStateId) const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Save")
+	void ApplyCharacterActorSaveData(const FProtoSavedCharacterActorState& SaveData);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Character|Damage")
 	void RecordLastDamageSource(AActor* DamageSource, UProtoWeaponData* DamageWeaponData = nullptr);

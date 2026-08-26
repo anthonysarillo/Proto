@@ -114,6 +114,68 @@ void AProtoCharacter::RecordLastDamageSource(AActor* DamageSource, UProtoWeaponD
 	LastDamageWeaponData = DamageWeaponData;
 }
 
+void AProtoCharacter::ApplySavedDeathState()
+{
+	bIsDead = true;
+
+	if (IsValid(AbilitySystemComponent))
+	{
+		AbilitySystemComponent->CancelAllAbilities();
+		AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetHealthAttribute(), 0.f);
+	}
+
+	if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
+	{
+		MovementComponent->StopMovementImmediately();
+		MovementComponent->DisableMovement();
+	}
+
+	if (Controller)
+	{
+		Controller->StopMovement();
+	}
+}
+
+FProtoSavedCharacterActorState AProtoCharacter::MakeCharacterActorSaveData(FName WorldStateId) const
+{
+	FProtoSavedCharacterActorState SaveData;
+	SaveData.WorldStateId = WorldStateId.IsNone() ? GetFName() : WorldStateId;
+	SaveData.Transform = GetActorTransform();
+	SaveData.bDead = bIsDead;
+
+	if (IsValid(InventoryComponent))
+	{
+		SaveData.InventoryState = InventoryComponent->MakeSaveData();
+	}
+
+	if (IsValid(EquipmentComponent))
+	{
+		SaveData.EquipmentState = EquipmentComponent->MakeSaveData();
+	}
+
+	return SaveData;
+}
+
+void AProtoCharacter::ApplyCharacterActorSaveData(const FProtoSavedCharacterActorState& SaveData)
+{
+	SetActorTransform(SaveData.Transform, false, nullptr, ETeleportType::TeleportPhysics);
+
+	if (IsValid(InventoryComponent))
+	{
+		InventoryComponent->ApplySaveData(SaveData.InventoryState);
+	}
+
+	if (IsValid(EquipmentComponent))
+	{
+		EquipmentComponent->ApplySaveData(SaveData.EquipmentState);
+	}
+
+	if (SaveData.bDead)
+	{
+		ApplySavedDeathState();
+	}
+}
+
 void AProtoCharacter::HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData)
 {
 }

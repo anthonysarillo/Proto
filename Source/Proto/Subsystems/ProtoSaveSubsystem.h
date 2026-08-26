@@ -63,10 +63,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Save")
 	FString GetManualSaveSlotName(const FString& CharacterId, int32 ManualSaveIndex) const;
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Save|World")
+	void MarkWorldItemDestroyed(FName WorldStateId);
+
 private:
 	bool SaveToSlot(APlayerController* PlayerController, const FString& CharacterId, const FString& CharacterName, EProtoSaveSlotType SlotType, int32 SaveIndex);
 	UProtoSaveGame* BuildSaveGame(APlayerController* PlayerController, const FString& CharacterId, const FString& CharacterName, EProtoSaveSlotType SlotType, int32 SaveIndex, const FString& SlotName);
 	bool ApplySaveGame(APlayerController* PlayerController, const UProtoSaveGame* SaveGame);
+	FProtoSavedWorldState BuildWorldState(UWorld* World) const;
+	void ApplyWorldState(UWorld* World, const FProtoSavedWorldState& WorldState);
 	FName GetCurrentMapName(UWorld* World) const;
 	int32 GetNextManualSaveIndex(const FString& CharacterId) const;
 	int32 GetNextAutoSaveIndex(const FString& CharacterId);
@@ -84,6 +89,9 @@ private:
 
 	UPROPERTY()
 	FString PendingLoadSlotName;
+
+	UPROPERTY()
+	TArray<FName> DestroyedWorldItemIds;
 
 	UPROPERTY(EditAnywhere, Category="Proto|Save", meta=(ClampMin="1"))
 	int32 MaxManualSavesPerCharacter = 100;

@@ -8,6 +8,8 @@
 
 class AProtoCharacter;
 class UProtoBehaviorComponent;
+class UAnimMontage;
+class UProtoWeaponData;
 
 UENUM(BlueprintType)
 enum class EProtoNonPlayerBehaviorState : uint8
@@ -71,6 +73,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")
 	void NotifyDamagedByActor(AActor* DamageSourceActor);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Combat", meta=(ClampMin="0"))
+	bool ApplyRangedAttackToCurrentTarget(float DamageMultiplier = 1.f);
+
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
@@ -116,6 +121,7 @@ private:
 	float TimeUntilNextBehaviorThink = 0.f;
 	float LastDamagedThreatTime = -1000.f;
 	float LastAttackTime = -1000.f;
+	int32 NextDefaultAttackMontageIndex = 0;
 
 	void UpdateBehaviorBrain(float DeltaTime);
 	AProtoCharacter* FindBestBehaviorTarget() const;
@@ -124,6 +130,12 @@ private:
 	void MoveAwayFromActor(AActor* ThreatActor);
 	bool IsCurrentTargetRecentDamagedThreat(AActor* CandidateActor) const;
 	float GetAttackRangeForTarget(AProtoCharacter* TargetCharacter) const;
+	float GetAttackRateMultiplier() const;
 	bool IsTargetInAttackRange(AProtoCharacter* TargetCharacter) const;
+	bool IsRangedWeapon(const UProtoWeaponData* WeaponData) const;
+	UAnimMontage* GetAttackMontage(const UProtoWeaponData* WeaponData) const;
+	float GetAttackMontagePlayRate(const UProtoWeaponData* WeaponData, const UAnimMontage* AttackMontage) const;
+	bool PlayAttackMontage(const UProtoWeaponData* WeaponData);
+	bool ApplyWeaponDamageToTarget(AProtoCharacter* TargetCharacter, const UProtoWeaponData* WeaponData, float DamageMultiplier, float& OutFinalDamage) const;
 	bool TryAttackTarget(AProtoCharacter* TargetCharacter);
 };

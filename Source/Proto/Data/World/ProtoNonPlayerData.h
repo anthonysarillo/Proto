@@ -28,7 +28,7 @@ struct FProtoNonPlayerStartingItem
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Inventory", meta=(ClampMin="1"))
 	int32 Quantity = 1;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Inventory", meta=(DisplayName="Starting Condition (-1 Uses Item Default)"))
+	UPROPERTY(BlueprintReadOnly, Category="Proto|NonPlayer|Inventory|Runtime")
 	float Condition = -1.f;
 };
 

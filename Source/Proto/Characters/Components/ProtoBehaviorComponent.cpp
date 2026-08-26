@@ -101,3 +101,18 @@ float UProtoBehaviorComponent::GetWarningDistance() const
 {
 	return IsValid(BehaviorData) ? BehaviorData->WarningDistance : 0.f;
 }
+
+float UProtoBehaviorComponent::GetAttackRateMultiplier() const
+{
+	return IsValid(BehaviorData) ? FMath::Max(0.05f, BehaviorData->AttackRateMultiplier) : 0.65f;
+}
+
+float UProtoBehaviorComponent::GetRangedAccuracy() const
+{
+	return IsValid(BehaviorData) ? FMath::Clamp(BehaviorData->RangedAccuracy, 0.f, 1.f) : 0.55f;
+}
+
+float UProtoBehaviorComponent::GetMeleeAccuracy() const
+{
+	return IsValid(BehaviorData) ? FMath::Clamp(BehaviorData->MeleeAccuracy, 0.f, 1.f) : 0.75f;
+}
