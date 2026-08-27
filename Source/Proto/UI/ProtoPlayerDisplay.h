@@ -19,6 +19,7 @@ class UProtoExperiencePopup;
 class UProtoGameplayPopup;
 class UProtoPlayerHealth;
 class UProtoQuestLocationPopup;
+class UProtoWorldCompass;
 
 UCLASS()
 class PROTO_API UProtoPlayerDisplay : public UUserWidget
@@ -138,6 +139,9 @@ private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoQuestLocationPopup> QuestLocationPopup;
 
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoWorldCompass> WorldCompass;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|PlayerDisplay", meta=(AllowPrivateAccess="true", ClampMin="1"))
 	int32 SmallTextSize = 14;
 
@@ -149,6 +153,9 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Combat", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float EnemyHealthDisplayTime = 4.f;
+
+	UPROPERTY(Transient)
+	TObjectPtr<AProtoPlayer> OwningProtoPlayer = nullptr;
 
 	UFUNCTION()
 	void HandleSettingsChanged();

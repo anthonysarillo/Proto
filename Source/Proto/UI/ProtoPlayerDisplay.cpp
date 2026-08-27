@@ -14,6 +14,8 @@
 #include "UI/PlayerDisplay/ProtoGameplayPopup.h"
 #include "UI/PlayerDisplay/ProtoPlayerHealth.h"
 #include "UI/PlayerDisplay/ProtoQuestLocationPopup.h"
+#include "UI/PlayerDisplay/ProtoWorldCompass.h"
+#include "Characters/Player/ProtoPlayer.h"
 
 void UProtoPlayerDisplay::NativeOnInitialized()
 {
@@ -31,6 +33,8 @@ void UProtoPlayerDisplay::NativeOnInitialized()
 
 void UProtoPlayerDisplay::SetOwningProtoPlayer(AProtoPlayer* NewOwningProtoPlayer)
 {
+	OwningProtoPlayer = NewOwningProtoPlayer;
+
 	if (IsValid(EquippedWeaponDisplay))
 	{
 		EquippedWeaponDisplay->SetOwningProtoPlayer(NewOwningProtoPlayer);
@@ -49,6 +53,11 @@ void UProtoPlayerDisplay::NativeTick(const FGeometry& MyGeometry, float InDeltaT
 	if (IsValid(EquippedWeaponDisplay))
 	{
 		EquippedWeaponDisplay->RefreshEquippedWeaponDisplay();
+	}
+
+	if (IsValid(WorldCompass))
+	{
+		WorldCompass->RefreshCompass(IsValid(OwningProtoPlayer) ? OwningProtoPlayer->GetCompassComponent() : nullptr);
 	}
 
 	if (bShowingEnemyHealth && EnemyHealthDisplayTime > 0.f && GetWorld())
@@ -248,6 +257,12 @@ void UProtoPlayerDisplay::ApplyCoreGameplayWidgetVisibility()
 			PlayerHealth->SetVisibility(ESlateVisibility::Collapsed);
 		}
 
+		if (IsValid(WorldCompass))
+		{
+			WorldCompass->SetVisibility(ESlateVisibility::Collapsed);
+			WorldCompass->ClearCompass();
+		}
+
 		if (IsValid(EquippedWeaponDisplay))
 		{
 			EquippedWeaponDisplay->SetHiddenForConversation(true);
@@ -271,6 +286,11 @@ void UProtoPlayerDisplay::ApplyCoreGameplayWidgetVisibility()
 	if (IsValid(PlayerHealth))
 	{
 		PlayerHealth->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+
+	if (IsValid(WorldCompass))
+	{
+		WorldCompass->SetVisibility(ESlateVisibility::HitTestInvisible);
 	}
 
 	if (IsValid(EquippedWeaponDisplay))

@@ -16,6 +16,7 @@ class UProtoPlayerSpringArmComponent;
 class UProtoLocationComponent;
 class UProtoQuestComponent;
 class UProtoAppearanceComponent;
+class UProtoCompassComponent;
 
 UCLASS()
 class PROTO_API AProtoPlayer : public AProtoCharacter
@@ -90,6 +91,9 @@ public:
 	UProtoAppearanceComponent* GetAppearanceComponent() const { return AppearanceComponent; }
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Player|Components")
+	UProtoCompassComponent* GetCompassComponent() const { return CompassComponent; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Components")
 	UProtoPlayerCameraComponent* GetDeathCamera() const { return DeathCamera; }
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Player|Components")
@@ -115,6 +119,10 @@ private:
 	// Player | Components | Appearance
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoAppearanceComponent> AppearanceComponent;
+
+	// Player | Components | Compass
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoCompassComponent> CompassComponent;
 
 	// Player | Components | SpringArm
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|Player|Components", meta=(AllowPrivateAccess="true"))
