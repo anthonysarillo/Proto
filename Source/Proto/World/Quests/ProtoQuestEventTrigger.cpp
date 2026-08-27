@@ -6,6 +6,7 @@
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
 #include "Components/BoxComponent.h"
+#include "World/Compass/ProtoCompassMarkerComponent.h"
 #include "TimerManager.h"
 
 AProtoQuestEventTrigger::AProtoQuestEventTrigger()
@@ -21,6 +22,9 @@ AProtoQuestEventTrigger::AProtoQuestEventTrigger()
 	TriggerBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	TriggerBox->SetCollisionResponseToAllChannels(ECR_Ignore);
 	TriggerBox->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+
+	CompassMarkerComponent = CreateDefaultSubobject<UProtoCompassMarkerComponent>("CompassMarkerComponent");
+	CompassMarkerComponent->SetRegisterOnBeginPlay(false);
 }
 
 void AProtoQuestEventTrigger::BeginPlay()

@@ -8,6 +8,7 @@
 
 class AProtoPlayer;
 class UBoxComponent;
+class UProtoCompassMarkerComponent;
 class UProtoLocationData;
 
 UCLASS()
@@ -18,12 +19,21 @@ class PROTO_API AProtoLocationTrigger : public AActor
 public:
 	AProtoLocationTrigger();
 
+	UFUNCTION(BlueprintPure, Category="Proto|Location")
+	UProtoLocationData* GetLocationData() const { return LocationData; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Location|Components")
+	UProtoCompassMarkerComponent* GetCompassMarkerComponent() const { return CompassMarkerComponent; }
+
 protected:
 	virtual void BeginPlay() override;
 
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Location", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UBoxComponent> TriggerBox;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Location|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoCompassMarkerComponent> CompassMarkerComponent;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Location", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoLocationData> LocationData;

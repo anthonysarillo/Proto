@@ -7,6 +7,7 @@
 #include "Characters/Player/Components/ProtoLocationComponent.h"
 #include "Components/BoxComponent.h"
 #include "Data/Locations/ProtoLocationData.h"
+#include "World/Compass/ProtoCompassMarkerComponent.h"
 
 AProtoLocationTrigger::AProtoLocationTrigger()
 {
@@ -18,6 +19,9 @@ AProtoLocationTrigger::AProtoLocationTrigger()
 	TriggerBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	TriggerBox->SetCollisionResponseToAllChannels(ECR_Ignore);
 	TriggerBox->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+
+	CompassMarkerComponent = CreateDefaultSubobject<UProtoCompassMarkerComponent>("CompassMarkerComponent");
+	CompassMarkerComponent->SetRegisterOnBeginPlay(false);
 }
 
 void AProtoLocationTrigger::BeginPlay()

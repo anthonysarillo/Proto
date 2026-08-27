@@ -9,6 +9,7 @@
 
 class AProtoPlayer;
 class UBoxComponent;
+class UProtoCompassMarkerComponent;
 class UProtoQuestData;
 
 UCLASS()
@@ -19,6 +20,21 @@ class PROTO_API AProtoQuestEventTrigger : public AActor
 public:
 	AProtoQuestEventTrigger();
 
+	UFUNCTION(BlueprintPure, Category="Proto|Quest")
+	UProtoQuestData* GetQuestToStart() const { return QuestToStart; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Quest")
+	UProtoQuestData* GetQuestToAdvance() const { return QuestToAdvance; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Quest")
+	FGameplayTag GetQuestEventTag() const { return QuestEventTag; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Quest")
+	bool HasTriggered() const { return bHasTriggered; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Quest|Components")
+	UProtoCompassMarkerComponent* GetCompassMarkerComponent() const { return CompassMarkerComponent; }
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -28,6 +44,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Quest|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UBoxComponent> TriggerBox;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Quest|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoCompassMarkerComponent> CompassMarkerComponent;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoQuestData> QuestToStart;

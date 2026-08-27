@@ -15,6 +15,7 @@
 #include "Engine/StaticMesh.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "Subsystems/ProtoSaveSubsystem.h"
+#include "World/Compass/ProtoCompassMarkerComponent.h"
 
 AProtoWorldItem::AProtoWorldItem()
 {
@@ -37,6 +38,9 @@ AProtoWorldItem::AProtoWorldItem()
 	ContactCollision->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 
 	ContactableComponent = CreateDefaultSubobject<UProtoContactableComponent>("ContactableComponent");
+
+	CompassMarkerComponent = CreateDefaultSubobject<UProtoCompassMarkerComponent>("CompassMarkerComponent");
+	CompassMarkerComponent->SetRegisterOnBeginPlay(false);
 }
 
 void AProtoWorldItem::OnConstruction(const FTransform& Transform)

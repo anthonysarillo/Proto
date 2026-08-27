@@ -29,6 +29,9 @@ struct FProtoCompassMarker
 	FVector WorldLocation = FVector::ZeroVector;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Compass")
+	TObjectPtr<AActor> SourceActor = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Compass")
 	FLinearColor MarkerColor = FLinearColor::White;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Compass")
@@ -77,7 +80,13 @@ public:
 	void AddOrUpdateCompassMarker(FName MarkerId, FVector WorldLocation, FLinearColor MarkerColor = FLinearColor::White);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Compass")
+	void AddOrUpdateCompassActorMarker(FName MarkerId, AActor* SourceActor, FLinearColor MarkerColor = FLinearColor::White);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Compass")
 	void RemoveCompassMarker(FName MarkerId);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Compass")
+	void RemoveCompassMarkerForActor(AActor* SourceActor);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Compass")
 	void ClearCompassMarkers();
@@ -92,6 +101,9 @@ public:
 	float GetHostileDetectionRange() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Compass")
+	float GetCompassHalfAngle() const { return CompassHalfAngle; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Compass")
 	TArray<FProtoCompassMarkerViewData> BuildCompassMarkerViewData() const;
 
 private:
@@ -103,6 +115,21 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Markers", meta=(AllowPrivateAccess="true", ClampMin="1", ClampMax="180"))
 	float CompassHalfAngle = 90.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Quest", meta=(AllowPrivateAccess="true"))
+	bool bShowCurrentQuestObjectiveMarker = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Quest", meta=(AllowPrivateAccess="true"))
+	FLinearColor CurrentQuestObjectiveMarkerFallbackColor = FLinearColor::White;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Locations", meta=(AllowPrivateAccess="true"))
+	bool bShowDiscoveredLocationMarkers = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Locations", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float DiscoveredLocationMarkerRange = 5000.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Locations", meta=(AllowPrivateAccess="true"))
+	FLinearColor DiscoveredLocationMarkerFallbackColor = FLinearColor::White;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Hostiles", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float BaseHostileDetectionRange = 3000.f;
@@ -124,6 +151,8 @@ private:
 
 	AProtoPlayer* GetOwningProtoPlayer() const;
 	bool IsActorHostileToPlayer(AActor* CandidateActor, const AProtoPlayer* Player) const;
+	void AddCurrentQuestObjectiveMarker(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const;
+	void AddDiscoveredLocationMarkers(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const;
 	bool MakeMarkerViewData(
 		const AProtoPlayer* Player,
 		FName MarkerId,

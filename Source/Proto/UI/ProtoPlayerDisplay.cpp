@@ -16,6 +16,7 @@
 #include "UI/PlayerDisplay/ProtoQuestLocationPopup.h"
 #include "UI/PlayerDisplay/ProtoWorldCompass.h"
 #include "Characters/Player/ProtoPlayer.h"
+#include "Kismet/GameplayStatics.h"
 
 void UProtoPlayerDisplay::NativeOnInitialized()
 {
@@ -57,6 +58,15 @@ void UProtoPlayerDisplay::NativeTick(const FGeometry& MyGeometry, float InDeltaT
 
 	if (IsValid(WorldCompass))
 	{
+		if (!IsValid(OwningProtoPlayer))
+		{
+			OwningProtoPlayer = Cast<AProtoPlayer>(GetOwningPlayerPawn());
+			if (!IsValid(OwningProtoPlayer))
+			{
+				OwningProtoPlayer = Cast<AProtoPlayer>(UGameplayStatics::GetPlayerPawn(this, 0));
+			}
+		}
+
 		WorldCompass->RefreshCompass(IsValid(OwningProtoPlayer) ? OwningProtoPlayer->GetCompassComponent() : nullptr);
 	}
 

@@ -10,6 +10,7 @@
 class UCanvasPanel;
 class UImage;
 class UProtoCompassComponent;
+class UTextBlock;
 
 UCLASS()
 class PROTO_API UProtoWorldCompassMarker : public UUserWidget
@@ -44,6 +45,18 @@ private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UCanvasPanel> MarkerCanvas;
 
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> NorthText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> SouthText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> EastText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> WestText;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|UI|Compass", meta=(AllowPrivateAccess="true"))
 	TSubclassOf<UProtoWorldCompassMarker> CompassMarkerClass;
 
@@ -52,6 +65,12 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|UI|Compass", meta=(AllowPrivateAccess="true"))
 	FVector2D MarkerSize = FVector2D(16.f, 16.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|UI|Compass", meta=(AllowPrivateAccess="true"))
+	FVector2D DirectionTextSize = FVector2D(24.f, 24.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|UI|Compass", meta=(AllowPrivateAccess="true"))
+	float DirectionTextY = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|UI|Compass", meta=(AllowPrivateAccess="true", ClampMin="0.01"))
 	float BlinkPeriod = 0.35f;
@@ -63,4 +82,8 @@ private:
 
 	bool IsBlinkVisible() const;
 	void EnsureMarkerWidgetCount(int32 DesiredCount);
+	void ClearMarkerWidgets();
+	void HideDirectionTexts();
+	void RefreshDirectionTexts(const UProtoCompassComponent* CompassComponent);
+	void RefreshDirectionText(UTextBlock* DirectionText, const FText& DisplayText, float CardinalYaw, float PlayerYaw, float CompassHalfAngle);
 };

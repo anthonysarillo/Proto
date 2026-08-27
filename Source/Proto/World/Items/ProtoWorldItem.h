@@ -8,6 +8,7 @@
 #include "ProtoWorldItem.generated.h"
 
 class UProtoContactableComponent;
+class UProtoCompassMarkerComponent;
 class UProtoEventData;
 class UProtoItemData;
 class USphereComponent;
@@ -47,6 +48,12 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|WorldItem")
 	float GetCondition() const { return Condition; }
 
+	UFUNCTION(BlueprintPure, Category="Proto|WorldItem|Events")
+	UProtoEventData* GetEventToRecordOnPickup() const { return EventToRecordOnPickup; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|WorldItem|Components")
+	UProtoCompassMarkerComponent* GetCompassMarkerComponent() const { return CompassMarkerComponent; }
+
 	UFUNCTION(BlueprintPure, Category="Proto|WorldItem|Save")
 	FName GetWorldStateId() const;
 
@@ -71,6 +78,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoContactableComponent> ContactableComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoCompassMarkerComponent> CompassMarkerComponent;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|WorldItem", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoItemData> ItemData = nullptr;

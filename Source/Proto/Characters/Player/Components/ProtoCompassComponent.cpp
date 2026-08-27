@@ -9,8 +9,16 @@
 #include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
+#include "Characters/Player/Components/ProtoLocationComponent.h"
+#include "Characters/Player/Components/ProtoQuestComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Data/Attributes/ProtoTalentData.h"
+#include "Data/Events/ProtoEventData.h"
+#include "Data/Locations/ProtoLocationData.h"
+#include "World/Compass/ProtoCompassMarkerComponent.h"
+#include "World/Items/ProtoWorldItem.h"
+#include "World/Locations/ProtoLocationTrigger.h"
+#include "World/Quests/ProtoQuestEventTrigger.h"
 #include "Kismet/GameplayStatics.h"
 
 UProtoCompassComponent::UProtoCompassComponent()
@@ -30,6 +38,7 @@ void UProtoCompassComponent::AddOrUpdateCompassMarker(FName MarkerId, FVector Wo
 		if (CompassMarker.MarkerId == MarkerId)
 		{
 			CompassMarker.WorldLocation = WorldLocation;
+			CompassMarker.SourceActor = nullptr;
 			CompassMarker.MarkerColor = MarkerColor;
 			CompassMarker.bEnabled = true;
 			return;
@@ -43,11 +52,58 @@ void UProtoCompassComponent::AddOrUpdateCompassMarker(FName MarkerId, FVector Wo
 	CompassMarkers.Add(NewMarker);
 }
 
+void UProtoCompassComponent::AddOrUpdateCompassActorMarker(FName MarkerId, AActor* SourceActor, FLinearColor MarkerColor)
+{
+	if (!IsValid(SourceActor))
+	{
+		return;
+	}
+
+	const FName ResolvedMarkerId = MarkerId.IsNone() ? SourceActor->GetFName() : MarkerId;
+	if (ResolvedMarkerId.IsNone())
+	{
+		return;
+	}
+
+	for (FProtoCompassMarker& CompassMarker : CompassMarkers)
+	{
+		if (CompassMarker.MarkerId == ResolvedMarkerId || CompassMarker.SourceActor == SourceActor)
+		{
+			CompassMarker.MarkerId = ResolvedMarkerId;
+			CompassMarker.SourceActor = SourceActor;
+			CompassMarker.WorldLocation = SourceActor->GetActorLocation();
+			CompassMarker.MarkerColor = MarkerColor;
+			CompassMarker.bEnabled = true;
+			return;
+		}
+	}
+
+	FProtoCompassMarker NewMarker;
+	NewMarker.MarkerId = ResolvedMarkerId;
+	NewMarker.SourceActor = SourceActor;
+	NewMarker.WorldLocation = SourceActor->GetActorLocation();
+	NewMarker.MarkerColor = MarkerColor;
+	CompassMarkers.Add(NewMarker);
+}
+
 void UProtoCompassComponent::RemoveCompassMarker(FName MarkerId)
 {
 	CompassMarkers.RemoveAll([MarkerId](const FProtoCompassMarker& CompassMarker)
 	{
 		return CompassMarker.MarkerId == MarkerId;
+	});
+}
+
+void UProtoCompassComponent::RemoveCompassMarkerForActor(AActor* SourceActor)
+{
+	if (!IsValid(SourceActor))
+	{
+		return;
+	}
+
+	CompassMarkers.RemoveAll([SourceActor](const FProtoCompassMarker& CompassMarker)
+	{
+		return CompassMarker.SourceActor == SourceActor;
 	});
 }
 
@@ -101,6 +157,9 @@ TArray<FProtoCompassMarkerViewData> UProtoCompassComponent::BuildCompassMarkerVi
 		return MarkerViewData;
 	}
 
+	AddCurrentQuestObjectiveMarker(Player, MarkerViewData);
+	AddDiscoveredLocationMarkers(Player, MarkerViewData);
+
 	for (const FProtoCompassMarker& CompassMarker : CompassMarkers)
 	{
 		if (!CompassMarker.bEnabled)
@@ -108,13 +167,21 @@ TArray<FProtoCompassMarkerViewData> UProtoCompassComponent::BuildCompassMarkerVi
 			continue;
 		}
 
-		const float Distance = FVector::Dist(Player->GetActorLocation(), CompassMarker.WorldLocation);
+		if (CompassMarker.SourceActor && !IsValid(CompassMarker.SourceActor))
+		{
+			continue;
+		}
+
+		const FVector MarkerLocation = IsValid(CompassMarker.SourceActor)
+			? CompassMarker.SourceActor->GetActorLocation()
+			: CompassMarker.WorldLocation;
+		const float Distance = FVector::Dist(Player->GetActorLocation(), MarkerLocation);
 		FProtoCompassMarkerViewData ViewData;
 		if (MakeMarkerViewData(
 			Player,
 			CompassMarker.MarkerId,
-			nullptr,
-			CompassMarker.WorldLocation,
+			CompassMarker.SourceActor,
+			MarkerLocation,
 			EProtoCompassMarkerType::Regular,
 			CompassMarker.MarkerColor,
 			Distance <= CloseMarkerDistance,
@@ -191,6 +258,170 @@ bool UProtoCompassComponent::IsActorHostileToPlayer(AActor* CandidateActor, cons
 		? Cast<AProtoNonPlayerController>(CandidatePawn->GetController())
 		: nullptr;
 	return IsValid(NonPlayerController) && NonPlayerController->ShouldAttackActor(const_cast<AProtoPlayer*>(Player));
+}
+
+void UProtoCompassComponent::AddCurrentQuestObjectiveMarker(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const
+{
+	if (!bShowCurrentQuestObjectiveMarker || !IsValid(Player) || !GetWorld())
+	{
+		return;
+	}
+
+	const UProtoQuestComponent* QuestComponent = Player->GetQuestComponent();
+	if (!IsValid(QuestComponent))
+	{
+		return;
+	}
+
+	const FProtoActiveQuest CurrentQuest = QuestComponent->GetCurrentQuest();
+	const UProtoQuestData* CurrentQuestData = CurrentQuest.QuestData;
+	if (!IsValid(CurrentQuestData) || CurrentQuest.Status != EProtoQuestRuntimeStatus::Active)
+	{
+		return;
+	}
+
+	const FProtoQuestStage* CurrentStage = CurrentQuestData->FindStageByNumber(CurrentQuest.CurrentStageNumber);
+	if (!CurrentStage || !CurrentStage->CompletionEventTag.IsValid())
+	{
+		return;
+	}
+
+	TArray<AActor*> QuestTriggers;
+	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AProtoQuestEventTrigger::StaticClass(), QuestTriggers);
+	for (AActor* TriggerActor : QuestTriggers)
+	{
+		AProtoQuestEventTrigger* QuestTrigger = Cast<AProtoQuestEventTrigger>(TriggerActor);
+		if (!IsValid(QuestTrigger) || QuestTrigger->HasTriggered())
+		{
+			continue;
+		}
+
+		if (QuestTrigger->GetQuestEventTag() != CurrentStage->CompletionEventTag)
+		{
+			continue;
+		}
+
+		const UProtoQuestData* TriggerQuestToAdvance = QuestTrigger->GetQuestToAdvance();
+		if (IsValid(TriggerQuestToAdvance) && TriggerQuestToAdvance != CurrentQuestData)
+		{
+			continue;
+		}
+
+		const float Distance = FVector::Dist(Player->GetActorLocation(), QuestTrigger->GetActorLocation());
+		const UProtoCompassMarkerComponent* TriggerCompassMarker = QuestTrigger->GetCompassMarkerComponent();
+		const FLinearColor MarkerColor = IsValid(TriggerCompassMarker)
+			? TriggerCompassMarker->GetMarkerColor()
+			: CurrentQuestObjectiveMarkerFallbackColor;
+
+		FProtoCompassMarkerViewData ViewData;
+		if (MakeMarkerViewData(
+			Player,
+			FName(TEXT("CurrentQuestObjective")),
+			QuestTrigger,
+			QuestTrigger->GetActorLocation(),
+			EProtoCompassMarkerType::Regular,
+			MarkerColor,
+			Distance <= CloseMarkerDistance,
+			ViewData))
+		{
+			MarkerViewData.Add(ViewData);
+			return;
+		}
+	}
+
+	TArray<AActor*> WorldItems;
+	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AProtoWorldItem::StaticClass(), WorldItems);
+	for (AActor* WorldItemActor : WorldItems)
+	{
+		AProtoWorldItem* WorldItem = Cast<AProtoWorldItem>(WorldItemActor);
+		if (!IsValid(WorldItem))
+		{
+			continue;
+		}
+
+		const UProtoEventData* PickupEventData = WorldItem->GetEventToRecordOnPickup();
+		if (!IsValid(PickupEventData) || PickupEventData->EventTag != CurrentStage->CompletionEventTag)
+		{
+			continue;
+		}
+
+		const float Distance = FVector::Dist(Player->GetActorLocation(), WorldItem->GetActorLocation());
+		const UProtoCompassMarkerComponent* ItemCompassMarker = WorldItem->GetCompassMarkerComponent();
+		const FLinearColor MarkerColor = IsValid(ItemCompassMarker)
+			? ItemCompassMarker->GetMarkerColor()
+			: CurrentQuestObjectiveMarkerFallbackColor;
+
+		FProtoCompassMarkerViewData ViewData;
+		if (MakeMarkerViewData(
+			Player,
+			FName(TEXT("CurrentQuestObjective")),
+			WorldItem,
+			WorldItem->GetActorLocation(),
+			EProtoCompassMarkerType::Regular,
+			MarkerColor,
+			Distance <= CloseMarkerDistance,
+			ViewData))
+		{
+			MarkerViewData.Add(ViewData);
+			return;
+		}
+	}
+}
+
+void UProtoCompassComponent::AddDiscoveredLocationMarkers(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const
+{
+	if (!bShowDiscoveredLocationMarkers || !IsValid(Player) || !GetWorld())
+	{
+		return;
+	}
+
+	const UProtoLocationComponent* LocationComponent = Player->GetLocationComponent();
+	if (!IsValid(LocationComponent))
+	{
+		return;
+	}
+
+	TArray<AActor*> LocationTriggers;
+	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AProtoLocationTrigger::StaticClass(), LocationTriggers);
+	for (AActor* LocationTriggerActor : LocationTriggers)
+	{
+		AProtoLocationTrigger* LocationTrigger = Cast<AProtoLocationTrigger>(LocationTriggerActor);
+		if (!IsValid(LocationTrigger))
+		{
+			continue;
+		}
+
+		UProtoLocationData* LocationData = LocationTrigger->GetLocationData();
+		if (!IsValid(LocationData) || !LocationComponent->IsLocationDiscovered(LocationData))
+		{
+			continue;
+		}
+
+		const float Distance = FVector::Dist(Player->GetActorLocation(), LocationTrigger->GetActorLocation());
+		if (DiscoveredLocationMarkerRange > 0.f && Distance > DiscoveredLocationMarkerRange)
+		{
+			continue;
+		}
+
+		const UProtoCompassMarkerComponent* LocationCompassMarker = LocationTrigger->GetCompassMarkerComponent();
+		const FLinearColor MarkerColor = IsValid(LocationCompassMarker)
+			? LocationCompassMarker->GetMarkerColor()
+			: DiscoveredLocationMarkerFallbackColor;
+
+		FProtoCompassMarkerViewData ViewData;
+		if (MakeMarkerViewData(
+			Player,
+			LocationData->LocationId,
+			LocationTrigger,
+			LocationTrigger->GetActorLocation(),
+			EProtoCompassMarkerType::Regular,
+			MarkerColor,
+			Distance <= CloseMarkerDistance,
+			ViewData))
+		{
+			MarkerViewData.Add(ViewData);
+		}
+	}
 }
 
 bool UProtoCompassComponent::MakeMarkerViewData(
