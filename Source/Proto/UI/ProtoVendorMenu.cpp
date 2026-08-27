@@ -12,6 +12,24 @@
 #include "Data/Items/ProtoItemData.h"
 #include "UI/Popups/ProtoConfirmationPopup.h"
 
+namespace
+{
+bool VendorEntriesMatch(const FProtoInventoryEntry& A, const FProtoInventoryEntry& B)
+{
+	if (A.ItemData != B.ItemData)
+	{
+		return false;
+	}
+
+	if (A.ClipAmmo != B.ClipAmmo)
+	{
+		return false;
+	}
+
+	return FMath::IsNearlyEqual(A.Condition, B.Condition, 0.01f);
+}
+}
+
 void UProtoVendorEntryWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
@@ -260,7 +278,7 @@ int32 UProtoVendorMenu::GetPendingQuantityForItem(const TArray<FProtoInventoryEn
 	int32 Quantity = 0;
 	for (const FProtoInventoryEntry& PendingEntry : PendingEntries)
 	{
-		if (PendingEntry.ItemData == InventoryEntry.ItemData)
+		if (VendorEntriesMatch(PendingEntry, InventoryEntry))
 		{
 			Quantity += PendingEntry.Quantity;
 		}
@@ -277,7 +295,7 @@ bool UProtoVendorMenu::RemovePendingItem(TArray<FProtoInventoryEntry>& PendingEn
 
 	for (int32 Index = 0; Index < PendingEntries.Num(); ++Index)
 	{
-		if (PendingEntries[Index].ItemData == InventoryEntry.ItemData)
+		if (VendorEntriesMatch(PendingEntries[Index], InventoryEntry))
 		{
 			--PendingEntries[Index].Quantity;
 			if (PendingEntries[Index].Quantity <= 0)
@@ -300,7 +318,7 @@ void UProtoVendorMenu::AddPendingItem(TArray<FProtoInventoryEntry>& PendingEntri
 
 	for (FProtoInventoryEntry& PendingEntry : PendingEntries)
 	{
-		if (PendingEntry.ItemData == InventoryEntry.ItemData)
+		if (VendorEntriesMatch(PendingEntry, InventoryEntry))
 		{
 			++PendingEntry.Quantity;
 			return;
@@ -321,7 +339,7 @@ void UProtoVendorMenu::AddOrMergeDisplayEntry(TArray<FProtoInventoryEntry>& Disp
 
 	for (FProtoInventoryEntry& DisplayEntry : DisplayEntries)
 	{
-		if (DisplayEntry.ItemData == InventoryEntry.ItemData)
+		if (VendorEntriesMatch(DisplayEntry, InventoryEntry))
 		{
 			DisplayEntry.Quantity += InventoryEntry.Quantity;
 			return;
@@ -340,7 +358,7 @@ void UProtoVendorMenu::RemoveDisplayQuantity(TArray<FProtoInventoryEntry>& Displ
 
 	for (int32 Index = 0; Index < DisplayEntries.Num(); ++Index)
 	{
-		if (DisplayEntries[Index].ItemData == InventoryEntry.ItemData)
+		if (VendorEntriesMatch(DisplayEntries[Index], InventoryEntry))
 		{
 			DisplayEntries[Index].Quantity -= Quantity;
 			if (DisplayEntries[Index].Quantity <= 0)

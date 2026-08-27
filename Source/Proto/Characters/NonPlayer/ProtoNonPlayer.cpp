@@ -45,6 +45,8 @@ AProtoNonPlayer::AProtoNonPlayer()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	
+	GetCharacterMovement()->MaxWalkSpeed = 320.f;
+	GetCharacterMovement()->MaxAcceleration = 1200.f;
 	GetCharacterMovement()->GetNavMovementProperties()->bUseAccelerationForPaths = true;
 	
 	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
@@ -167,6 +169,12 @@ void AProtoNonPlayer::ApplyNonPlayerData()
 	if (IsValid(VendorComponent))
 	{
 		VendorComponent->SetVendorData(NonPlayerData->VendorData, true);
+	}
+
+	if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
+	{
+		MovementComponent->MaxWalkSpeed = FMath::Max(0.f, NonPlayerData->WalkSpeed);
+		MovementComponent->MaxAcceleration = FMath::Max(0.f, NonPlayerData->Acceleration);
 	}
 
 	if (UProtoBehaviorComponent* CharacterBehavior = GetBehaviorComponent())

@@ -56,19 +56,34 @@ bool UProtoInventoryComponent::AddItemWithInstanceData(UProtoItemData* ItemData,
 		? FMath::Clamp(Condition >= 0.f ? Condition : GetDefaultCondition(ItemData), 0.f, MaxCondition)
 		: -1.f;
 
-	const int32 ExistingIndex = FindItemIndex(ItemData);
-	if (Items.IsValidIndex(ExistingIndex))
+	if (CanStackItem(ItemData))
 	{
-		Items[ExistingIndex].Quantity += Quantity;
+		const int32 ExistingIndex = FindItemIndex(ItemData);
+		if (Items.IsValidIndex(ExistingIndex))
+		{
+			Items[ExistingIndex].Quantity += Quantity;
+		}
+		else
+		{
+			FProtoInventoryEntry NewEntry;
+			NewEntry.ItemData = ItemData;
+			NewEntry.Quantity = Quantity;
+			NewEntry.ClipAmmo = ResolvedClipAmmo;
+			NewEntry.Condition = ResolvedCondition;
+			Items.Add(NewEntry);
+		}
 	}
 	else
 	{
-		FProtoInventoryEntry NewEntry;
-		NewEntry.ItemData = ItemData;
-		NewEntry.Quantity = Quantity;
-		NewEntry.ClipAmmo = ResolvedClipAmmo;
-		NewEntry.Condition = ResolvedCondition;
-		Items.Add(NewEntry);
+		for (int32 Count = 0; Count < Quantity; ++Count)
+		{
+			FProtoInventoryEntry NewEntry;
+			NewEntry.ItemData = ItemData;
+			NewEntry.Quantity = 1;
+			NewEntry.ClipAmmo = ResolvedClipAmmo;
+			NewEntry.Condition = ResolvedCondition;
+			Items.Add(NewEntry);
+		}
 	}
 
 	BroadcastInventoryChanged();
@@ -177,30 +192,44 @@ bool UProtoInventoryComponent::TransferItemTo(UProtoInventoryComponent* TargetIn
 		return false;
 	}
 
-	const int32 ExistingIndex = FindItemIndex(InventoryEntry.ItemData);
-	if (!Items.IsValidIndex(ExistingIndex) || Items[ExistingIndex].Quantity <= 0)
+	int32 RemainingToTransfer = Quantity;
+	bool bTransferredAny = false;
+
+	while (RemainingToTransfer > 0)
 	{
-		return false;
+		const int32 ExistingIndex = FindMatchingItemIndex(InventoryEntry);
+		if (!Items.IsValidIndex(ExistingIndex) || Items[ExistingIndex].Quantity <= 0)
+		{
+			break;
+		}
+
+		const int32 QuantityToTransfer = FMath::Min(RemainingToTransfer, Items[ExistingIndex].Quantity);
+		if (!TargetInventory->AddItemWithInstanceData(
+			Items[ExistingIndex].ItemData,
+			QuantityToTransfer,
+			Items[ExistingIndex].ClipAmmo,
+			Items[ExistingIndex].Condition))
+		{
+			break;
+		}
+
+		Items[ExistingIndex].Quantity -= QuantityToTransfer;
+		RemainingToTransfer -= QuantityToTransfer;
+		bTransferredAny = true;
+
+		if (Items[ExistingIndex].Quantity <= 0)
+		{
+			Items.RemoveAt(ExistingIndex);
+		}
 	}
 
-	const int32 QuantityToTransfer = FMath::Min(Quantity, Items[ExistingIndex].Quantity);
-	if (!TargetInventory->AddItemWithInstanceData(
-		Items[ExistingIndex].ItemData,
-		QuantityToTransfer,
-		Items[ExistingIndex].ClipAmmo,
-		Items[ExistingIndex].Condition))
+	if (!bTransferredAny)
 	{
 		return false;
-	}
-
-	Items[ExistingIndex].Quantity -= QuantityToTransfer;
-	if (Items[ExistingIndex].Quantity <= 0)
-	{
-		Items.RemoveAt(ExistingIndex);
 	}
 
 	BroadcastInventoryChanged();
-	return true;
+	return RemainingToTransfer <= 0;
 }
 
 bool UProtoInventoryComponent::TransferAllTo(UProtoInventoryComponent* TargetInventory)
@@ -209,6 +238,7 @@ bool UProtoInventoryComponent::TransferAllTo(UProtoInventoryComponent* TargetInv
 	{
 		return false;
 	}
+
 
 	bool bTransferredAnything = false;
 
@@ -594,6 +624,59 @@ int32 UProtoInventoryComponent::FindItemIndex(UProtoItemData* ItemData) const
 	}
 
 	return INDEX_NONE;
+}
+
+int32 UProtoInventoryComponent::FindMatchingItemIndex(const FProtoInventoryEntry& InventoryEntry) const
+{
+	if (!IsValid(InventoryEntry.ItemData))
+	{
+		return INDEX_NONE;
+	}
+
+	for (int32 Index = 0; Index < Items.Num(); ++Index)
+	{
+		if (InventoryEntriesMatch(Items[Index], InventoryEntry))
+		{
+			return Index;
+		}
+	}
+
+	return INDEX_NONE;
+}
+
+bool UProtoInventoryComponent::CanStackItem(UProtoItemData* ItemData)
+{
+	if (!IsValid(ItemData))
+	{
+		return false;
+	}
+
+	if (const UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(ItemData))
+	{
+		return !WeaponData->UsesAmmo() && WeaponData->MaxCondition <= 0.f;
+	}
+
+	if (const UProtoArmorData* ArmorData = Cast<UProtoArmorData>(ItemData))
+	{
+		return ArmorData->MaxCondition <= 0.f;
+	}
+
+	return true;
+}
+
+bool UProtoInventoryComponent::InventoryEntriesMatch(const FProtoInventoryEntry& A, const FProtoInventoryEntry& B)
+{
+	if (A.ItemData != B.ItemData)
+	{
+		return false;
+	}
+
+	if (!CanStackItem(A.ItemData))
+	{
+		return A.ClipAmmo == B.ClipAmmo && FMath::IsNearlyEqual(A.Condition, B.Condition, 0.01f);
+	}
+
+	return true;
 }
 
 int32 UProtoInventoryComponent::GetDefaultClipAmmo(UProtoItemData* ItemData)

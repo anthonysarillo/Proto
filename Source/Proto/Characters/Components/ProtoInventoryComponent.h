@@ -193,6 +193,9 @@ private:
 	void RecalculateBackpack();
 	void BroadcastInventoryChanged();
 	int32 FindItemIndex(UProtoItemData* ItemData) const;
+	int32 FindMatchingItemIndex(const FProtoInventoryEntry& InventoryEntry) const;
+	static bool CanStackItem(UProtoItemData* ItemData);
+	static bool InventoryEntriesMatch(const FProtoInventoryEntry& A, const FProtoInventoryEntry& B);
 	static int32 GetDefaultClipAmmo(UProtoItemData* ItemData);
 	static float GetDefaultCondition(UProtoItemData* ItemData);
 	static float GetMaxCondition(UProtoItemData* ItemData);

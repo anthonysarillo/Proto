@@ -8,6 +8,7 @@
 
 class UBoxComponent;
 class UProtoContactableComponent;
+class UProtoContactableData;
 class USceneComponent;
 class UStaticMeshComponent;
 
@@ -36,6 +37,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Rest|Components")
 	TObjectPtr<UProtoContactableComponent> ContactableComponent;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Rest|Contact")
+	TObjectPtr<UProtoContactableData> ContactableData = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Rest|Contact")
 	FText DisplayName = NSLOCTEXT("ProtoRestActor", "DefaultRestName", "Bed");

@@ -77,6 +77,12 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Vendor")
 	TObjectPtr<UProtoVendorData> VendorData = nullptr;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Movement", meta=(ClampMin="0"))
+	float WalkSpeed = 320.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Movement", meta=(ClampMin="0"))
+	float Acceleration = 1200.f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Possessions", meta=(ClampMin="0"))
 	int32 StartingCurrency = 0;
 

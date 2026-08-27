@@ -14,6 +14,7 @@
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Player/ProtoPlayer.h"
+#include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Conversation/ProtoConversationComponent.h"
 #include "Conversation/ProtoConversationData.h"
@@ -1612,6 +1613,13 @@ void AProtoPlayerController::ShowConversationMenu(AActor* SpeakerActor)
 	ConversationMenu->SetVisibility(ESlateVisibility::Visible);
 	bIsConversationMenuVisible = true;
 	ConversationSpeakerActor = SpeakerActor;
+	if (APawn* SpeakerPawn = Cast<APawn>(SpeakerActor))
+	{
+		if (AProtoNonPlayerController* NonPlayerController = Cast<AProtoNonPlayerController>(SpeakerPawn->GetController()))
+		{
+			NonPlayerController->SetBehaviorBrainPaused(true);
+		}
+	}
 	PreConversationControlRotation = GetControlRotation();
 	bHasPreConversationControlRotation = true;
 	if (IsValid(PlayerDisplay))
@@ -1647,6 +1655,13 @@ void AProtoPlayerController::HideConversationMenu()
 
 	ConversationMenu->SetVisibility(ESlateVisibility::Collapsed);
 	bIsConversationMenuVisible = false;
+	if (APawn* SpeakerPawn = Cast<APawn>(ConversationSpeakerActor.Get()))
+	{
+		if (AProtoNonPlayerController* NonPlayerController = Cast<AProtoNonPlayerController>(SpeakerPawn->GetController()))
+		{
+			NonPlayerController->SetBehaviorBrainPaused(false);
+		}
+	}
 	ConversationSpeakerActor = nullptr;
 	if (IsValid(PlayerDisplay))
 	{

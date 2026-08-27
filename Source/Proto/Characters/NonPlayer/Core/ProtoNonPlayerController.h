@@ -86,6 +86,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")
 	void RestoreHostilePlayerMemory(const FVector& SavedLastKnownTargetLocation, EProtoNonPlayerBehaviorState SavedBehaviorState);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")
+	void SetBehaviorBrainPaused(bool bPaused);
+
 	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Behavior|Save")
 	bool HasHostilePlayerMemory() const;
 
@@ -107,11 +110,23 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior", meta=(AllowPrivateAccess="true"))
 	bool bEnableBehaviorBrain = true;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior|Debug", meta=(AllowPrivateAccess="true"))
+	bool bLogMovementRequests = false;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior", meta=(AllowPrivateAccess="true"))
+	bool bBehaviorBrainPaused = false;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior", meta=(AllowPrivateAccess="true", ClampMin="0.05"))
 	float BehaviorThinkInterval = 0.25f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
 	float HoldDistanceTolerance = 75.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior|Movement", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
+	float MoveCommandMinInterval = 0.75f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior|Movement", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
+	float MoveDestinationUpdateTolerance = 150.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
 	float FleeDistance = 900.f;
@@ -124,6 +139,9 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
 	float AllyAlertRepeatInterval = 2.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
+	float WarningRepeatInterval = 3.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Combat", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
 	float UnarmedAttackRange = 150.f;
@@ -147,9 +165,14 @@ private:
 	float LastAttackTime = -1000.f;
 	float LastCombatRepositionTime = -1000.f;
 	float LastAllyAlertTime = -1000.f;
+	float LastMoveCommandTime = -1000.f;
+	float LastWarningTime = -1000.f;
 	int32 NextDefaultAttackMontageIndex = 0;
 	bool bPropagatingAllyAlert = false;
+	bool bLastMoveCommandWasActor = false;
 	FVector LastKnownTargetLocation = FVector::ZeroVector;
+	FVector LastMoveGoalLocation = FVector::ZeroVector;
+	TWeakObjectPtr<AActor> LastMoveGoalActor;
 
 	void UpdateBehaviorBrain(float DeltaTime);
 	AProtoCharacter* FindBestBehaviorTarget() const;
@@ -157,12 +180,23 @@ private:
 	void SetBehaviorState(EProtoNonPlayerBehaviorState NewBehaviorState);
 	void MarkTargetSeen(AProtoCharacter* TargetCharacter);
 	void AlertNearbyAllies(AProtoCharacter* ThreatCharacter);
+	void ClearBehaviorTargetAndMovement();
 	bool HasRecentSightMemory() const;
 	bool SearchLastKnownTargetLocation();
 	void MoveAwayFromActor(AActor* ThreatActor);
+	bool MoveToCombatDistance(AProtoCharacter* TargetCharacter, const UProtoWeaponData* WeaponData);
+	bool RequestMoveToActor(AActor* GoalActor, float AcceptanceRadius);
+	bool RequestMoveToLocation(const FVector& GoalLocation, float AcceptanceRadius, bool bForce = false);
+	bool ShouldIssueMoveCommandToActor(AActor* GoalActor) const;
+	bool ShouldIssueMoveCommandToLocation(const FVector& GoalLocation, bool bForce) const;
+	void ClearCachedMoveCommand();
+	void HandleWarningTarget(AProtoCharacter* TargetCharacter);
 	bool MoveToRangedCombatSpacing(AProtoCharacter* TargetCharacter);
 	bool IsCurrentTargetRecentDamagedThreat(AActor* CandidateActor) const;
 	float GetAttackRangeForTarget(AProtoCharacter* TargetCharacter) const;
+	float GetDesiredCombatDistance(AProtoCharacter* TargetCharacter, const UProtoWeaponData* WeaponData) const;
+	bool ShouldBackpedalFromTarget(AProtoCharacter* TargetCharacter, const UProtoWeaponData* WeaponData) const;
+	bool ShouldApproachTarget(AProtoCharacter* TargetCharacter, const UProtoWeaponData* WeaponData) const;
 	float GetAttackRateMultiplier() const;
 	bool IsTargetInAttackRange(AProtoCharacter* TargetCharacter) const;
 	bool IsRangedWeapon(const UProtoWeaponData* WeaponData) const;

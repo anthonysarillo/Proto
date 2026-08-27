@@ -5,6 +5,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Contact/ProtoContactableComponent.h"
+#include "Contact/ProtoContactableData.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 
 AProtoRestActor::AProtoRestActor()
@@ -63,6 +64,12 @@ void AProtoRestActor::RefreshContactInfo()
 {
 	if (!IsValid(ContactableComponent))
 	{
+		return;
+	}
+
+	if (IsValid(ContactableData))
+	{
+		ContactableComponent->SetContactableData(ContactableData);
 		return;
 	}
 

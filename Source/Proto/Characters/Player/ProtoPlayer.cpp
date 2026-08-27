@@ -103,6 +103,7 @@ void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Completed, this, &ThisClass::StopReady);
 	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Canceled, this, &ThisClass::StopReady);
 	EnhancedInputComponent->BindAction(Input_QuickSave, ETriggerEvent::Started, this, &ThisClass::ToggleQuickSave);
+	EnhancedInputComponent->BindAction(Input_Wait, ETriggerEvent::Started, this, &ThisClass::ToggleWait);
 	
 	// Abilities
 	EnhancedInputComponent->BindAction(Input_Attack, ETriggerEvent::Started, this, &ThisClass::StartAttack);
@@ -880,6 +881,19 @@ void AProtoPlayer::ToggleQuickSave()
 	if (AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController())
 	{
 		ProtoPlayerController->QuickSaveGame();
+	}
+}
+
+void AProtoPlayer::ToggleWait()
+{
+	if (bGameplayInputBlocked)
+	{
+		return;
+	}
+
+	if (AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController())
+	{
+		ProtoPlayerController->ShowWaitMenuPopup();
 	}
 }
 

@@ -289,6 +289,12 @@ private:
 	
 	void ToggleQuickSave();
 
+	// Player | Input | Default | Wait
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
+	TObjectPtr<UInputAction> Input_Wait;
+
+	void ToggleWait();
+
 	// Player | Input | Abilities | Attack
 	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Abilities")
 	TObjectPtr<UInputAction> Input_Attack;

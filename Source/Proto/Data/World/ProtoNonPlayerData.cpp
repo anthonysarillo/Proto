@@ -85,6 +85,16 @@ TArray<FText> UProtoNonPlayerData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoNonPlayerData", "MissingContactableData", "ContactableData is not set."));
 	}
 
+	if (WalkSpeed <= 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoNonPlayerData", "InvalidWalkSpeed", "WalkSpeed must be greater than 0."));
+	}
+
+	if (Acceleration <= 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoNonPlayerData", "InvalidAcceleration", "Acceleration must be greater than 0."));
+	}
+
 	for (int32 ItemIndex = 0; ItemIndex < StartingItems.Num(); ++ItemIndex)
 	{
 		const FProtoNonPlayerStartingItem& StartingItem = StartingItems[ItemIndex];
