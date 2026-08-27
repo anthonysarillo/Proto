@@ -16,6 +16,7 @@ enum class EProtoNonPlayerBehaviorState : uint8
 {
 	Idle,
 	Warning,
+	Searching,
 	Approaching,
 	HoldingDistance,
 	Attacking,
@@ -64,6 +65,12 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Behavior|Distance")
 	bool IsActorPastMaximumCombatDistance(AActor* CandidateActor) const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Behavior|Perception")
+	bool CanSeeBehaviorTarget(AActor* CandidateActor) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Behavior|Perception")
+	bool CanSenseBehaviorTarget(AActor* CandidateActor) const;
+
 	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Behavior")
 	AProtoCharacter* GetCurrentBehaviorTarget() const { return CurrentBehaviorTarget.Get(); }
 
@@ -72,6 +79,18 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")
 	void NotifyDamagedByActor(AActor* DamageSourceActor);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")
+	void NotifyAllyTarget(AProtoCharacter* AllyCharacter, AActor* ThreatActor);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")
+	void RestoreHostilePlayerMemory(const FVector& SavedLastKnownTargetLocation, EProtoNonPlayerBehaviorState SavedBehaviorState);
+
+	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Behavior|Save")
+	bool HasHostilePlayerMemory() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Behavior|Save")
+	FVector GetLastKnownTargetLocation() const { return LastKnownTargetLocation; }
 
 	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Combat", meta=(ClampMin="0"))
 	bool ApplyRangedAttackToCurrentTarget(float DamageMultiplier = 1.f);
@@ -103,6 +122,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
 	float DamagedThreatMemoryTime = 12.f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
+	float AllyAlertRepeatInterval = 2.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Combat", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
 	float UnarmedAttackRange = 150.f;
 
@@ -120,14 +142,25 @@ private:
 
 	float TimeUntilNextBehaviorThink = 0.f;
 	float LastDamagedThreatTime = -1000.f;
+	float LastSeenTargetTime = -1000.f;
+	float SearchStartTime = -1000.f;
 	float LastAttackTime = -1000.f;
+	float LastCombatRepositionTime = -1000.f;
+	float LastAllyAlertTime = -1000.f;
 	int32 NextDefaultAttackMontageIndex = 0;
+	bool bPropagatingAllyAlert = false;
+	FVector LastKnownTargetLocation = FVector::ZeroVector;
 
 	void UpdateBehaviorBrain(float DeltaTime);
 	AProtoCharacter* FindBestBehaviorTarget() const;
 	void HandleBehaviorTarget(AProtoCharacter* TargetCharacter);
 	void SetBehaviorState(EProtoNonPlayerBehaviorState NewBehaviorState);
+	void MarkTargetSeen(AProtoCharacter* TargetCharacter);
+	void AlertNearbyAllies(AProtoCharacter* ThreatCharacter);
+	bool HasRecentSightMemory() const;
+	bool SearchLastKnownTargetLocation();
 	void MoveAwayFromActor(AActor* ThreatActor);
+	bool MoveToRangedCombatSpacing(AProtoCharacter* TargetCharacter);
 	bool IsCurrentTargetRecentDamagedThreat(AActor* CandidateActor) const;
 	float GetAttackRangeForTarget(AProtoCharacter* TargetCharacter) const;
 	float GetAttackRateMultiplier() const;

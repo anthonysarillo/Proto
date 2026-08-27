@@ -10,6 +10,7 @@
 #include "Components/TextBlock.h"
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/Items/ProtoProvisionData.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "UI/PlayerMenu/InventoryMenu/ProtoInventoryEntry.h"
 #include "UI/Popups/ProtoConfirmationPopup.h"
@@ -379,6 +380,13 @@ void UProtoInventoryMenu::HandleInventoryEntryClicked(FProtoInventoryEntry Inven
 			{
 				EquipmentComponent->EquipArmor(ArmorData);
 			}
+		}
+	}
+	else if (UProtoProvisionData* ProvisionData = Cast<UProtoProvisionData>(InventoryEntry.ItemData))
+	{
+		if (IsValid(InventoryComponent))
+		{
+			InventoryComponent->UseProvision(ProvisionData);
 		}
 	}
 

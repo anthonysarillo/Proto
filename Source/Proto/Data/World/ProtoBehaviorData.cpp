@@ -36,6 +36,26 @@ TArray<FText> UProtoBehaviorData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidWarningDistance", "CanWarn is enabled but WarningDistance is 0."));
 	}
 
+	if (bCanAlertAllies && AllyAlertRadius <= 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidAllyAlertRadius", "CanAlertAllies is enabled but AllyAlertRadius is 0."));
+	}
+
+	if (LoseSightMemoryTime < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidLoseSightMemoryTime", "LoseSightMemoryTime cannot be negative."));
+	}
+
+	if (SearchDuration < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidSearchDuration", "SearchDuration cannot be negative."));
+	}
+
+	if (LineOfSightTraceHeight < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidLineOfSightTraceHeight", "LineOfSightTraceHeight cannot be negative."));
+	}
+
 	if (AttackRateMultiplier <= 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidAttackRateMultiplier", "AttackRateMultiplier must be greater than 0."));
@@ -49,6 +69,21 @@ TArray<FText> UProtoBehaviorData::ValidateData() const
 	if (MeleeAccuracy < 0.f || MeleeAccuracy > 1.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidMeleeAccuracy", "MeleeAccuracy must be between 0 and 1."));
+	}
+
+	if (CombatRepositionInterval < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidCombatRepositionInterval", "CombatRepositionInterval cannot be negative."));
+	}
+
+	if (RangedBackpedalDistance < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidRangedBackpedalDistance", "RangedBackpedalDistance cannot be negative."));
+	}
+
+	if (RangedRepositionAcceptanceRadius < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidRangedRepositionAcceptanceRadius", "RangedRepositionAcceptanceRadius cannot be negative."));
 	}
 
 	return Warnings;

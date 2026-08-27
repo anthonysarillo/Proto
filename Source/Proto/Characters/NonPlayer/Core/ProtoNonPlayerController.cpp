@@ -14,6 +14,8 @@
 #include "NavigationSystem.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
+#include "CollisionQueryParams.h"
+#include "Templates/UnrealTemplate.h"
 
 
 // Sets default values
@@ -118,17 +120,17 @@ bool AProtoNonPlayerController::ShouldFleeFromActor(AActor* CandidateActor) cons
 	}
 
 	const EProtoConfidence Confidence = ControlledBehavior->GetConfidence();
+	const bool bCanAttackCandidate = ShouldAttackActor(CandidateActor);
 	if (IsCurrentTargetRecentDamagedThreat(CandidateActor))
 	{
 		return Confidence == EProtoConfidence::Cowardly
 			|| Confidence == EProtoConfidence::Cautious
-			|| (Confidence == EProtoConfidence::Average && !ControlledBehavior->IsAggressive());
+			|| (Confidence == EProtoConfidence::Average && !bCanAttackCandidate);
 	}
 
 	return Confidence == EProtoConfidence::Cowardly
 		|| Confidence == EProtoConfidence::Cautious
-		|| (Confidence == EProtoConfidence::Average && ShouldAttackActor(CandidateActor))
-		|| (Confidence == EProtoConfidence::Brave && IsActorTooCloseForCombat(CandidateActor));
+		|| (Confidence == EProtoConfidence::Average && !bCanAttackCandidate && ControlledBehavior->CanWarn());
 }
 
 bool AProtoNonPlayerController::ShouldAssistAgainstActor(AActor* AllyActor, AActor* ThreatActor) const
@@ -203,6 +205,48 @@ bool AProtoNonPlayerController::IsActorPastMaximumCombatDistance(AActor* Candida
 			> FMath::Square(ControlledBehavior->GetMaximumCombatDistance());
 }
 
+bool AProtoNonPlayerController::CanSeeBehaviorTarget(AActor* CandidateActor) const
+{
+	const AActor* ControlledActor = GetPawn();
+	const UWorld* World = GetWorld();
+	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
+	if (!IsValid(ControlledActor) || !IsValid(CandidateActor) || !IsValid(World) || !IsValid(ControlledBehavior))
+	{
+		return false;
+	}
+
+	if (!ControlledBehavior->RequiresLineOfSightToDetect())
+	{
+		return true;
+	}
+
+	const float TraceHeight = ControlledBehavior->GetLineOfSightTraceHeight();
+	const FVector Start = ControlledActor->GetActorLocation() + FVector(0.f, 0.f, TraceHeight);
+	const FVector End = CandidateActor->GetActorLocation() + FVector(0.f, 0.f, TraceHeight);
+
+	FHitResult Hit;
+	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(ProtoNonPlayerSightTrace), false);
+	QueryParams.AddIgnoredActor(ControlledActor);
+
+	const bool bHit = World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, QueryParams);
+	return !bHit || Hit.GetActor() == CandidateActor;
+}
+
+bool AProtoNonPlayerController::CanSenseBehaviorTarget(AActor* CandidateActor) const
+{
+	if (!IsValidBehaviorTarget(CandidateActor))
+	{
+		return false;
+	}
+
+	if (IsCurrentTargetRecentDamagedThreat(CandidateActor))
+	{
+		return true;
+	}
+
+	return IsActorInsideDetectionRadius(CandidateActor) && CanSeeBehaviorTarget(CandidateActor);
+}
+
 void AProtoNonPlayerController::NotifyDamagedByActor(AActor* DamageSourceActor)
 {
 	AProtoCharacter* DamageSourceCharacter = Cast<AProtoCharacter>(DamageSourceActor);
@@ -213,13 +257,80 @@ void AProtoNonPlayerController::NotifyDamagedByActor(AActor* DamageSourceActor)
 
 	CurrentBehaviorTarget = DamageSourceCharacter;
 	LastDamagedThreatTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	MarkTargetSeen(DamageSourceCharacter);
 	TimeUntilNextBehaviorThink = 0.f;
 
 	HandleBehaviorTarget(DamageSourceCharacter);
+	AlertNearbyAllies(DamageSourceCharacter);
 
 	UE_LOG(LogTemp, Log, TEXT("NonPlayer %s notified of damage threat %s."),
 		*GetNameSafe(GetPawn()),
 		*GetNameSafe(DamageSourceCharacter));
+}
+
+void AProtoNonPlayerController::NotifyAllyTarget(AProtoCharacter* AllyCharacter, AActor* ThreatActor)
+{
+	AProtoCharacter* ThreatCharacter = Cast<AProtoCharacter>(ThreatActor);
+	if (!ShouldAssistAgainstActor(AllyCharacter, ThreatCharacter))
+	{
+		return;
+	}
+
+	const AActor* ControlledActor = GetPawn();
+	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
+	if (!IsValid(ControlledActor) || !IsValid(ControlledBehavior) || !ControlledBehavior->CanAlertAllies())
+	{
+		return;
+	}
+
+	if (FVector::DistSquared(ControlledActor->GetActorLocation(), AllyCharacter->GetActorLocation())
+		> FMath::Square(ControlledBehavior->GetAllyAlertRadius()))
+	{
+		return;
+	}
+
+	CurrentBehaviorTarget = ThreatCharacter;
+	LastDamagedThreatTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	MarkTargetSeen(ThreatCharacter);
+	TimeUntilNextBehaviorThink = 0.f;
+
+	TGuardValue<bool> GuardAlert(bPropagatingAllyAlert, true);
+	HandleBehaviorTarget(ThreatCharacter);
+
+	UE_LOG(LogTemp, Log, TEXT("NonPlayer %s assisted %s against %s."),
+		*GetNameSafe(GetPawn()),
+		*GetNameSafe(AllyCharacter),
+		*GetNameSafe(ThreatCharacter));
+}
+
+void AProtoNonPlayerController::RestoreHostilePlayerMemory(const FVector& SavedLastKnownTargetLocation, EProtoNonPlayerBehaviorState SavedBehaviorState)
+{
+	AProtoCharacter* PlayerCharacter = Cast<AProtoCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!IsValidBehaviorTarget(PlayerCharacter))
+	{
+		LastKnownTargetLocation = SavedLastKnownTargetLocation;
+		BehaviorState = SavedBehaviorState;
+		return;
+	}
+
+	CurrentBehaviorTarget = PlayerCharacter;
+	LastKnownTargetLocation = SavedLastKnownTargetLocation;
+	LastDamagedThreatTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	LastSeenTargetTime = LastDamagedThreatTime;
+	SearchStartTime = -1000.f;
+	TimeUntilNextBehaviorThink = 0.f;
+	SetBehaviorState(SavedBehaviorState);
+	HandleBehaviorTarget(PlayerCharacter);
+}
+
+bool AProtoNonPlayerController::HasHostilePlayerMemory() const
+{
+	const AProtoCharacter* TargetCharacter = CurrentBehaviorTarget.Get();
+	return IsValid(TargetCharacter)
+		&& TargetCharacter == Cast<AProtoCharacter>(UGameplayStatics::GetPlayerPawn(this, 0))
+		&& (ShouldAttackActor(const_cast<AProtoCharacter*>(TargetCharacter))
+			|| ShouldFleeFromActor(const_cast<AProtoCharacter*>(TargetCharacter))
+			|| IsCurrentTargetRecentDamagedThreat(const_cast<AProtoCharacter*>(TargetCharacter)));
 }
 
 // Called every frame
@@ -257,12 +368,26 @@ void AProtoNonPlayerController::UpdateBehaviorBrain(float DeltaTime)
 	TimeUntilNextBehaviorThink = BehaviorThinkInterval;
 
 	AProtoCharacter* TargetCharacter = CurrentBehaviorTarget.Get();
-	if (!IsValidBehaviorTarget(TargetCharacter) || !IsActorInsideDetectionRadius(TargetCharacter))
+	if (CanSenseBehaviorTarget(TargetCharacter))
 	{
-		if (!IsCurrentTargetRecentDamagedThreat(TargetCharacter))
+		MarkTargetSeen(TargetCharacter);
+	}
+	else if (IsValidBehaviorTarget(TargetCharacter) && (HasRecentSightMemory() || SearchStartTime >= 0.f))
+	{
+		SetBehaviorState(EProtoNonPlayerBehaviorState::Searching);
+		if (!SearchLastKnownTargetLocation())
 		{
-			TargetCharacter = FindBestBehaviorTarget();
-			CurrentBehaviorTarget = TargetCharacter;
+			StopMovement();
+		}
+		return;
+	}
+	else
+	{
+		TargetCharacter = FindBestBehaviorTarget();
+		CurrentBehaviorTarget = TargetCharacter;
+		if (IsValid(TargetCharacter))
+		{
+			MarkTargetSeen(TargetCharacter);
 		}
 	}
 
@@ -295,7 +420,7 @@ AProtoCharacter* AProtoNonPlayerController::FindBestBehaviorTarget() const
 	for (AActor* CharacterActor : CharacterActors)
 	{
 		AProtoCharacter* CandidateCharacter = Cast<AProtoCharacter>(CharacterActor);
-		if (!IsValidBehaviorTarget(CandidateCharacter) || !IsActorInsideDetectionRadius(CandidateCharacter))
+		if (!CanSenseBehaviorTarget(CandidateCharacter))
 		{
 			continue;
 		}
@@ -328,8 +453,9 @@ void AProtoNonPlayerController::HandleBehaviorTarget(AProtoCharacter* TargetChar
 	}
 
 	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
+	const AProtoCharacter* ControlledCharacter = GetControlledProtoCharacter();
 	const AActor* ControlledActor = GetPawn();
-	if (!IsValid(ControlledBehavior) || !IsValid(ControlledActor))
+	if (!IsValid(ControlledBehavior) || !IsValid(ControlledCharacter) || !IsValid(ControlledActor))
 	{
 		return;
 	}
@@ -345,10 +471,23 @@ void AProtoNonPlayerController::HandleBehaviorTarget(AProtoCharacter* TargetChar
 
 	if (ShouldAttackActor(TargetCharacter))
 	{
+		AlertNearbyAllies(TargetCharacter);
+
 		const float PreferredDistance = ControlledBehavior->GetPreferredCombatDistance();
 		const float AttackRange = GetAttackRangeForTarget(TargetCharacter);
 		const float DesiredCombatDistance = FMath::Clamp(PreferredDistance, 50.f, FMath::Max(50.f, AttackRange - HoldDistanceTolerance));
 		const float Distance = FVector::Dist(ControlledActor->GetActorLocation(), TargetCharacter->GetActorLocation());
+		const UProtoEquipmentComponent* EquipmentComponent = ControlledCharacter->GetEquipmentComponent();
+		const UProtoWeaponData* WeaponData = IsValid(EquipmentComponent) ? EquipmentComponent->GetEquippedWeaponData() : nullptr;
+
+		if (IsRangedWeapon(WeaponData) && Distance < ControlledBehavior->GetMinimumCombatDistance())
+		{
+			SetBehaviorState(EProtoNonPlayerBehaviorState::HoldingDistance);
+			if (MoveToRangedCombatSpacing(TargetCharacter))
+			{
+				return;
+			}
+		}
 
 		if (!IsTargetInAttackRange(TargetCharacter) || Distance > DesiredCombatDistance + HoldDistanceTolerance || IsActorPastMaximumCombatDistance(TargetCharacter))
 		{
@@ -396,6 +535,115 @@ void AProtoNonPlayerController::SetBehaviorState(EProtoNonPlayerBehaviorState Ne
 		*GetNameSafe(CurrentBehaviorTarget.Get()));
 }
 
+void AProtoNonPlayerController::MarkTargetSeen(AProtoCharacter* TargetCharacter)
+{
+	if (!IsValid(TargetCharacter) || !GetWorld())
+	{
+		return;
+	}
+
+	LastSeenTargetTime = GetWorld()->GetTimeSeconds();
+	LastKnownTargetLocation = TargetCharacter->GetActorLocation();
+	SearchStartTime = -1000.f;
+}
+
+void AProtoNonPlayerController::AlertNearbyAllies(AProtoCharacter* ThreatCharacter)
+{
+	if (bPropagatingAllyAlert || !IsValid(ThreatCharacter))
+	{
+		return;
+	}
+
+	const AProtoCharacter* ControlledCharacter = GetControlledProtoCharacter();
+	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
+	UWorld* World = GetWorld();
+	if (!IsValid(ControlledCharacter) || !IsValid(ControlledBehavior) || !ControlledBehavior->CanAlertAllies() || !IsValid(World))
+	{
+		return;
+	}
+
+	const float CurrentTime = World->GetTimeSeconds();
+	if (AllyAlertRepeatInterval > 0.f && CurrentTime - LastAllyAlertTime < AllyAlertRepeatInterval)
+	{
+		return;
+	}
+
+	LastAllyAlertTime = CurrentTime;
+
+	TGuardValue<bool> GuardAlert(bPropagatingAllyAlert, true);
+
+	TArray<AActor*> CharacterActors;
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoCharacter::StaticClass(), CharacterActors);
+
+	for (AActor* CharacterActor : CharacterActors)
+	{
+		AProtoCharacter* AllyCharacter = Cast<AProtoCharacter>(CharacterActor);
+		if (!IsValid(AllyCharacter) || AllyCharacter == ControlledCharacter || AllyCharacter == ThreatCharacter || AllyCharacter->IsDead())
+		{
+			continue;
+		}
+
+		if (FVector::DistSquared(ControlledCharacter->GetActorLocation(), AllyCharacter->GetActorLocation())
+			> FMath::Square(ControlledBehavior->GetAllyAlertRadius()))
+		{
+			continue;
+		}
+
+		AProtoNonPlayerController* AllyController = Cast<AProtoNonPlayerController>(AllyCharacter->GetController());
+		if (!IsValid(AllyController) || !AllyController->ShouldAssistAgainstActor(const_cast<AProtoCharacter*>(ControlledCharacter), ThreatCharacter))
+		{
+			continue;
+		}
+
+		if (ControlledBehavior->RequiresLineOfSightToDetect() && !CanSeeBehaviorTarget(AllyCharacter))
+		{
+			continue;
+		}
+
+		AllyController->NotifyAllyTarget(const_cast<AProtoCharacter*>(ControlledCharacter), ThreatCharacter);
+	}
+}
+
+bool AProtoNonPlayerController::HasRecentSightMemory() const
+{
+	const UWorld* World = GetWorld();
+	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
+	if (!IsValid(World) || !IsValid(ControlledBehavior) || LastSeenTargetTime < 0.f)
+	{
+		return false;
+	}
+
+	return World->GetTimeSeconds() - LastSeenTargetTime <= ControlledBehavior->GetLoseSightMemoryTime();
+}
+
+bool AProtoNonPlayerController::SearchLastKnownTargetLocation()
+{
+	UWorld* World = GetWorld();
+	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
+	if (!IsValid(World) || !IsValid(ControlledBehavior))
+	{
+		return false;
+	}
+
+	const float CurrentTime = World->GetTimeSeconds();
+	if (SearchStartTime < 0.f)
+	{
+		SearchStartTime = CurrentTime;
+	}
+
+	if (ControlledBehavior->GetSearchDuration() > 0.f && CurrentTime - SearchStartTime > ControlledBehavior->GetSearchDuration())
+	{
+		CurrentBehaviorTarget.Reset();
+		SetBehaviorState(EProtoNonPlayerBehaviorState::Idle);
+		ClearFocus(EAIFocusPriority::Gameplay);
+		StopMovement();
+		return false;
+	}
+
+	MoveToLocation(LastKnownTargetLocation, HoldDistanceTolerance, true, true, true, true);
+	return true;
+}
+
 void AProtoNonPlayerController::MoveAwayFromActor(AActor* ThreatActor)
 {
 	APawn* ControlledPawn = GetPawn();
@@ -419,6 +667,45 @@ void AProtoNonPlayerController::MoveAwayFromActor(AActor* ThreatActor)
 	}
 
 	MoveToLocation(DesiredLocation, FleeAcceptanceRadius, true, true, true, true);
+}
+
+bool AProtoNonPlayerController::MoveToRangedCombatSpacing(AProtoCharacter* TargetCharacter)
+{
+	APawn* ControlledPawn = GetPawn();
+	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
+	UWorld* World = GetWorld();
+	if (!IsValid(ControlledPawn) || !IsValid(TargetCharacter) || !IsValid(ControlledBehavior) || !IsValid(World))
+	{
+		return false;
+	}
+
+	const float CurrentTime = World->GetTimeSeconds();
+	if (ControlledBehavior->GetCombatRepositionInterval() > 0.f
+		&& CurrentTime - LastCombatRepositionTime < ControlledBehavior->GetCombatRepositionInterval())
+	{
+		return true;
+	}
+
+	const FVector FromTarget = ControlledPawn->GetActorLocation() - TargetCharacter->GetActorLocation();
+	const FVector RepositionDirection = FromTarget.IsNearlyZero() ? -ControlledPawn->GetActorForwardVector() : FromTarget.GetSafeNormal();
+	const float BackpedalDistance = FMath::Max(ControlledBehavior->GetRangedBackpedalDistance(), ControlledBehavior->GetMinimumCombatDistance());
+	const FVector DesiredLocation = ControlledPawn->GetActorLocation() + RepositionDirection * BackpedalDistance;
+	const float AcceptanceRadius = ControlledBehavior->GetRangedRepositionAcceptanceRadius();
+
+	LastCombatRepositionTime = CurrentTime;
+
+	if (UNavigationSystemV1* NavSystem = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World))
+	{
+		FNavLocation ProjectedLocation;
+		if (NavSystem->ProjectPointToNavigation(DesiredLocation, ProjectedLocation, FVector(300.f, 300.f, 300.f)))
+		{
+			MoveToLocation(ProjectedLocation.Location, AcceptanceRadius, true, true, true, true);
+			return true;
+		}
+	}
+
+	MoveToLocation(DesiredLocation, AcceptanceRadius, true, true, true, true);
+	return true;
 }
 
 bool AProtoNonPlayerController::IsCurrentTargetRecentDamagedThreat(AActor* CandidateActor) const

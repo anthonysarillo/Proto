@@ -308,6 +308,36 @@ float UProtoEquipmentComponent::GetLowestEquippedArmorConditionPercent() const
 	return bHasConditionArmor ? LowestConditionPercent : 1.f;
 }
 
+void UProtoEquipmentComponent::GetEquippedArmorDefenseStats(float& OutDamageResistance, float& OutDamageThreshold) const
+{
+	OutDamageResistance = 0.f;
+	OutDamageThreshold = 0.f;
+
+	auto ConsumeArmorDefense = [&OutDamageResistance, &OutDamageThreshold, this](const UProtoArmorData* ArmorData, float ArmorCondition)
+	{
+		if (!IsValid(ArmorData))
+		{
+			return;
+		}
+
+		OutDamageResistance += ArmorData->DamageResistance * GetArmorDamageResistanceMultiplier(ArmorData, ArmorCondition);
+		OutDamageThreshold += ArmorData->DamageThreshold * GetArmorDamageThresholdMultiplier(ArmorData, ArmorCondition);
+	};
+
+	if (IsValid(EquippedFullBodyArmorData))
+	{
+		ConsumeArmorDefense(EquippedFullBodyArmorData, EquippedFullBodyArmorCondition);
+	}
+	else
+	{
+		ConsumeArmorDefense(EquippedBodyArmorData, EquippedBodyArmorCondition);
+		ConsumeArmorDefense(EquippedHeadwearData, EquippedHeadwearCondition);
+	}
+
+	OutDamageResistance = FMath::Clamp(OutDamageResistance, 0.f, 0.8f);
+	OutDamageThreshold = FMath::Max(0.f, OutDamageThreshold);
+}
+
 float UProtoEquipmentComponent::GetEquippedWeaponLowConditionAlpha() const
 {
 	const float ConditionPercent = GetEquippedWeaponConditionPercent();
@@ -685,32 +715,10 @@ void UProtoEquipmentComponent::RefreshArmorAttributes()
 
 	float DamageResistance = 0.f;
 	float DamageThreshold = 0.f;
+	GetEquippedArmorDefenseStats(DamageResistance, DamageThreshold);
 
-	if (IsValid(EquippedFullBodyArmorData))
-	{
-		const float ConditionMultiplier = GetArmorConditionMultiplier(EquippedFullBodyArmorData, EquippedFullBodyArmorCondition);
-		DamageResistance += EquippedFullBodyArmorData->DamageResistance * ConditionMultiplier;
-		DamageThreshold += EquippedFullBodyArmorData->DamageThreshold * ConditionMultiplier;
-	}
-	else
-	{
-		if (IsValid(EquippedBodyArmorData))
-		{
-			const float ConditionMultiplier = GetArmorConditionMultiplier(EquippedBodyArmorData, EquippedBodyArmorCondition);
-			DamageResistance += EquippedBodyArmorData->DamageResistance * ConditionMultiplier;
-			DamageThreshold += EquippedBodyArmorData->DamageThreshold * ConditionMultiplier;
-		}
-
-		if (IsValid(EquippedHeadwearData))
-		{
-			const float ConditionMultiplier = GetArmorConditionMultiplier(EquippedHeadwearData, EquippedHeadwearCondition);
-			DamageResistance += EquippedHeadwearData->DamageResistance * ConditionMultiplier;
-			DamageThreshold += EquippedHeadwearData->DamageThreshold * ConditionMultiplier;
-		}
-	}
-
-	AttributeSet->SetDamageResistance(FMath::Clamp(DamageResistance, 0.f, 0.8f));
-	AttributeSet->SetDamageThreshold(FMath::Max(0.f, DamageThreshold));
+	AttributeSet->SetDamageResistance(DamageResistance);
+	AttributeSet->SetDamageThreshold(DamageThreshold);
 
 	UE_LOG(LogTemp, Log, TEXT("Armor attributes refreshed: Character=%s DR=%.2f DT=%.2f."),
 		*GetNameSafe(OwningCharacter),
@@ -718,7 +726,7 @@ void UProtoEquipmentComponent::RefreshArmorAttributes()
 		AttributeSet->GetDamageThreshold());
 }
 
-float UProtoEquipmentComponent::GetArmorConditionMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const
+float UProtoEquipmentComponent::GetArmorDamageResistanceMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const
 {
 	if (!IsValid(ArmorData) || ArmorData->MaxCondition <= 0.f)
 	{
@@ -732,6 +740,17 @@ float UProtoEquipmentComponent::GetArmorConditionMultiplier(const UProtoArmorDat
 	}
 
 	return ConditionPercent / 0.5f;
+}
+
+float UProtoEquipmentComponent::GetArmorDamageThresholdMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const
+{
+	if (!IsValid(ArmorData) || ArmorData->MaxCondition <= 0.f)
+	{
+		return 1.f;
+	}
+
+	const float ConditionPercent = FMath::Clamp(ArmorCondition / ArmorData->MaxCondition, 0.f, 1.f);
+	return ConditionPercent <= 0.f ? 0.f : 1.f;
 }
 
 bool UProtoEquipmentComponent::DamageArmorCondition(UProtoArmorData* ArmorData, float& ArmorCondition, float IncomingDamage)

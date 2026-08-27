@@ -49,6 +49,9 @@ public:
 	bool CanWarn() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Behavior")
+	bool CanAlertAllies() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior")
 	bool HelpsNobody() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Behavior")
@@ -59,6 +62,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Distance")
 	float GetDetectionRadius() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Distance")
+	float GetAllyAlertRadius() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Distance")
 	float GetPreferredCombatDistance() const;
@@ -72,6 +78,18 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Distance")
 	float GetWarningDistance() const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Perception")
+	bool RequiresLineOfSightToDetect() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Perception")
+	float GetLoseSightMemoryTime() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Perception")
+	float GetSearchDuration() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Perception")
+	float GetLineOfSightTraceHeight() const;
+
 	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Combat")
 	float GetAttackRateMultiplier() const;
 
@@ -80,6 +98,15 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Combat")
 	float GetMeleeAccuracy() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Combat")
+	float GetCombatRepositionInterval() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Combat")
+	float GetRangedBackpedalDistance() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Combat")
+	float GetRangedRepositionAcceptanceRadius() const;
 
 private:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Behavior", meta=(AllowPrivateAccess="true"))

@@ -27,6 +27,8 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Creature|Data")
 	UProtoBehaviorData* GetBehaviorData() const { return BehaviorData; }
 
+	virtual UProtoEnemyData* GetCombatEnemyData() const override { return EnemyData; }
+
 	UFUNCTION(BlueprintPure, Category="Proto|Creature|Save")
 	FName GetWorldStateId() const;
 

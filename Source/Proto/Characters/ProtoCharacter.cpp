@@ -8,6 +8,8 @@
 #include "Components/ProtoInventoryComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Data/World/ProtoEnemyData.h"
+#include "Data/Events/ProtoEventData.h"
+#include "Characters/Player/Components/ProtoEventComponent.h"
 #include "GAS/ProtoAbilitySystemComponent.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -114,6 +116,17 @@ void AProtoCharacter::RecordLastDamageSource(AActor* DamageSource, UProtoWeaponD
 	LastDamageWeaponData = DamageWeaponData;
 }
 
+void AProtoCharacter::NotifyDamageTaken(AActor* DamageSource, UProtoWeaponData* DamageWeaponData, const FProtoDamageResult& DamageResult)
+{
+	RecordLastDamageSource(DamageSource, DamageWeaponData);
+	OnDamageTaken.Broadcast(this, DamageSource, DamageWeaponData, DamageResult);
+
+	if (DamageResult.bCriticalHit)
+	{
+		OnCriticalHitTaken.Broadcast(this, DamageSource, DamageWeaponData, DamageResult);
+	}
+}
+
 void AProtoCharacter::ApplySavedDeathState()
 {
 	bIsDead = true;
@@ -187,6 +200,11 @@ bool AProtoCharacter::IsWeaponReadyVisualActive() const
 
 void AProtoCharacter::HandleBackpackChanged(float Backpack, float BackpackMax)
 {
+}
+
+UProtoEnemyData* AProtoCharacter::GetCombatEnemyData() const
+{
+	return nullptr;
 }
 
 void AProtoCharacter::AwardKillExperience(AActor* DeathInstigator, const UProtoEnemyData* EnemyData) const
@@ -283,6 +301,28 @@ void AProtoCharacter::ReportKillChallengeCredit(AActor* DeathInstigator, const U
 	const EProtoEnemyType EnemyType = IsValid(EnemyData) ? EnemyData->EnemyType : FallbackEnemyType;
 	const FName SpecificEnemyId = IsValid(EnemyData) ? EnemyData->EnemyId : NAME_None;
 	ChallengeComponent->ReportKill(EnemyType, SpecificEnemyId, GetLastDamageWeaponData());
+}
+
+void AProtoCharacter::RecordPlayerEnemyEvent(AActor* EventInstigator, UProtoEventData* EventData) const
+{
+	if (!IsValid(EventData))
+	{
+		return;
+	}
+
+	AProtoCharacter* InstigatorCharacter = Cast<AProtoCharacter>(EventInstigator);
+	AProtoPlayerState* ProtoPlayerState = IsValid(InstigatorCharacter)
+		? InstigatorCharacter->GetPlayerState<AProtoPlayerState>()
+		: nullptr;
+	UProtoEventComponent* EventComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetEventComponent()
+		: nullptr;
+	if (!IsValid(EventComponent))
+	{
+		return;
+	}
+
+	EventComponent->RecordEvent(EventData, InstigatorCharacter, const_cast<AProtoCharacter*>(this));
 }
 
 void AProtoCharacter::GiveAbilities()

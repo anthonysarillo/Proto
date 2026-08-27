@@ -6,13 +6,17 @@
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Player/Components/ProtoPerkComponent.h"
+#include "Characters/Player/Components/ProtoChallengeComponent.h"
+#include "Characters/Player/Components/ProtoEventComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
 #include "Data/Attributes/ProtoPerkData.h"
+#include "Data/Events/ProtoEventData.h"
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoWeaponData.h"
+#include "Data/World/ProtoEnemyData.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
 #include "HAL/IConsoleManager.h"
 
@@ -162,6 +166,56 @@ namespace
 
 		return DamageModifiers;
 	}
+
+	void ReportPlayerDamageChallengeCredit(const AProtoCharacter* DamageSource, const FProtoDamageResult& DamageResult)
+	{
+		if (!IsValid(DamageSource) || !IsValid(DamageResult.WeaponData) || DamageResult.FinalDamage <= 0.f)
+		{
+			return;
+		}
+
+		AProtoPlayerState* ProtoPlayerState = DamageSource->GetPlayerState<AProtoPlayerState>();
+		if (!IsValid(ProtoPlayerState))
+		{
+			return;
+		}
+
+		UProtoChallengeComponent* ChallengeComponent = ProtoPlayerState->GetChallengeComponent();
+		if (!IsValid(ChallengeComponent))
+		{
+			return;
+		}
+
+		ChallengeComponent->ReportDamage(
+			NAME_None,
+			NAME_None,
+			FMath::Max(1, FMath::RoundToInt(DamageResult.FinalDamage)),
+			DamageResult.WeaponData);
+	}
+
+	void RecordPlayerDamageEvent(const AProtoCharacter* DamageSource, const AProtoCharacter* DamageTarget)
+	{
+		if (!IsValid(DamageSource) || !IsValid(DamageTarget))
+		{
+			return;
+		}
+
+		const UProtoEnemyData* EnemyData = DamageTarget->GetCombatEnemyData();
+		UProtoEventData* DamageEvent = IsValid(EnemyData) ? EnemyData->EventToRecordWhenDamagedByPlayer.Get() : nullptr;
+		if (!IsValid(DamageEvent))
+		{
+			return;
+		}
+
+		AProtoPlayerState* ProtoPlayerState = DamageSource->GetPlayerState<AProtoPlayerState>();
+		UProtoEventComponent* EventComponent = IsValid(ProtoPlayerState)
+			? ProtoPlayerState->GetEventComponent()
+			: nullptr;
+		if (IsValid(EventComponent))
+		{
+			EventComponent->RecordEvent(DamageEvent, const_cast<AProtoCharacter*>(DamageSource), const_cast<AProtoCharacter*>(DamageTarget));
+		}
+	}
 }
 
 bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
@@ -187,6 +241,10 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 
 	const float AttackDistance = FVector::Dist(DamageSource->GetActorLocation(), DamageTarget->GetActorLocation());
 	OutDamageResult = CalculateWeaponDamage(SourceCharacter, TargetCharacter, WeaponData, DamageModifiers, AttackDistance);
+	OutDamageResult.DamageSource = DamageSource;
+	OutDamageResult.SourceCharacter = const_cast<AProtoCharacter*>(SourceCharacter);
+	OutDamageResult.TargetCharacter = TargetCharacter;
+	OutDamageResult.WeaponData = const_cast<UProtoWeaponData*>(WeaponData);
 	if (OutDamageResult.FinalDamage <= 0.f)
 	{
 		UE_LOG(LogTemp, Log, TEXT("Weapon damage negated. Source=%s Target=%s Weapon=%s Distance=%.2f EffectiveRange=%.2f MaxRange=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s."),
@@ -227,13 +285,23 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 		EGameplayModOp::Additive,
 		-OutDamageResult.FinalDamage);
 
+	if (const UProtoAttributeSet* TargetAttributeSet = IsValid(TargetCharacter) ? TargetCharacter->GetAttributeSet() : nullptr)
+	{
+		OutDamageResult.bKilledTarget = TargetAttributeSet->GetHealth() <= 0.f;
+	}
+
 	if (IsValid(TargetCharacter))
 	{
+		TargetCharacter->NotifyDamageTaken(DamageSource, const_cast<UProtoWeaponData*>(WeaponData), OutDamageResult);
+
 		if (UProtoEquipmentComponent* TargetEquipmentComponent = TargetCharacter->GetEquipmentComponent())
 		{
 			TargetEquipmentComponent->DamageEquippedArmorCondition(OutDamageResult.FinalDamage);
 		}
 	}
+
+	ReportPlayerDamageChallengeCredit(SourceCharacter, OutDamageResult);
+	RecordPlayerDamageEvent(SourceCharacter, TargetCharacter);
 
 	if (OutDamageResult.bCriticalHit && IsValid(SourceCharacter))
 	{
@@ -319,6 +387,10 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 	{
 		return Result;
 	}
+
+	Result.SourceCharacter = const_cast<AProtoCharacter*>(DamageSource);
+	Result.TargetCharacter = const_cast<AProtoCharacter*>(DamageTarget);
+	Result.WeaponData = const_cast<UProtoWeaponData*>(WeaponData);
 
 	const FProtoDamageModifiers ResolvedModifiers = MakeCharacterDamageModifiers(DamageSource, WeaponData, DamageModifiers);
 

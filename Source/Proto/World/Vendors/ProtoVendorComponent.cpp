@@ -5,6 +5,7 @@
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Vendors/ProtoVendorData.h"
+#include "Subsystems/ProtoTimeSubsystem.h"
 
 UProtoVendorComponent::UProtoVendorComponent()
 {
@@ -76,7 +77,14 @@ bool UProtoVendorComponent::RestockVendor(bool bForce)
 	}
 
 	UWorld* World = GetWorld();
-	const float CurrentTimeSeconds = IsValid(World) ? World->GetTimeSeconds() : 0.f;
+	float CurrentTimeSeconds = IsValid(World) ? World->GetTimeSeconds() : 0.f;
+	if (IsValid(World))
+	{
+		if (const UProtoTimeSubsystem* TimeSubsystem = World->GetSubsystem<UProtoTimeSubsystem>())
+		{
+			CurrentTimeSeconds = TimeSubsystem->GetTotalGameSeconds();
+		}
+	}
 	if (!bForce && LastRestockTimeSeconds >= 0.f)
 	{
 		const float ElapsedSeconds = CurrentTimeSeconds - LastRestockTimeSeconds;

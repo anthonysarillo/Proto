@@ -16,6 +16,7 @@
 #include "Data/World/ProtoTribeData.h"
 #include "FunctionLibraries/ProtoRewardFunctionLibrary.h"
 #include "Kismet/GameplayStatics.h"
+#include "Subsystems/ProtoTimeSubsystem.h"
 
 UProtoEventComponent::UProtoEventComponent()
 {
@@ -75,6 +76,8 @@ FProtoSavedEventState UProtoEventComponent::MakeSaveData() const
 		SavedEvent.EventName = RecordedEvent.EventName;
 		SavedEvent.RealTime = RecordedEvent.RealTime;
 		SavedEvent.WorldTimeSeconds = RecordedEvent.WorldTimeSeconds;
+		SavedEvent.GameDay = RecordedEvent.GameDay;
+		SavedEvent.GameHour = RecordedEvent.GameHour;
 		SavedEvent.MapName = RecordedEvent.MapName;
 		SavedEvent.LocationData = RecordedEvent.LocationData;
 		SavedEvent.EventLocation = RecordedEvent.EventLocation;
@@ -101,6 +104,8 @@ void UProtoEventComponent::ApplySaveData(const FProtoSavedEventState& SaveData)
 		RecordedEvent.EventName = SavedEvent.EventName;
 		RecordedEvent.RealTime = SavedEvent.RealTime;
 		RecordedEvent.WorldTimeSeconds = SavedEvent.WorldTimeSeconds;
+		RecordedEvent.GameDay = SavedEvent.GameDay;
+		RecordedEvent.GameHour = SavedEvent.GameHour;
 		RecordedEvent.MapName = SavedEvent.MapName;
 		RecordedEvent.LocationData = SavedEvent.LocationData.LoadSynchronous();
 		RecordedEvent.EventLocation = SavedEvent.EventLocation;
@@ -212,7 +217,19 @@ FProtoRecordedEvent UProtoEventComponent::MakeRecordedEvent(UProtoEventData* Eve
 	RecordedEvent.EventTag = EventData->EventTag;
 	RecordedEvent.EventName = EventData->DisplayName;
 	RecordedEvent.RealTime = FDateTime::Now();
-	RecordedEvent.WorldTimeSeconds = IsValid(World) ? UGameplayStatics::GetTimeSeconds(World) : 0.f;
+	if (IsValid(World))
+	{
+		if (const UProtoTimeSubsystem* TimeSubsystem = World->GetSubsystem<UProtoTimeSubsystem>())
+		{
+			RecordedEvent.WorldTimeSeconds = TimeSubsystem->GetTotalGameSeconds();
+			RecordedEvent.GameDay = TimeSubsystem->GetGameDay();
+			RecordedEvent.GameHour = TimeSubsystem->GetGameHour();
+		}
+		else
+		{
+			RecordedEvent.WorldTimeSeconds = UGameplayStatics::GetTimeSeconds(World);
+		}
+	}
 	RecordedEvent.MapName = GetWorldMapName(World);
 	RecordedEvent.LocationData = LocationData;
 	RecordedEvent.EventLocation = IsValid(LocationSource) ? LocationSource->GetActorLocation() : FVector::ZeroVector;

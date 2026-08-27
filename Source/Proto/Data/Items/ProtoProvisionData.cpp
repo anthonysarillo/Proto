@@ -16,5 +16,13 @@ TArray<FText> UProtoProvisionData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoProvisionValidation", "MissingProvisionItemType", "ProvisionItemType is None."));
 	}
 
+	if (HealthRestore <= 0.f
+		&& FMath::IsNearlyZero(HungerDelta)
+		&& FMath::IsNearlyZero(ThirstDelta)
+		&& FMath::IsNearlyZero(ExhaustionDelta))
+	{
+		Warnings.Add(NSLOCTEXT("ProtoProvisionValidation", "MissingUseEffect", "Provision has no immediate use effect."));
+	}
+
 	return Warnings;
 }

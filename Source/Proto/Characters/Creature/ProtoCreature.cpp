@@ -10,6 +10,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Data/World/ProtoEnemyData.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
 
 AProtoCreature::AProtoCreature()
 {
@@ -91,6 +92,7 @@ void AProtoCreature::Die(AActor* DeathInstigator)
 
 	AwardKillExperience(DeathInstigator, EnemyData);
 	ReportKillChallengeCredit(DeathInstigator, EnemyData, EProtoEnemyType::Creature);
+	RecordPlayerEnemyEvent(DeathInstigator, IsValid(EnemyData) ? EnemyData->EventToRecordWhenKilledByPlayer.Get() : nullptr);
 
 	K2_OnCreatureDied(DeathInstigator);
 
@@ -106,7 +108,16 @@ FName AProtoCreature::GetWorldStateId() const
 
 FProtoSavedCharacterActorState AProtoCreature::MakeCreatureSaveData() const
 {
-	return MakeCharacterActorSaveData(GetWorldStateId());
+	FProtoSavedCharacterActorState SaveData = MakeCharacterActorSaveData(GetWorldStateId());
+	const AProtoNonPlayerController* NonPlayerController = Cast<AProtoNonPlayerController>(GetController());
+	if (IsValid(NonPlayerController))
+	{
+		SaveData.bHasHostilePlayerMemory = NonPlayerController->HasHostilePlayerMemory();
+		SaveData.LastKnownTargetLocation = NonPlayerController->GetLastKnownTargetLocation();
+		SaveData.SavedBehaviorState = static_cast<uint8>(NonPlayerController->GetBehaviorState());
+	}
+
+	return SaveData;
 }
 
 void AProtoCreature::ApplyCreatureSaveData(const FProtoSavedCharacterActorState& SaveData)
@@ -115,6 +126,17 @@ void AProtoCreature::ApplyCreatureSaveData(const FProtoSavedCharacterActorState&
 	if (IsDead())
 	{
 		RefreshDeadContactState();
+		return;
+	}
+
+	if (SaveData.bHasHostilePlayerMemory)
+	{
+		if (AProtoNonPlayerController* NonPlayerController = Cast<AProtoNonPlayerController>(GetController()))
+		{
+			NonPlayerController->RestoreHostilePlayerMemory(
+				SaveData.LastKnownTargetLocation,
+				static_cast<EProtoNonPlayerBehaviorState>(SaveData.SavedBehaviorState));
+		}
 	}
 }
 

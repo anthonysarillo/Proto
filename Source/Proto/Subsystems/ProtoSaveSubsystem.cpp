@@ -24,6 +24,7 @@
 #include "Data/Items/ProtoItemData.h"
 #include "Kismet/GameplayStatics.h"
 #include "Save/ProtoSaveCatalog.h"
+#include "Subsystems/ProtoTimeSubsystem.h"
 #include "World/Containers/ProtoContainer.h"
 #include "World/Items/ProtoWorldItem.h"
 
@@ -293,6 +294,15 @@ UProtoSaveGame* UProtoSaveSubsystem::BuildSaveGame(APlayerController* PlayerCont
 	SaveGame->Metadata.MapName = GetCurrentMapName(PlayerController->GetWorld());
 	SaveGame->Metadata.LocationName = FText::FromName(SaveGame->Metadata.MapName);
 	SaveGame->Metadata.PlayTimeSeconds = UGameplayStatics::GetRealTimeSeconds(PlayerController);
+	if (const UWorld* World = PlayerController->GetWorld())
+	{
+		if (const UProtoTimeSubsystem* TimeSubsystem = World->GetSubsystem<UProtoTimeSubsystem>())
+		{
+			SaveGame->TimeState = TimeSubsystem->MakeSaveData();
+			SaveGame->Metadata.GameDay = SaveGame->TimeState.GameDay;
+			SaveGame->Metadata.GameHour = SaveGame->TimeState.GameHour;
+		}
+	}
 
 	if (const AProtoPlayerState* ProtoPlayerState = PlayerController->GetPlayerState<AProtoPlayerState>())
 	{
@@ -387,6 +397,14 @@ bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, con
 	}
 
 	Player->SetActorLocation(SaveGame->Metadata.PlayerLocation, false, nullptr, ETeleportType::TeleportPhysics);
+
+	if (UWorld* World = PlayerController->GetWorld())
+	{
+		if (UProtoTimeSubsystem* TimeSubsystem = World->GetSubsystem<UProtoTimeSubsystem>())
+		{
+			TimeSubsystem->ApplySaveData(SaveGame->TimeState);
+		}
+	}
 
 	if (UProtoQuestComponent* QuestComponent = Player->GetQuestComponent())
 	{

@@ -9,6 +9,7 @@
 
 class AProtoCharacter;
 class UProtoItemData;
+class UProtoProvisionData;
 
 USTRUCT(BlueprintType)
 struct FProtoSavedInventoryEntry
@@ -89,6 +90,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
 	bool DropItem(UProtoItemData* ItemData, int32 Quantity = 1);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Provision")
+	bool UseProvision(UProtoProvisionData* ProvisionData);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
 	bool TransferItemTo(UProtoInventoryComponent* TargetInventory, const FProtoInventoryEntry& InventoryEntry, int32 Quantity = 1);
@@ -192,4 +196,5 @@ private:
 	static int32 GetDefaultClipAmmo(UProtoItemData* ItemData);
 	static float GetDefaultCondition(UProtoItemData* ItemData);
 	static float GetMaxCondition(UProtoItemData* ItemData);
+	void QueueInventoryGameplayMessage(const FText& Message) const;
 };

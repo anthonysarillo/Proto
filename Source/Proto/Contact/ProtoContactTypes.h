@@ -14,5 +14,6 @@ enum class EProtoContactableType : uint8
 	Container,
 	Device,
 	Door,
-	Creature
+	Creature,
+	Rest
 };

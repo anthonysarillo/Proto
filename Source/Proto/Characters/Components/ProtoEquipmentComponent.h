@@ -121,6 +121,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
 	float GetLowestEquippedArmorConditionPercent() const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Armor")
+	void GetEquippedArmorDefenseStats(float& OutDamageResistance, float& OutDamageThreshold) const;
+
 	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
 	float GetEquippedWeaponLowConditionAlpha() const;
 
@@ -219,6 +222,7 @@ private:
 	void EnsureWeaponVisualComponent();
 	void RefreshWeaponVisual(bool bReady);
 	void RefreshArmorAttributes();
-	float GetArmorConditionMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const;
+	float GetArmorDamageResistanceMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const;
+	float GetArmorDamageThresholdMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const;
 	bool DamageArmorCondition(UProtoArmorData* ArmorData, float& ArmorCondition, float IncomingDamage);
 };

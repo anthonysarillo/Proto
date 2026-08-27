@@ -6,6 +6,10 @@
 #include "Types/ProtoItemTypes.h"
 #include "ProtoDamageTypes.generated.h"
 
+class AActor;
+class AProtoCharacter;
+class UProtoWeaponData;
+
 USTRUCT(BlueprintType)
 struct FProtoDamageModifierData
 {
@@ -66,6 +70,18 @@ struct FProtoDamageResult
 	GENERATED_BODY()
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
+	TObjectPtr<AActor> DamageSource = nullptr;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
+	TObjectPtr<AProtoCharacter> SourceCharacter = nullptr;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
+	TObjectPtr<AProtoCharacter> TargetCharacter = nullptr;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
+	TObjectPtr<UProtoWeaponData> WeaponData = nullptr;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
 	float BaseDamage = 0.f;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
@@ -115,4 +131,7 @@ struct FProtoDamageResult
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
 	bool bDamageNegated = false;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
+	bool bKilledTarget = false;
 };

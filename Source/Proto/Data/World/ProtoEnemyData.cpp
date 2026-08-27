@@ -3,6 +3,7 @@
 #include "Data/World/ProtoEnemyData.h"
 
 #include "Data/Appearance/ProtoAppearanceData.h"
+#include "Data/Events/ProtoEventData.h"
 
 TArray<FText> UProtoEnemyData::ValidateData() const
 {
@@ -36,6 +37,16 @@ TArray<FText> UProtoEnemyData::ValidateData() const
 	if (bAwardCurrencyOnDeath && CurrencyReward <= 0)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "MissingCurrencyReward", "bAwardCurrencyOnDeath is true but CurrencyReward is 0."));
+	}
+
+	if (IsValid(EventToRecordWhenDamagedByPlayer) && !EventToRecordWhenDamagedByPlayer->EventTag.IsValid())
+	{
+		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "DamageEventMissingTag", "EventToRecordWhenDamagedByPlayer has no valid EventTag."));
+	}
+
+	if (IsValid(EventToRecordWhenKilledByPlayer) && !EventToRecordWhenKilledByPlayer->EventTag.IsValid())
+	{
+		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "KillEventMissingTag", "EventToRecordWhenKilledByPlayer has no valid EventTag."));
 	}
 
 	return Warnings;

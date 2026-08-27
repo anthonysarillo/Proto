@@ -65,6 +65,9 @@ public:
 	virtual bool IsWeaponReadyVisualActive() const override { return bCombatReady; }
 	virtual void HandleBackpackChanged(float Backpack, float BackpackMax) override;
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Condition")
+	void HandleConditionChanged(float NewConditionMovementSpeedMultiplier);
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Player|Input")
 	void SetGameplayInputBlocked(bool bNewGameplayInputBlocked);
 
@@ -161,6 +164,17 @@ private:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Movement", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float OverBackpackWalkSpeedCrouched = 120.f;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Player|Movement", meta=(AllowPrivateAccess="true"))
+	float CurrentBackpack = 0.f;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Player|Movement", meta=(AllowPrivateAccess="true"))
+	float CurrentBackpackMax = 150.f;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Player|Movement", meta=(AllowPrivateAccess="true"))
+	float ConditionMovementSpeedMultiplier = 1.f;
+
+	void RefreshMovementSpeeds();
 	
 	void Move(const FInputActionValue& InputActionValue);
 	

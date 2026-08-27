@@ -3,10 +3,16 @@
 #include "Characters/Components/ProtoInventoryComponent.h"
 
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/Components/ProtoConditionComponent.h"
+#include "Characters/Player/Core/ProtoPlayerController.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
+#include "Data/Items/ProtoProvisionData.h"
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoResourceData.h"
 #include "Data/Items/ProtoWeaponData.h"
+#include "GAS/Attributes/ProtoAttributeSet.h"
+#include "AbilitySystemComponent.h"
 #include "World/Items/ProtoWorldItem.h"
 
 UProtoInventoryComponent::UProtoInventoryComponent()
@@ -257,6 +263,93 @@ bool UProtoInventoryComponent::GetInventoryEntry(UProtoItemData* ItemData, FProt
 	}
 
 	OutInventoryEntry = Items[ExistingIndex];
+	return true;
+}
+
+bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
+{
+	if (!IsValid(ProvisionData) || !IsValid(OwningCharacter))
+	{
+		return false;
+	}
+
+	const int32 ExistingIndex = FindItemIndex(ProvisionData);
+	if (!Items.IsValidIndex(ExistingIndex) || Items[ExistingIndex].Quantity <= 0)
+	{
+		return false;
+	}
+
+	bool bAppliedEffect = false;
+
+	if (ProvisionData->HealthRestore > 0.f)
+	{
+		UAbilitySystemComponent* AbilitySystemComponent = OwningCharacter->GetAbilitySystemComponent();
+		const UProtoAttributeSet* AttributeSet = OwningCharacter->GetAttributeSet();
+		if (IsValid(AbilitySystemComponent) && IsValid(AttributeSet))
+		{
+			const float NewHealth = FMath::Clamp(
+				AttributeSet->GetHealth() + ProvisionData->HealthRestore,
+				0.f,
+				AttributeSet->GetMaxHealth());
+			AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetHealthAttribute(), NewHealth);
+			bAppliedEffect = true;
+		}
+	}
+
+	AProtoPlayerState* ProtoPlayerState = nullptr;
+	if (const APawn* OwnerPawn = Cast<APawn>(OwningCharacter))
+	{
+		ProtoPlayerState = OwnerPawn->GetPlayerState<AProtoPlayerState>();
+	}
+
+	if (IsValid(ProtoPlayerState))
+	{
+		if (UProtoConditionComponent* ConditionComponent = ProtoPlayerState->GetConditionComponent())
+		{
+			if (!FMath::IsNearlyZero(ProvisionData->HungerDelta))
+			{
+				ConditionComponent->AddHunger(ProvisionData->HungerDelta);
+				bAppliedEffect = true;
+			}
+
+			if (!FMath::IsNearlyZero(ProvisionData->ThirstDelta))
+			{
+				ConditionComponent->AddThirst(ProvisionData->ThirstDelta);
+				bAppliedEffect = true;
+			}
+
+			if (!FMath::IsNearlyZero(ProvisionData->ExhaustionDelta))
+			{
+				ConditionComponent->AddExhaustion(ProvisionData->ExhaustionDelta);
+				bAppliedEffect = true;
+			}
+		}
+	}
+
+	if (!bAppliedEffect)
+	{
+		QueueInventoryGameplayMessage(FText::Format(
+			NSLOCTEXT("ProtoInventory", "ProvisionUseFailedNoEffect", "{0} had no effect."),
+			ProvisionData->DisplayName));
+		return false;
+	}
+
+	if (!RemoveItem(ProvisionData, 1))
+	{
+		return false;
+	}
+
+	QueueInventoryGameplayMessage(FText::Format(
+		NSLOCTEXT("ProtoInventory", "ProvisionUsed", "Used {0}."),
+		ProvisionData->DisplayName));
+
+	UE_LOG(LogTemp, Log, TEXT("Inventory used provision %s. HealthRestore=%.2f HungerDelta=%.2f ThirstDelta=%.2f ExhaustionDelta=%.2f."),
+		*ProvisionData->DisplayName.ToString(),
+		ProvisionData->HealthRestore,
+		ProvisionData->HungerDelta,
+		ProvisionData->ThirstDelta,
+		ProvisionData->ExhaustionDelta);
+
 	return true;
 }
 
@@ -542,4 +635,20 @@ float UProtoInventoryComponent::GetMaxCondition(UProtoItemData* ItemData)
 	}
 
 	return 0.f;
+}
+
+void UProtoInventoryComponent::QueueInventoryGameplayMessage(const FText& Message) const
+{
+	if (Message.IsEmpty())
+	{
+		return;
+	}
+
+	if (const APawn* OwnerPawn = Cast<APawn>(OwningCharacter))
+	{
+		if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(OwnerPawn->GetController()))
+		{
+			ProtoPlayerController->QueueGameplayPopupMessage(Message);
+		}
+	}
 }

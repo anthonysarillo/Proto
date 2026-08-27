@@ -76,6 +76,9 @@ public:
 	float DetectionRadius = 1500.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat", meta=(ClampMin="0"))
+	float AllyAlertRadius = 1200.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat", meta=(ClampMin="0"))
 	float PreferredCombatDistance = 450.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat", meta=(ClampMin="0"))
@@ -90,8 +93,23 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat")
 	bool bCanWarn = true;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat")
+	bool bCanAlertAllies = true;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat", meta=(ClampMin="0"))
 	float WarningDistance = 700.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Perception")
+	bool bRequiresLineOfSightToDetect = true;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Perception", meta=(ClampMin="0", UIMin="0", UIMax="10"))
+	float LoseSightMemoryTime = 4.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Perception", meta=(ClampMin="0", UIMin="0", UIMax="15"))
+	float SearchDuration = 6.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Perception", meta=(ClampMin="0"))
+	float LineOfSightTraceHeight = 50.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat|Attacks", meta=(ClampMin="0.05", UIMin="0.05", UIMax="1.5"))
 	float AttackRateMultiplier = 0.65f;
@@ -101,4 +119,13 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat|Attacks", meta=(ClampMin="0", ClampMax="1", UIMin="0", UIMax="1"))
 	float MeleeAccuracy = 0.75f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat|Movement", meta=(ClampMin="0"))
+	float CombatRepositionInterval = 1.25f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat|Movement", meta=(ClampMin="0"))
+	float RangedBackpedalDistance = 350.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat|Movement", meta=(ClampMin="0"))
+	float RangedRepositionAcceptanceRadius = 100.f;
 };

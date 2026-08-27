@@ -8,6 +8,7 @@
 #include "ProtoEnemyData.generated.h"
 
 class UProtoAppearanceData;
+class UProtoEventData;
 
 UCLASS(BlueprintType)
 class PROTO_API UProtoEnemyData : public UDataAsset
@@ -47,4 +48,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Rewards", meta=(ClampMin="0", EditCondition="bAwardCurrencyOnDeath"))
 	int32 CurrencyReward = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Events")
+	TObjectPtr<UProtoEventData> EventToRecordWhenDamagedByPlayer = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Events")
+	TObjectPtr<UProtoEventData> EventToRecordWhenKilledByPlayer = nullptr;
 };

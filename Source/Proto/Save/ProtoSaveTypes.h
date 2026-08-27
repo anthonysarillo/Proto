@@ -19,6 +19,21 @@ enum class EProtoSaveSlotType : uint8
 };
 
 USTRUCT(BlueprintType)
+struct FProtoSavedTimeState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Time")
+	int32 GameDay = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Time")
+	float GameHour = 8.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Time")
+	float TotalGameHours = 8.f;
+};
+
+USTRUCT(BlueprintType)
 struct FProtoSaveMetadata
 {
 	GENERATED_BODY()
@@ -52,6 +67,12 @@ struct FProtoSaveMetadata
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
 	float PlayTimeSeconds = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
+	int32 GameDay = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
+	float GameHour = 8.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
 	TSoftObjectPtr<UTexture2D> Screenshot;
@@ -115,6 +136,15 @@ struct FProtoSavedCharacterActorState
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
 	bool bDead = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	bool bHasHostilePlayerMemory = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FVector LastKnownTargetLocation = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	uint8 SavedBehaviorState = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
 	FProtoSavedInventoryState InventoryState;

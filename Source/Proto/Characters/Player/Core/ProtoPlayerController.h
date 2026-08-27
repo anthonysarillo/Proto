@@ -18,6 +18,7 @@ class UProtoPlayerDisplay;
 class UProtoPlayerMenu;
 class UProtoPauseMenu;
 class UProtoProgressionComponent;
+class UProtoTimeAdvancePopup;
 class UProtoVendorMenu;
 class UInputMappingContext;
 
@@ -107,6 +108,21 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Save")
 	bool ShouldAutoSave(EProtoAutoSaveReason AutoSaveReason) const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Time")
+	bool WaitHours(int32 Hours);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Time")
+	bool SleepHours(int32 Hours);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Time")
+	void ShowWaitMenuPopup();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Time")
+	void ShowRestMenuPopup();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Time")
+	void HideTimeAdvancePopup();
 
 	// PlayerMenu
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerMenu")
@@ -247,8 +263,32 @@ private:
 	bool ShouldBlockInGameActions() const;
 	void ApplyGameplayInputMode();
 	void ApplyPendingCharacterCreationData();
+	bool AdvancePlayerTime(int32 Hours, bool bSleeping);
+	void RestorePlayerHealthToFull();
 
 	bool bIsMainMenuVisible = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Time", meta=(AllowPrivateAccess="true", ClampMin="1", ClampMax="24"))
+	int32 MaxTimeAdvanceHours = 24;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Time", meta=(AllowPrivateAccess="true", ClampMin="1"))
+	int32 FullRestHours = 8;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Time", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoTimeAdvancePopup> TimeAdvancePopup;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|Time", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoTimeAdvancePopup> WaitMenuPopupClass;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|Time", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoTimeAdvancePopup> RestMenuPopupClass;
+
+	UFUNCTION()
+	void HandleTimeAdvancePopupClosed();
+
+	void ShowTimeAdvancePopup(TSubclassOf<UProtoTimeAdvancePopup> PopupClass, bool bSleeping);
+
+	bool bIsTimeAdvancePopupVisible = false;
 
 	// Proto | UI | Loot
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot", meta=(AllowPrivateAccess="true"))
@@ -318,6 +358,9 @@ private:
 	float LastCombatTargetTime = -1000.f;
 
 	void UpdateCombatTarget();
+
+	UFUNCTION()
+	void HandleCombatTargetDied(AProtoCharacter* DeadCharacter);
 
 	// Proto | Save
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save", meta=(AllowPrivateAccess="true"))

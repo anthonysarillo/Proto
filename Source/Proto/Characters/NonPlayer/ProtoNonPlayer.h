@@ -45,6 +45,8 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Data")
 	UProtoEnemyData* GetEnemyData() const { return EnemyData; }
 
+	virtual UProtoEnemyData* GetCombatEnemyData() const override { return EnemyData; }
+
 	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Save")
 	FName GetWorldStateId() const;
 

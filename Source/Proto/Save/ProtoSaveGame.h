@@ -30,6 +30,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save")
 	FProtoSaveMetadata Metadata;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Time")
+	FProtoSavedTimeState TimeState;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Quest")
 	FProtoSavedQuestState QuestState;
 

@@ -9,6 +9,7 @@
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Player/Components/ProtoAppearanceComponent.h"
+#include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Characters/Player/Components/ProtoPlayerCameraComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
@@ -17,10 +18,12 @@
 #include "Conversation/ProtoConversationComponent.h"
 #include "Conversation/ProtoConversationData.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GAS/Attributes/ProtoAttributeSet.h"
 #include "Kismet/GameplayStatics.h"
 #include "Subsystems/ProtoSaveSubsystem.h"
 #include "Subsystems/ProtoCharacterCreationSubsystem.h"
 #include "Subsystems/ProtoSettingsSubsystem.h"
+#include "Subsystems/ProtoTimeSubsystem.h"
 #include "UI/ProtoPlayerDisplay.h"
 #include "UI/ProtoMainMenu.h"
 #include "UI/ProtoLootMenu.h"
@@ -28,6 +31,7 @@
 #include "UI/ProtoPlayerMenu.h"
 #include "UI/ProtoPauseMenu.h"
 #include "UI/ProtoVendorMenu.h"
+#include "UI/Popups/ProtoTimeAdvancePopup.h"
 #include "World/Vendors/ProtoVendorComponent.h"
 
 namespace
@@ -261,13 +265,27 @@ void AProtoPlayerController::SetCombatTarget(AProtoCharacter* NewCombatTarget)
 		return;
 	}
 
+	if (AProtoCharacter* PreviousCombatTarget = CombatTarget.Get())
+	{
+		if (PreviousCombatTarget != NewCombatTarget)
+		{
+			PreviousCombatTarget->OnDied.RemoveDynamic(this, &ThisClass::HandleCombatTargetDied);
+		}
+	}
+
 	CombatTarget = NewCombatTarget;
+	NewCombatTarget->OnDied.AddUniqueDynamic(this, &ThisClass::HandleCombatTargetDied);
 	LastCombatTargetTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
 	ShowEnemyHealth(NewCombatTarget);
 }
 
 void AProtoPlayerController::ClearCombatTarget()
 {
+	if (AProtoCharacter* CurrentCombatTarget = CombatTarget.Get())
+	{
+		CurrentCombatTarget->OnDied.RemoveDynamic(this, &ThisClass::HandleCombatTargetDied);
+	}
+
 	CombatTarget.Reset();
 	LastCombatTargetTime = -1000.f;
 
@@ -673,7 +691,7 @@ bool AProtoPlayerController::IsCurrentMapMainMenuMap() const
 
 bool AProtoPlayerController::ShouldBlockInGameActions() const
 {
-	return bIsMainMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || bIsConversationMenuVisible || IsCurrentMapMainMenuMap();
+	return bIsMainMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || bIsConversationMenuVisible || bIsTimeAdvancePopupVisible || IsCurrentMapMainMenuMap();
 }
 
 void AProtoPlayerController::UpdateCombatTarget()
@@ -706,6 +724,137 @@ void AProtoPlayerController::UpdateCombatTarget()
 	ShowEnemyHealth(CurrentCombatTarget);
 }
 
+void AProtoPlayerController::HandleCombatTargetDied(AProtoCharacter* DeadCharacter)
+{
+	if (DeadCharacter == CombatTarget.Get())
+	{
+		ClearCombatTarget();
+	}
+}
+
+bool AProtoPlayerController::WaitHours(int32 Hours)
+{
+	if (!AdvancePlayerTime(Hours, false))
+	{
+		return false;
+	}
+
+	QueueGameplayPopupMessage(FText::Format(
+		NSLOCTEXT("ProtoTime", "WaitedHours", "Waited {0} hour(s)."),
+		FText::AsNumber(FMath::Clamp(Hours, 1, MaxTimeAdvanceHours))));
+	TryAutoSave(EProtoAutoSaveReason::Wait);
+	return true;
+}
+
+bool AProtoPlayerController::SleepHours(int32 Hours)
+{
+	if (!AdvancePlayerTime(Hours, true))
+	{
+		return false;
+	}
+
+	const int32 ClampedHours = FMath::Clamp(Hours, 1, MaxTimeAdvanceHours);
+	if (ClampedHours >= FullRestHours)
+	{
+		RestorePlayerHealthToFull();
+	}
+
+	QueueGameplayPopupMessage(FText::Format(
+		NSLOCTEXT("ProtoTime", "SleptHours", "Slept {0} hour(s)."),
+		FText::AsNumber(ClampedHours)));
+	TryAutoSave(EProtoAutoSaveReason::Sleep);
+	return true;
+}
+
+void AProtoPlayerController::ShowWaitMenuPopup()
+{
+	ShowTimeAdvancePopup(WaitMenuPopupClass, false);
+}
+
+void AProtoPlayerController::ShowRestMenuPopup()
+{
+	ShowTimeAdvancePopup(RestMenuPopupClass, true);
+}
+
+void AProtoPlayerController::HideTimeAdvancePopup()
+{
+	if (!IsValid(TimeAdvancePopup))
+	{
+		return;
+	}
+
+	TimeAdvancePopup->SetVisibility(ESlateVisibility::Collapsed);
+	TimeAdvancePopup->OnPopupClosed.RemoveDynamic(this, &ThisClass::HandleTimeAdvancePopupClosed);
+	TimeAdvancePopup = nullptr;
+	bIsTimeAdvancePopupVisible = false;
+	ShowPlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(false);
+	}
+
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
+}
+
+void AProtoPlayerController::HandleTimeAdvancePopupClosed()
+{
+	HideTimeAdvancePopup();
+}
+
+void AProtoPlayerController::ShowTimeAdvancePopup(TSubclassOf<UProtoTimeAdvancePopup> PopupClass, bool bSleeping)
+{
+	if (ShouldBlockInGameActions())
+	{
+		return;
+	}
+
+	if (!PopupClass)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ShowTimeAdvancePopup failed: popup class is not set."));
+		return;
+	}
+
+	if (bIsPlayerMenuVisible)
+	{
+		HidePlayerMenu();
+	}
+	if (bIsPauseMenuVisible)
+	{
+		HidePauseMenu();
+	}
+
+	TimeAdvancePopup = CreateWidget<UProtoTimeAdvancePopup>(this, PopupClass);
+	if (!IsValid(TimeAdvancePopup))
+	{
+		return;
+	}
+
+	TimeAdvancePopup->OnPopupClosed.AddUniqueDynamic(this, &ThisClass::HandleTimeAdvancePopupClosed);
+	TimeAdvancePopup->AddToViewport(80);
+	TimeAdvancePopup->OpenTimeAdvancePopup(bSleeping ? EProtoTimeAdvanceMode::Sleep : EProtoTimeAdvanceMode::Wait);
+	bIsTimeAdvancePopupVisible = true;
+	HidePlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(true);
+	}
+
+	SetIgnoreMoveInput(true);
+	SetIgnoreLookInput(true);
+	bShowMouseCursor = true;
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetWidgetToFocus(TimeAdvancePopup->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	InputMode.SetHideCursorDuringCapture(false);
+	SetInputMode(InputMode);
+}
+
 void AProtoPlayerController::ApplyGameplayInputMode()
 {
 	bIsMainMenuVisible = false;
@@ -714,6 +863,7 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	bIsLootMenuVisible = false;
 	bIsVendorMenuVisible = false;
 	bIsConversationMenuVisible = false;
+	bIsTimeAdvancePopupVisible = false;
 
 	UGameplayStatics::SetGamePaused(this, false);
 
@@ -740,6 +890,11 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	if (IsValid(ConversationMenu))
 	{
 		ConversationMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (IsValid(TimeAdvancePopup))
+	{
+		TimeAdvancePopup->SetVisibility(ESlateVisibility::Collapsed);
+		TimeAdvancePopup = nullptr;
 	}
 
 	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
@@ -784,6 +939,59 @@ void AProtoPlayerController::ApplyPendingCharacterCreationData()
 	}
 
 	SetSaveCharacterIdentity(CharacterCreationData.CharacterId, CharacterCreationData.CharacterName);
+}
+
+bool AProtoPlayerController::AdvancePlayerTime(int32 Hours, bool bSleeping)
+{
+	if (IsCurrentMapMainMenuMap() || bIsConversationMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible)
+	{
+		return false;
+	}
+
+	AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn());
+	if (!IsValid(ProtoPlayer) || ProtoPlayer->IsDead())
+	{
+		return false;
+	}
+
+	AProtoPlayerState* ProtoPlayerState = GetPlayerState<AProtoPlayerState>();
+	UProtoConditionComponent* ConditionComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetConditionComponent()
+		: nullptr;
+	if (!IsValid(ConditionComponent))
+	{
+		return false;
+	}
+
+	const int32 ClampedHours = FMath::Clamp(Hours, 1, MaxTimeAdvanceHours);
+	if (UWorld* World = GetWorld())
+	{
+		if (UProtoTimeSubsystem* TimeSubsystem = World->GetSubsystem<UProtoTimeSubsystem>())
+		{
+			TimeSubsystem->AdvanceTimeHours(static_cast<float>(ClampedHours));
+		}
+	}
+
+	ConditionComponent->AdvanceTimeHours(static_cast<float>(ClampedHours), bSleeping);
+	return true;
+}
+
+void AProtoPlayerController::RestorePlayerHealthToFull()
+{
+	AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn());
+	if (!IsValid(ProtoPlayer) || ProtoPlayer->IsDead())
+	{
+		return;
+	}
+
+	UAbilitySystemComponent* AbilitySystemComponent = ProtoPlayer->GetAbilitySystemComponent();
+	const UProtoAttributeSet* AttributeSet = ProtoPlayer->GetAttributeSet();
+	if (!IsValid(AbilitySystemComponent) || !IsValid(AttributeSet))
+	{
+		return;
+	}
+
+	AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetHealthAttribute(), AttributeSet->GetMaxHealth());
 }
 
 void AProtoPlayerController::TogglePauseMenu()
@@ -950,6 +1158,16 @@ void AProtoPlayerController::TraceForContactable()
 	AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn());
 	if (!IsValid(ProtoPlayer))
 	{
+		return;
+	}
+
+	if (CombatTarget.IsValid())
+	{
+		ThisContactable = nullptr;
+		if (IsValid(PlayerDisplay))
+		{
+			PlayerDisplay->ShowEnemyHealth(CombatTarget.Get());
+		}
 		return;
 	}
 	

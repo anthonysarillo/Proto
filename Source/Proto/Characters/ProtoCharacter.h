@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
+#include "Combat/ProtoDamageTypes.h"
 #include "GameplayEffectTypes.h"
 #include "GameFramework/Character.h"
 #include "Save/ProtoSaveTypes.h"
@@ -19,10 +20,13 @@ class UProtoAttributeSet;
 class UProtoBehaviorComponent;
 class UProtoEquipmentComponent;
 class UProtoEnemyData;
+class UProtoEventData;
 class UProtoInventoryComponent;
 class UProtoWeaponData;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FProtoCharacterDiedSignature, AProtoCharacter*, DeadCharacter);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FProtoCharacterDamageTakenSignature, AProtoCharacter*, DamagedCharacter, AActor*, DamageSource, UProtoWeaponData*, DamageWeaponData, const FProtoDamageResult&, DamageResult);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FProtoCharacterCriticalHitTakenSignature, AProtoCharacter*, DamagedCharacter, AActor*, DamageSource, UProtoWeaponData*, DamageWeaponData, const FProtoDamageResult&, DamageResult);
 
 UCLASS(Abstract)
 class PROTO_API AProtoCharacter : public ACharacter, public IAbilitySystemInterface
@@ -61,6 +65,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Character|Damage")
 	void RecordLastDamageSource(AActor* DamageSource, UProtoWeaponData* DamageWeaponData = nullptr);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Damage")
+	void NotifyDamageTaken(AActor* DamageSource, UProtoWeaponData* DamageWeaponData, const FProtoDamageResult& DamageResult);
+
 	UFUNCTION(BlueprintPure, Category="Proto|Character|Damage")
 	AActor* GetLastDamageSource() const { return LastDamageSource.Get(); }
 
@@ -69,6 +76,12 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|Character|Death")
 	FProtoCharacterDiedSignature OnDied;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|Character|Damage")
+	FProtoCharacterDamageTakenSignature OnDamageTaken;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|Character|Damage")
+	FProtoCharacterCriticalHitTakenSignature OnCriticalHitTaken;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Character|Components")
 	UProtoEquipmentComponent* GetEquipmentComponent() const { return EquipmentComponent; }
@@ -83,10 +96,14 @@ public:
 	virtual bool IsWeaponReadyVisualActive() const;
 	virtual void HandleBackpackChanged(float Backpack, float BackpackMax);
 
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Enemy")
+	virtual UProtoEnemyData* GetCombatEnemyData() const;
+
 protected:
 	void AwardKillExperience(AActor* DeathInstigator, const UProtoEnemyData* EnemyData) const;
 	void AddDeathCurrencyLoot(const UProtoEnemyData* EnemyData);
 	void ReportKillChallengeCredit(AActor* DeathInstigator, const UProtoEnemyData* EnemyData, EProtoEnemyType FallbackEnemyType) const;
+	void RecordPlayerEnemyEvent(AActor* EventInstigator, UProtoEventData* EventData) const;
 
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Character|Components", meta=(AllowPrivateAccess="true"))

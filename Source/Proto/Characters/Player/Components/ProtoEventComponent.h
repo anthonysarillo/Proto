@@ -39,6 +39,12 @@ struct FProtoRecordedEvent
 	float WorldTimeSeconds = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event")
+	int32 GameDay = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event")
+	float GameHour = 8.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event")
 	FName MapName = NAME_None;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event")
@@ -82,6 +88,12 @@ struct FProtoSavedRecordedEvent
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Event")
 	float WorldTimeSeconds = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Event")
+	int32 GameDay = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Event")
+	float GameHour = 8.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Event")
 	FName MapName = NAME_None;

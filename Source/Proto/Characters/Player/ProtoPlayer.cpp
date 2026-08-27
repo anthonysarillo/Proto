@@ -267,7 +267,7 @@ void AProtoPlayer::StartAiming()
 	{
 		SpringArm->SetDesiredTargetArmLength(AimingTargetArmLength);
 	}
-	GetCharacterMovement()->MaxWalkSpeed = AimingWalkSpeed;
+	RefreshMovementSpeeds();
 }
 
 void AProtoPlayer::StopAiming()
@@ -284,14 +284,7 @@ void AProtoPlayer::StopAiming()
 		SpringArm->SetDesiredTargetArmLength(DefaultTargetArmLength);
 	}
 
-	if (UProtoInventoryComponent* CharacterInventory = GetInventoryComponent())
-	{
-		HandleBackpackChanged(CharacterInventory->GetBackpack(), CharacterInventory->GetBackpackMax());
-	}
-	else
-	{
-		GetCharacterMovement()->MaxWalkSpeed = DefaultWalkSpeed;
-	}
+	RefreshMovementSpeeds();
 }
 
 void AProtoPlayer::ToggleContact()
@@ -775,22 +768,14 @@ void AProtoPlayer::StartBlocking()
 
 	if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
 	{
-		MovementComponent->MaxWalkSpeed = BlockingWalkSpeed;
+		RefreshMovementSpeeds();
 	}
 }
 
 void AProtoPlayer::StopBlocking()
 {
 	bIsBlocking = false;
-
-	if (UProtoInventoryComponent* CharacterInventory = GetInventoryComponent())
-	{
-		HandleBackpackChanged(CharacterInventory->GetBackpack(), CharacterInventory->GetBackpackMax());
-	}
-	else if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
-	{
-		MovementComponent->MaxWalkSpeed = DefaultWalkSpeed;
-	}
+	RefreshMovementSpeeds();
 }
 
 bool AProtoPlayer::ShouldAimInputBlock() const
@@ -847,13 +832,42 @@ void AProtoPlayer::HandleEquippedWeaponChanged(UProtoWeaponData* NewWeaponData)
 
 void AProtoPlayer::HandleBackpackChanged(float Backpack, float BackpackMax)
 {
-	if (!IsValid(GetCharacterMovement()) || bIsAiming)
+	CurrentBackpack = FMath::Max(0.f, Backpack);
+	CurrentBackpackMax = FMath::Max(0.f, BackpackMax);
+	RefreshMovementSpeeds();
+}
+
+void AProtoPlayer::HandleConditionChanged(float NewConditionMovementSpeedMultiplier)
+{
+	ConditionMovementSpeedMultiplier = FMath::Clamp(NewConditionMovementSpeedMultiplier, 0.f, 1.f);
+	RefreshMovementSpeeds();
+}
+
+void AProtoPlayer::RefreshMovementSpeeds()
+{
+	UCharacterMovementComponent* MovementComponent = GetCharacterMovement();
+	if (!IsValid(MovementComponent))
 	{
 		return;
 	}
 
-	GetCharacterMovement()->MaxWalkSpeed = Backpack >= BackpackMax ? OverBackpackWalkSpeed : DefaultWalkSpeed;
-	GetCharacterMovement()->MaxWalkSpeedCrouched = Backpack >= BackpackMax ? OverBackpackWalkSpeedCrouched : DefaultWalkSpeedCrouched;
+	const bool bOverBackpack = CurrentBackpackMax > 0.f && CurrentBackpack >= CurrentBackpackMax;
+	float WalkSpeed = bOverBackpack ? OverBackpackWalkSpeed : DefaultWalkSpeed;
+	float CrouchedWalkSpeed = bOverBackpack ? OverBackpackWalkSpeedCrouched : DefaultWalkSpeedCrouched;
+
+	if (bIsBlocking)
+	{
+		WalkSpeed = BlockingWalkSpeed;
+		CrouchedWalkSpeed = FMath::Min(CrouchedWalkSpeed, BlockingWalkSpeed);
+	}
+	else if (bIsAiming)
+	{
+		WalkSpeed = AimingWalkSpeed;
+		CrouchedWalkSpeed = FMath::Min(CrouchedWalkSpeed, AimingWalkSpeed);
+	}
+
+	MovementComponent->MaxWalkSpeed = WalkSpeed * ConditionMovementSpeedMultiplier;
+	MovementComponent->MaxWalkSpeedCrouched = CrouchedWalkSpeed * ConditionMovementSpeedMultiplier;
 }
 
 void AProtoPlayer::ToggleQuickSave()

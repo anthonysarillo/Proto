@@ -62,6 +62,11 @@ bool UProtoBehaviorComponent::CanWarn() const
 	return IsValid(BehaviorData) && BehaviorData->bCanWarn && BehaviorData->WarningDistance > 0.f;
 }
 
+bool UProtoBehaviorComponent::CanAlertAllies() const
+{
+	return IsValid(BehaviorData) && BehaviorData->bCanAlertAllies && BehaviorData->AllyAlertRadius > 0.f;
+}
+
 bool UProtoBehaviorComponent::HelpsNobody() const
 {
 	return GetAssistance() == EProtoAssistance::HelpsNobody;
@@ -80,6 +85,11 @@ bool UProtoBehaviorComponent::HelpsFriendsAndAllies() const
 float UProtoBehaviorComponent::GetDetectionRadius() const
 {
 	return IsValid(BehaviorData) ? BehaviorData->DetectionRadius : 0.f;
+}
+
+float UProtoBehaviorComponent::GetAllyAlertRadius() const
+{
+	return IsValid(BehaviorData) ? FMath::Max(0.f, BehaviorData->AllyAlertRadius) : 0.f;
 }
 
 float UProtoBehaviorComponent::GetPreferredCombatDistance() const
@@ -102,6 +112,26 @@ float UProtoBehaviorComponent::GetWarningDistance() const
 	return IsValid(BehaviorData) ? BehaviorData->WarningDistance : 0.f;
 }
 
+bool UProtoBehaviorComponent::RequiresLineOfSightToDetect() const
+{
+	return IsValid(BehaviorData) && BehaviorData->bRequiresLineOfSightToDetect;
+}
+
+float UProtoBehaviorComponent::GetLoseSightMemoryTime() const
+{
+	return IsValid(BehaviorData) ? FMath::Max(0.f, BehaviorData->LoseSightMemoryTime) : 0.f;
+}
+
+float UProtoBehaviorComponent::GetSearchDuration() const
+{
+	return IsValid(BehaviorData) ? FMath::Max(0.f, BehaviorData->SearchDuration) : 0.f;
+}
+
+float UProtoBehaviorComponent::GetLineOfSightTraceHeight() const
+{
+	return IsValid(BehaviorData) ? FMath::Max(0.f, BehaviorData->LineOfSightTraceHeight) : 50.f;
+}
+
 float UProtoBehaviorComponent::GetAttackRateMultiplier() const
 {
 	return IsValid(BehaviorData) ? FMath::Max(0.05f, BehaviorData->AttackRateMultiplier) : 0.65f;
@@ -115,4 +145,19 @@ float UProtoBehaviorComponent::GetRangedAccuracy() const
 float UProtoBehaviorComponent::GetMeleeAccuracy() const
 {
 	return IsValid(BehaviorData) ? FMath::Clamp(BehaviorData->MeleeAccuracy, 0.f, 1.f) : 0.75f;
+}
+
+float UProtoBehaviorComponent::GetCombatRepositionInterval() const
+{
+	return IsValid(BehaviorData) ? FMath::Max(0.f, BehaviorData->CombatRepositionInterval) : 1.25f;
+}
+
+float UProtoBehaviorComponent::GetRangedBackpedalDistance() const
+{
+	return IsValid(BehaviorData) ? FMath::Max(0.f, BehaviorData->RangedBackpedalDistance) : 350.f;
+}
+
+float UProtoBehaviorComponent::GetRangedRepositionAcceptanceRadius() const
+{
+	return IsValid(BehaviorData) ? FMath::Max(0.f, BehaviorData->RangedRepositionAcceptanceRadius) : 100.f;
 }
