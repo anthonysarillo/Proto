@@ -109,6 +109,6 @@ public:
 	float GetRangedRepositionAcceptanceRadius() const;
 
 private:
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Behavior", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	TObjectPtr<UProtoBehaviorData> BehaviorData = nullptr;
 };

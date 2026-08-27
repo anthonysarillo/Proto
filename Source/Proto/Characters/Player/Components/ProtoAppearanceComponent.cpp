@@ -5,7 +5,6 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Data/Appearance/ProtoAppearanceData.h"
 #include "GameFramework/Character.h"
-#include "Materials/MaterialInstanceDynamic.h"
 
 UProtoAppearanceComponent::UProtoAppearanceComponent()
 {
@@ -56,15 +55,13 @@ void UProtoAppearanceComponent::SetAppearanceData(UProtoAppearanceData* NewAppea
 		Race = AppearanceData->Race;
 		FaceId = AppearanceData->FaceId;
 		HairId = AppearanceData->HairId;
-		HairColor = AppearanceData->HairColor;
 
-		UE_LOG(LogTemp, Log, TEXT("Appearance applied from data: %s Sex=%d Race=%d Mesh=%s SkinMaterial=%s SkinColor=%s."),
+		UE_LOG(LogTemp, Log, TEXT("Appearance applied from data: %s Sex=%d Race=%d Mesh=%s SkinMaterial=%s."),
 			*GetNameSafe(AppearanceData),
 			static_cast<int32>(Sex),
 			static_cast<int32>(Race),
 			*GetNameSafe(AppearanceData->CharacterMesh),
-			*GetNameSafe(AppearanceData->SkinMaterial),
-			*AppearanceData->SkinColor.ToString());
+			*GetNameSafe(AppearanceData->SkinMaterial));
 	}
 
 	ApplyCurrentAppearance();
@@ -81,7 +78,7 @@ void UProtoAppearanceComponent::SetRace(EProtoCharacterRace NewRace)
 {
 	AppearanceData = nullptr;
 	Race = NewRace;
-	ApplySkinColor();
+	ApplySkinMaterial();
 }
 
 void UProtoAppearanceComponent::SetFaceId(FName NewFaceId)
@@ -94,11 +91,6 @@ void UProtoAppearanceComponent::SetHairId(FName NewHairId)
 	HairId = NewHairId;
 }
 
-void UProtoAppearanceComponent::SetHairColor(FLinearColor NewHairColor)
-{
-	HairColor = NewHairColor;
-}
-
 FProtoSavedAppearanceState UProtoAppearanceComponent::MakeSaveData() const
 {
 	FProtoSavedAppearanceState SaveData;
@@ -107,7 +99,6 @@ FProtoSavedAppearanceState UProtoAppearanceComponent::MakeSaveData() const
 	SaveData.AppearanceData = AppearanceData;
 	SaveData.FaceId = FaceId;
 	SaveData.HairId = HairId;
-	SaveData.HairColor = HairColor;
 	return SaveData;
 }
 
@@ -118,7 +109,6 @@ void UProtoAppearanceComponent::ApplySaveData(const FProtoSavedAppearanceState& 
 	AppearanceData = SaveData.AppearanceData.LoadSynchronous();
 	FaceId = SaveData.FaceId;
 	HairId = SaveData.HairId;
-	HairColor = SaveData.HairColor;
 	ApplyCurrentAppearance();
 }
 
@@ -138,7 +128,7 @@ void UProtoAppearanceComponent::ApplyCurrentAppearance()
 		}
 	}
 
-	ApplySkinColor();
+	ApplySkinMaterial();
 }
 
 USkeletalMeshComponent* UProtoAppearanceComponent::GetOwnerMesh() const
@@ -152,20 +142,6 @@ USkeletalMeshComponent* UProtoAppearanceComponent::GetOwnerMesh() const
 	return IsValid(GetOwner()) ? GetOwner()->FindComponentByClass<USkeletalMeshComponent>() : nullptr;
 }
 
-USkeletalMesh* UProtoAppearanceComponent::GetMeshForSex(EProtoCharacterSex RequestedSex) const
-{
-	switch (RequestedSex)
-	{
-	case EProtoCharacterSex::Male:
-		return MaleMesh;
-	case EProtoCharacterSex::Female:
-		return FemaleMesh;
-	case EProtoCharacterSex::None:
-	default:
-		return nullptr;
-	}
-}
-
 USkeletalMesh* UProtoAppearanceComponent::GetCurrentMesh() const
 {
 	if (IsValid(AppearanceData) && IsValid(AppearanceData->CharacterMesh))
@@ -173,55 +149,7 @@ USkeletalMesh* UProtoAppearanceComponent::GetCurrentMesh() const
 		return AppearanceData->CharacterMesh;
 	}
 
-	return GetMeshForSex(Sex);
-}
-
-UMaterialInterface* UProtoAppearanceComponent::GetSkinMaterialForRace(EProtoCharacterRace RequestedRace) const
-{
-	switch (RequestedRace)
-	{
-	case EProtoCharacterRace::AfricanAmerican:
-		return AfricanAmericanSkinMaterial;
-	case EProtoCharacterRace::Asian:
-		return AsianSkinMaterial;
-	case EProtoCharacterRace::Caucasian:
-		return CaucasianSkinMaterial;
-	case EProtoCharacterRace::Hispanic:
-		return HispanicSkinMaterial;
-	case EProtoCharacterRace::None:
-	default:
-		return nullptr;
-	}
-}
-
-UMaterialInterface* UProtoAppearanceComponent::GetCurrentSkinMaterial() const
-{
-	if (IsValid(AppearanceData))
-	{
-		return AppearanceData->SkinMaterial;
-	}
-
-	return GetSkinMaterialForRace(Race);
-}
-
-FName UProtoAppearanceComponent::GetCurrentSkinColorParameterName() const
-{
-	if (IsValid(AppearanceData))
-	{
-		return AppearanceData->SkinColorParameterName;
-	}
-
-	return SkinColorParameterName;
-}
-
-FLinearColor UProtoAppearanceComponent::GetCurrentSkinColor() const
-{
-	if (IsValid(AppearanceData))
-	{
-		return AppearanceData->SkinColor;
-	}
-
-	return GetSkinColorForRace(Race);
+	return nullptr;
 }
 
 TArray<int32> UProtoAppearanceComponent::GetCurrentSkinMaterialSlots() const
@@ -231,66 +159,21 @@ TArray<int32> UProtoAppearanceComponent::GetCurrentSkinMaterialSlots() const
 		return AppearanceData->SkinMaterialSlots;
 	}
 
-	return SkinMaterialSlots;
+	return TArray<int32>();
 }
 
-FLinearColor UProtoAppearanceComponent::GetSkinColorForRace(EProtoCharacterRace RequestedRace) const
+void UProtoAppearanceComponent::ApplySkinMaterial()
 {
-	switch (RequestedRace)
-	{
-	case EProtoCharacterRace::AfricanAmerican:
-		return AfricanAmericanSkinColor;
-	case EProtoCharacterRace::Asian:
-		return AsianSkinColor;
-	case EProtoCharacterRace::Caucasian:
-		return CaucasianSkinColor;
-	case EProtoCharacterRace::Hispanic:
-		return HispanicSkinColor;
-	case EProtoCharacterRace::None:
-	default:
-		return FLinearColor::White;
-	}
-}
-
-void UProtoAppearanceComponent::ApplySkinColor()
-{
-	if (Race == EProtoCharacterRace::None && !IsValid(AppearanceData))
-	{
-		return;
-	}
-
 	USkeletalMeshComponent* OwnerMesh = GetOwnerMesh();
-	if (!IsValid(OwnerMesh))
+	if (!IsValid(OwnerMesh) || !IsValid(AppearanceData) || !IsValid(AppearanceData->SkinMaterial))
 	{
 		return;
 	}
 
-	const FName CurrentSkinColorParameterName = GetCurrentSkinColorParameterName();
-	const FLinearColor SkinColor = GetCurrentSkinColor();
-	UMaterialInterface* SkinMaterial = GetCurrentSkinMaterial();
 	const TArray<int32> MaterialSlots = GetResolvedSkinMaterialSlots(OwnerMesh);
-	DynamicSkinMaterials.Reset();
-
-	if (IsValid(SkinMaterial))
-	{
-		for (const int32 MaterialSlot : MaterialSlots)
-		{
-			OwnerMesh->SetMaterial(MaterialSlot, SkinMaterial);
-		}
-
-		return;
-	}
-
 	for (const int32 MaterialSlot : MaterialSlots)
 	{
-		if (UMaterialInstanceDynamic* DynamicMaterial = OwnerMesh->CreateDynamicMaterialInstance(MaterialSlot))
-		{
-			if (!CurrentSkinColorParameterName.IsNone())
-			{
-				DynamicMaterial->SetVectorParameterValue(CurrentSkinColorParameterName, SkinColor);
-			}
-			DynamicSkinMaterials.Add(DynamicMaterial);
-		}
+		OwnerMesh->SetMaterial(MaterialSlot, AppearanceData->SkinMaterial);
 	}
 }
 

@@ -8,6 +8,20 @@
 #include "Components/CanvasPanelSlot.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
+#include "Components/Widget.h"
+
+void UProtoWorldCompass::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+
+	SetClipping(EWidgetClipping::ClipToBounds);
+	if (IsValid(MarkerCanvas))
+	{
+		MarkerCanvas->SetClipping(EWidgetClipping::ClipToBounds);
+	}
+
+	EnsureDirectionTextWidgets();
+}
 
 void UProtoWorldCompassMarker::SetMarkerViewData(const FProtoCompassMarkerViewData& NewMarkerViewData, bool bBlinkVisible)
 {
@@ -72,8 +86,10 @@ void UProtoWorldCompass::RefreshCompass(UProtoCompassComponent* CompassComponent
 
 		if (UCanvasPanelSlot* CanvasSlot = Cast<UCanvasPanelSlot>(MarkerWidget->Slot))
 		{
-			const float MarkerX = (CompassWidth * 0.5f) + (ViewData.NormalizedOffset * CompassWidth * 0.5f) - (MarkerSize.X * 0.5f);
-			CanvasSlot->SetPosition(FVector2D(MarkerX, 0.f));
+			const float EffectiveWidth = GetEffectiveCompassWidth();
+			const float RawMarkerX = (EffectiveWidth * 0.5f) + (ViewData.NormalizedOffset * EffectiveWidth * 0.5f) - (MarkerSize.X * 0.5f);
+			const float MarkerX = FMath::Clamp(RawMarkerX, 0.f, FMath::Max(0.f, EffectiveWidth - MarkerSize.X));
+			CanvasSlot->SetPosition(FVector2D(MarkerX, MarkerY));
 			CanvasSlot->SetSize(MarkerSize);
 			CanvasSlot->SetAutoSize(false);
 		}
@@ -97,6 +113,21 @@ bool UProtoWorldCompass::IsBlinkVisible() const
 	return BlinkStep % 2 == 0;
 }
 
+float UProtoWorldCompass::GetEffectiveCompassWidth() const
+{
+	if (IsValid(MarkerCanvas))
+	{
+		const float CachedWidth = MarkerCanvas->GetCachedGeometry().GetLocalSize().X;
+		if (CachedWidth > 1.f)
+		{
+			return CachedWidth;
+		}
+	}
+
+	const float CachedWidth = GetCachedGeometry().GetLocalSize().X;
+	return CachedWidth > 1.f ? CachedWidth : CompassWidth;
+}
+
 void UProtoWorldCompass::EnsureMarkerWidgetCount(int32 DesiredCount)
 {
 	if (!IsValid(MarkerCanvas) || !IsValid(CompassMarkerClass))
@@ -117,6 +148,41 @@ void UProtoWorldCompass::EnsureMarkerWidgetCount(int32 DesiredCount)
 	}
 }
 
+void UProtoWorldCompass::EnsureDirectionTextWidgets()
+{
+	NorthText = EnsureDirectionTextWidget(NorthText, TEXT("RuntimeNorthText"), FText::FromString(TEXT("N")));
+	SouthText = EnsureDirectionTextWidget(SouthText, TEXT("RuntimeSouthText"), FText::FromString(TEXT("S")));
+	EastText = EnsureDirectionTextWidget(EastText, TEXT("RuntimeEastText"), FText::FromString(TEXT("E")));
+	WestText = EnsureDirectionTextWidget(WestText, TEXT("RuntimeWestText"), FText::FromString(TEXT("W")));
+}
+
+UTextBlock* UProtoWorldCompass::EnsureDirectionTextWidget(UTextBlock* ExistingText, FName RuntimeWidgetName, const FText& DisplayText)
+{
+	if (IsValid(ExistingText))
+	{
+		ExistingText->SetText(DisplayText);
+		return ExistingText;
+	}
+
+	if (!IsValid(MarkerCanvas) || !WidgetTree)
+	{
+		return nullptr;
+	}
+
+	UTextBlock* RuntimeText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), RuntimeWidgetName);
+	if (!IsValid(RuntimeText))
+	{
+		return nullptr;
+	}
+
+	RuntimeText->SetText(DisplayText);
+	RuntimeText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
+	RuntimeText->SetJustification(ETextJustify::Center);
+	RuntimeText->SetVisibility(ESlateVisibility::Collapsed);
+	MarkerCanvas->AddChild(RuntimeText);
+	return RuntimeText;
+}
+
 void UProtoWorldCompass::ClearMarkerWidgets()
 {
 	for (UProtoWorldCompassMarker* MarkerWidget : MarkerWidgets)
@@ -134,25 +200,43 @@ void UProtoWorldCompass::HideDirectionTexts()
 	{
 		NorthText->SetVisibility(ESlateVisibility::Collapsed);
 	}
+	if (IsValid(NorthBorder))
+	{
+		NorthBorder->SetVisibility(ESlateVisibility::Collapsed);
+	}
 
 	if (IsValid(SouthText))
 	{
 		SouthText->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (IsValid(SouthBorder))
+	{
+		SouthBorder->SetVisibility(ESlateVisibility::Collapsed);
 	}
 
 	if (IsValid(EastText))
 	{
 		EastText->SetVisibility(ESlateVisibility::Collapsed);
 	}
+	if (IsValid(EastBorder))
+	{
+		EastBorder->SetVisibility(ESlateVisibility::Collapsed);
+	}
 
 	if (IsValid(WestText))
 	{
 		WestText->SetVisibility(ESlateVisibility::Collapsed);
 	}
+	if (IsValid(WestBorder))
+	{
+		WestBorder->SetVisibility(ESlateVisibility::Collapsed);
+	}
 }
 
 void UProtoWorldCompass::RefreshDirectionTexts(const UProtoCompassComponent* CompassComponent)
 {
+	EnsureDirectionTextWidgets();
+
 	const AActor* CompassOwner = IsValid(CompassComponent) ? CompassComponent->GetOwner() : nullptr;
 	if (!IsValid(CompassOwner))
 	{
@@ -163,22 +247,28 @@ void UProtoWorldCompass::RefreshDirectionTexts(const UProtoCompassComponent* Com
 	const float CompassHalfAngle = CompassComponent->GetCompassHalfAngle();
 
 	// Unreal yaw points east at 0 degrees: E=0, N=90, W=180, S=-90.
-	RefreshDirectionText(NorthText, FText::FromString(TEXT("N")), 90.f, PlayerYaw, CompassHalfAngle);
-	RefreshDirectionText(SouthText, FText::FromString(TEXT("S")), -90.f, PlayerYaw, CompassHalfAngle);
-	RefreshDirectionText(EastText, FText::FromString(TEXT("E")), 0.f, PlayerYaw, CompassHalfAngle);
-	RefreshDirectionText(WestText, FText::FromString(TEXT("W")), 180.f, PlayerYaw, CompassHalfAngle);
+	RefreshDirectionText(NorthText, NorthBorder, FText::FromString(TEXT("N")), 90.f, PlayerYaw, CompassHalfAngle);
+	RefreshDirectionText(SouthText, SouthBorder, FText::FromString(TEXT("S")), -90.f, PlayerYaw, CompassHalfAngle);
+	RefreshDirectionText(EastText, EastBorder, FText::FromString(TEXT("E")), 0.f, PlayerYaw, CompassHalfAngle);
+	RefreshDirectionText(WestText, WestBorder, FText::FromString(TEXT("W")), 180.f, PlayerYaw, CompassHalfAngle);
 }
 
-void UProtoWorldCompass::RefreshDirectionText(UTextBlock* DirectionText, const FText& DisplayText, float CardinalYaw, float PlayerYaw, float CompassHalfAngle)
+void UProtoWorldCompass::RefreshDirectionText(UTextBlock* DirectionText, UWidget* DirectionWidget, const FText& DisplayText, float CardinalYaw, float PlayerYaw, float CompassHalfAngle)
 {
 	if (!IsValid(DirectionText))
 	{
 		return;
 	}
 
+	UWidget* WidgetToPosition = IsValid(DirectionWidget) ? DirectionWidget : DirectionText;
+
 	if (CompassHalfAngle <= 0.f)
 	{
 		DirectionText->SetVisibility(ESlateVisibility::Collapsed);
+		if (WidgetToPosition != DirectionText)
+		{
+			WidgetToPosition->SetVisibility(ESlateVisibility::Collapsed);
+		}
 		return;
 	}
 
@@ -186,19 +276,39 @@ void UProtoWorldCompass::RefreshDirectionText(UTextBlock* DirectionText, const F
 	if (FMath::Abs(DeltaYaw) > CompassHalfAngle)
 	{
 		DirectionText->SetVisibility(ESlateVisibility::Collapsed);
+		if (WidgetToPosition != DirectionText)
+		{
+			WidgetToPosition->SetVisibility(ESlateVisibility::Collapsed);
+		}
 		return;
 	}
 
 	const float NormalizedOffset = FMath::Clamp(DeltaYaw / CompassHalfAngle, -1.f, 1.f);
-	const float DirectionX = (CompassWidth * 0.5f) + (NormalizedOffset * CompassWidth * 0.5f) - (DirectionTextSize.X * 0.5f);
+	const float EffectiveWidth = GetEffectiveCompassWidth();
+	const float RawDirectionX = (EffectiveWidth * 0.5f) + (NormalizedOffset * EffectiveWidth * 0.5f) - (DirectionTextSize.X * 0.5f);
+	const float DirectionX = FMath::Clamp(RawDirectionX, 0.f, FMath::Max(0.f, EffectiveWidth - DirectionTextSize.X));
 
 	DirectionText->SetText(DisplayText);
 	DirectionText->SetVisibility(ESlateVisibility::HitTestInvisible);
-
-	if (UCanvasPanelSlot* CanvasSlot = Cast<UCanvasPanelSlot>(DirectionText->Slot))
+	if (WidgetToPosition != DirectionText)
 	{
-		CanvasSlot->SetPosition(FVector2D(DirectionX, DirectionTextY));
-		CanvasSlot->SetSize(DirectionTextSize);
+		WidgetToPosition->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+
+	SetCompassChildPosition(WidgetToPosition, FVector2D(DirectionX, DirectionTextY), DirectionTextSize);
+}
+
+void UProtoWorldCompass::SetCompassChildPosition(UWidget* ChildWidget, const FVector2D& Position, const FVector2D& Size) const
+{
+	if (!IsValid(ChildWidget))
+	{
+		return;
+	}
+
+	if (UCanvasPanelSlot* CanvasSlot = Cast<UCanvasPanelSlot>(ChildWidget->Slot))
+	{
+		CanvasSlot->SetPosition(Position);
+		CanvasSlot->SetSize(Size);
 		CanvasSlot->SetAutoSize(false);
 	}
 }

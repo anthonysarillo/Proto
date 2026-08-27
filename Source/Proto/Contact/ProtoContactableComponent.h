@@ -61,21 +61,21 @@ protected:
 	virtual void HandleContacted_Implementation(AActor* ContactingActor);
 
 private:
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact|Data", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	TObjectPtr<UProtoContactableData> ContactableData = nullptr;
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	EProtoContactableType ContactableType = EProtoContactableType::None;
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	FText DisplayName = NSLOCTEXT("ProtoContact", "DefaultContactableName", "Contactable");
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	FText ActionText = NSLOCTEXT("ProtoContact", "DefaultContactableAction", "E) Contact");
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	FText PromptDetailText;
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Contact", AdvancedDisplay, meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	bool bCanContact = true;
 };

@@ -118,10 +118,10 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
 	TArray<TObjectPtr<UProtoQuestData>> StartingQuests;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	TArray<FProtoActiveQuest> Quests;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Quest", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	TObjectPtr<UProtoQuestData> CurrentQuestData = nullptr;
 
 	virtual void BeginPlay() override;

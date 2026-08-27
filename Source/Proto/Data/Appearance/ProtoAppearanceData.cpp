@@ -31,11 +31,6 @@ TArray<FText> UProtoAppearanceData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoAppearanceValidation", "MissingCharacterMesh", "CharacterMesh is missing."));
 	}
 
-	if (!IsValid(SkinMaterial) && SkinColorParameterName.IsNone())
-	{
-		Warnings.Add(NSLOCTEXT("ProtoAppearanceValidation", "MissingSkinSetup", "SkinMaterial is missing and SkinColorParameterName is None."));
-	}
-
 	for (const int32 MaterialSlot : SkinMaterialSlots)
 	{
 		if (MaterialSlot < 0)

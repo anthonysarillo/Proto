@@ -163,7 +163,7 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	int32 MaxRecordedEvents = 250;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Event", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	TArray<FProtoRecordedEvent> RecordedEvents;
 
 	UPROPERTY(Transient)

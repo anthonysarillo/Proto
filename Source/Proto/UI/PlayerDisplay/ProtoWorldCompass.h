@@ -32,6 +32,8 @@ class PROTO_API UProtoWorldCompass : public UUserWidget
 	GENERATED_BODY()
 
 public:
+	virtual void NativeOnInitialized() override;
+
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Compass")
 	void RefreshCompass(UProtoCompassComponent* CompassComponent);
 
@@ -45,17 +47,29 @@ private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UCanvasPanel> MarkerCanvas;
 
-	UPROPERTY(meta=(BindWidget))
+	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> NorthText;
 
-	UPROPERTY(meta=(BindWidget))
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> NorthBorder;
+
+	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> SouthText;
 
-	UPROPERTY(meta=(BindWidget))
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> SouthBorder;
+
+	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> EastText;
 
-	UPROPERTY(meta=(BindWidget))
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> EastBorder;
+
+	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> WestText;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> WestBorder;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|UI|Compass", meta=(AllowPrivateAccess="true"))
 	TSubclassOf<UProtoWorldCompassMarker> CompassMarkerClass;
@@ -65,6 +79,9 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|UI|Compass", meta=(AllowPrivateAccess="true"))
 	FVector2D MarkerSize = FVector2D(16.f, 16.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|UI|Compass", meta=(AllowPrivateAccess="true"))
+	float MarkerY = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|UI|Compass", meta=(AllowPrivateAccess="true"))
 	FVector2D DirectionTextSize = FVector2D(24.f, 24.f);
@@ -81,9 +98,13 @@ private:
 	float RunningTime = 0.f;
 
 	bool IsBlinkVisible() const;
+	float GetEffectiveCompassWidth() const;
 	void EnsureMarkerWidgetCount(int32 DesiredCount);
+	void EnsureDirectionTextWidgets();
+	UTextBlock* EnsureDirectionTextWidget(UTextBlock* ExistingText, FName RuntimeWidgetName, const FText& DisplayText);
 	void ClearMarkerWidgets();
 	void HideDirectionTexts();
 	void RefreshDirectionTexts(const UProtoCompassComponent* CompassComponent);
-	void RefreshDirectionText(UTextBlock* DirectionText, const FText& DisplayText, float CardinalYaw, float PlayerYaw, float CompassHalfAngle);
+	void RefreshDirectionText(UTextBlock* DirectionText, UWidget* DirectionWidget, const FText& DisplayText, float CardinalYaw, float PlayerYaw, float CompassHalfAngle);
+	void SetCompassChildPosition(UWidget* ChildWidget, const FVector2D& Position, const FVector2D& Size) const;
 };

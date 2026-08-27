@@ -69,10 +69,10 @@ public:
 	FProtoCurrentLocationChanged OnCurrentLocationChanged;
 
 private:
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Location", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	TArray<FProtoDiscoveredLocation> DiscoveredLocations;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Location", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	TObjectPtr<UProtoLocationData> CurrentLocation = nullptr;
 
 	UProtoLocationData* ResolveSavedLocationData(const TSoftObjectPtr<UProtoLocationData>& SavedLocationData) const;

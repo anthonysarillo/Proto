@@ -40,18 +40,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Appearance|Skin")
 	TObjectPtr<UMaterialInterface> SkinMaterial = nullptr;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Appearance|Skin")
-	FName SkinColorParameterName = TEXT("SkinColor");
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Appearance|Skin")
-	FLinearColor SkinColor = FLinearColor::White;
-
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Appearance|Face")
 	FName FaceId = NAME_None;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Appearance|Hair")
 	FName HairId = NAME_None;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Appearance|Hair")
-	FLinearColor HairColor = FLinearColor::Black;
 };
