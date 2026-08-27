@@ -22,6 +22,7 @@
 #include "Characters/Creature/ProtoCreature.h"
 #include "Characters/NonPlayer/ProtoNonPlayer.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Engine/Engine.h"
 #include "Kismet/GameplayStatics.h"
 #include "Save/ProtoSaveCatalog.h"
 #include "Subsystems/ProtoTimeSubsystem.h"
@@ -217,6 +218,124 @@ void UProtoSaveSubsystem::MarkWorldItemDestroyed(FName WorldStateId)
 	{
 		DestroyedWorldItemIds.AddUnique(WorldStateId);
 	}
+}
+
+TArray<FText> UProtoSaveSubsystem::ValidateCurrentWorldStateIds(const UObject* WorldContextObject) const
+{
+	TArray<FText> Warnings;
+	UWorld* World = IsValid(WorldContextObject)
+		? GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull)
+		: nullptr;
+	if (!IsValid(World))
+	{
+		Warnings.Add(NSLOCTEXT("ProtoSaveValidation", "MissingWorld", "World state validation failed: World is invalid."));
+		return Warnings;
+	}
+
+	TMap<FName, FString> SeenWorldStateIds;
+	auto ValidateActorId = [&Warnings, &SeenWorldStateIds](const AActor* Actor, FName ConfiguredWorldStateId, FName EffectiveWorldStateId, const FText& ActorType)
+	{
+		if (!IsValid(Actor))
+		{
+			return;
+		}
+
+		if (ConfiguredWorldStateId.IsNone())
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoSaveValidation", "MissingWorldStateIdFormat", "{0} {1} has no explicit WorldStateId."),
+				ActorType,
+				FText::FromString(Actor->GetName())));
+			return;
+		}
+
+		if (const FString* ExistingActorLabel = SeenWorldStateIds.Find(EffectiveWorldStateId))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoSaveValidation", "DuplicateWorldStateIdFormat", "Duplicate WorldStateId {0}: {1} and {2}."),
+				FText::FromName(EffectiveWorldStateId),
+				FText::FromString(*ExistingActorLabel),
+				FText::FromString(Actor->GetName())));
+			return;
+		}
+
+		SeenWorldStateIds.Add(EffectiveWorldStateId, Actor->GetName());
+	};
+
+	TArray<AActor*> Actors;
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoWorldItem::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoWorldItem* WorldItem = Cast<AProtoWorldItem>(Actor);
+		if (IsValid(WorldItem) && !WorldItem->IsRuntimeSpawnedWorldItem())
+		{
+			ValidateActorId(
+				WorldItem,
+				WorldItem->GetConfiguredWorldStateId(),
+				WorldItem->GetWorldStateId(),
+				NSLOCTEXT("ProtoSaveValidation", "WorldItemActorType", "World item"));
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoContainer::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoContainer* Container = Cast<AProtoContainer>(Actor);
+		if (IsValid(Container))
+		{
+			ValidateActorId(
+				Container,
+				Container->GetConfiguredWorldStateId(),
+				Container->GetWorldStateId(),
+				NSLOCTEXT("ProtoSaveValidation", "ContainerActorType", "Container"));
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoNonPlayer::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoNonPlayer* NonPlayer = Cast<AProtoNonPlayer>(Actor);
+		if (IsValid(NonPlayer))
+		{
+			ValidateActorId(
+				NonPlayer,
+				NonPlayer->GetConfiguredWorldStateId(),
+				NonPlayer->GetWorldStateId(),
+				NSLOCTEXT("ProtoSaveValidation", "NonPlayerActorType", "Nonplayer"));
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoCreature::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoCreature* Creature = Cast<AProtoCreature>(Actor);
+		if (IsValid(Creature))
+		{
+			ValidateActorId(
+				Creature,
+				Creature->GetConfiguredWorldStateId(),
+				Creature->GetWorldStateId(),
+				NSLOCTEXT("ProtoSaveValidation", "CreatureActorType", "Creature"));
+		}
+	}
+
+	if (Warnings.Num() == 0)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Proto world state ID validation passed."));
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Proto world state ID validation found %d warning(s)."), Warnings.Num());
+		for (const FText& Warning : Warnings)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("%s"), *Warning.ToString());
+		}
+	}
+
+	return Warnings;
 }
 
 bool UProtoSaveSubsystem::SaveToSlot(APlayerController* PlayerController, const FString& CharacterId,

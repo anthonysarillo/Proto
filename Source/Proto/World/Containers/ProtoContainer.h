@@ -41,6 +41,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Container|Save")
 	FName GetWorldStateId() const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Container|Save")
+	FName GetConfiguredWorldStateId() const { return WorldStateId; }
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Container|Save")
 	FProtoSavedContainerActorState MakeContainerSaveData() const;
 

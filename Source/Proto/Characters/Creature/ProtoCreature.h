@@ -32,6 +32,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Creature|Save")
 	FName GetWorldStateId() const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Creature|Save")
+	FName GetConfiguredWorldStateId() const { return WorldStateId; }
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Creature|Save")
 	FProtoSavedCharacterActorState MakeCreatureSaveData() const;
 

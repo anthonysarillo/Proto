@@ -138,6 +138,12 @@ struct FProtoSavedCharacterActorState
 	bool bDead = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	float Health = 100.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	float MaxHealth = 100.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
 	bool bHasHostilePlayerMemory = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")

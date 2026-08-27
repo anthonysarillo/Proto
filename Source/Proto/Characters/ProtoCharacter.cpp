@@ -155,6 +155,11 @@ FProtoSavedCharacterActorState AProtoCharacter::MakeCharacterActorSaveData(FName
 	SaveData.WorldStateId = WorldStateId.IsNone() ? GetFName() : WorldStateId;
 	SaveData.Transform = GetActorTransform();
 	SaveData.bDead = bIsDead;
+	if (IsValid(AttributeSet))
+	{
+		SaveData.Health = AttributeSet->GetHealth();
+		SaveData.MaxHealth = AttributeSet->GetMaxHealth();
+	}
 
 	if (IsValid(InventoryComponent))
 	{
@@ -172,6 +177,12 @@ FProtoSavedCharacterActorState AProtoCharacter::MakeCharacterActorSaveData(FName
 void AProtoCharacter::ApplyCharacterActorSaveData(const FProtoSavedCharacterActorState& SaveData)
 {
 	SetActorTransform(SaveData.Transform, false, nullptr, ETeleportType::TeleportPhysics);
+
+	if (IsValid(AbilitySystemComponent))
+	{
+		AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetMaxHealthAttribute(), FMath::Max(0.f, SaveData.MaxHealth));
+		AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetHealthAttribute(), FMath::Clamp(SaveData.Health, 0.f, FMath::Max(0.f, SaveData.MaxHealth)));
+	}
 
 	if (IsValid(InventoryComponent))
 	{

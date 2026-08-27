@@ -50,6 +50,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Save")
 	FName GetWorldStateId() const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|NonPlayer|Save")
+	FName GetConfiguredWorldStateId() const { return WorldStateId; }
+
 	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Save")
 	FProtoSavedCharacterActorState MakeNonPlayerSaveData() const;
 
@@ -87,7 +90,7 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Save", meta=(AllowPrivateAccess="true"))
 	FName WorldStateId = NAME_None;
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Possessions", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	bool bStartingPossessionsApplied = false;
 
 	void ApplyNonPlayerData();

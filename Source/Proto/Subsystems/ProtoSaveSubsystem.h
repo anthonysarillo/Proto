@@ -66,6 +66,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Save|World")
 	void MarkWorldItemDestroyed(FName WorldStateId);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Save|World|Validation", meta=(WorldContext="WorldContextObject"))
+	TArray<FText> ValidateCurrentWorldStateIds(const UObject* WorldContextObject) const;
+
 private:
 	bool SaveToSlot(APlayerController* PlayerController, const FString& CharacterId, const FString& CharacterName, EProtoSaveSlotType SlotType, int32 SaveIndex);
 	UProtoSaveGame* BuildSaveGame(APlayerController* PlayerController, const FString& CharacterId, const FString& CharacterName, EProtoSaveSlotType SlotType, int32 SaveIndex, const FString& SlotName);

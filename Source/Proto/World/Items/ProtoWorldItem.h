@@ -58,6 +58,9 @@ public:
 	FName GetWorldStateId() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|WorldItem|Save")
+	FName GetConfiguredWorldStateId() const { return WorldStateId; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|WorldItem|Save")
 	bool IsRuntimeSpawnedWorldItem() const { return bRuntimeSpawnedWorldItem; }
 
 	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem|Save")
@@ -88,10 +91,10 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|WorldItem", meta=(AllowPrivateAccess="true", ClampMin="1"))
 	int32 Quantity = 1;
 
-	UPROPERTY(BlueprintReadOnly, Category="Proto|WorldItem|Runtime", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	int32 ClipAmmo = INDEX_NONE;
 
-	UPROPERTY(BlueprintReadOnly, Category="Proto|WorldItem|Runtime", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	float Condition = -1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Contact", meta=(AllowPrivateAccess="true"))
@@ -115,7 +118,7 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Save", meta=(AllowPrivateAccess="true"))
 	FName WorldStateId = NAME_None;
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|WorldItem|Save", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(Transient)
 	bool bRuntimeSpawnedWorldItem = false;
 
 	UFUNCTION()
