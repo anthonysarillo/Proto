@@ -64,6 +64,11 @@ FText UProtoAccessComponent::GetPromptDetailText() const
 	return IsOwned() ? AccessData->IllegalPromptDetailText : FText::GetEmpty();
 }
 
+FText UProtoAccessComponent::GetAccessDisplayName() const
+{
+	return IsValid(AccessData) ? AccessData->DisplayName : FText::GetEmpty();
+}
+
 FText UProtoAccessComponent::GetIllegalActionText() const
 {
 	return IsValid(AccessData) ? AccessData->IllegalActionText : FText::GetEmpty();
@@ -72,6 +77,109 @@ FText UProtoAccessComponent::GetIllegalActionText() const
 bool UProtoAccessComponent::ShouldShowIllegalPrompt() const
 {
 	return IsOwned() && !IsLocked();
+}
+
+bool UProtoAccessComponent::CanBeLockpicked() const
+{
+	return IsValid(AccessData) && AccessData->bStartsLocked && AccessData->bCanBeLockpicked;
+}
+
+int32 UProtoAccessComponent::GetLockDifficultyValue() const
+{
+	if (!IsValid(AccessData))
+	{
+		return 0;
+	}
+
+	switch (AccessData->LockDifficulty)
+	{
+	case EProtoLockDifficulty::Easy:
+		return 25;
+	case EProtoLockDifficulty::Medium:
+		return 50;
+	case EProtoLockDifficulty::Hard:
+		return 75;
+	case EProtoLockDifficulty::Master:
+		return 100;
+	case EProtoLockDifficulty::None:
+	default:
+		return 0;
+	}
+}
+
+FText UProtoAccessComponent::GetLockDifficultyText() const
+{
+	if (!IsValid(AccessData))
+	{
+		return FText::GetEmpty();
+	}
+
+	switch (AccessData->LockDifficulty)
+	{
+	case EProtoLockDifficulty::Easy:
+		return NSLOCTEXT("ProtoAccess", "LockDifficultyEasy", "Easy");
+	case EProtoLockDifficulty::Medium:
+		return NSLOCTEXT("ProtoAccess", "LockDifficultyMedium", "Medium");
+	case EProtoLockDifficulty::Hard:
+		return NSLOCTEXT("ProtoAccess", "LockDifficultyHard", "Hard");
+	case EProtoLockDifficulty::Master:
+		return NSLOCTEXT("ProtoAccess", "LockDifficultyMaster", "Master");
+	case EProtoLockDifficulty::None:
+	default:
+		return NSLOCTEXT("ProtoAccess", "LockDifficultyNone", "None");
+	}
+}
+
+bool UProtoAccessComponent::CanAttemptLock(AActor* AccessingActor, FText& OutFailureMessage) const
+{
+	if (!IsLocked())
+	{
+		return true;
+	}
+
+	if (!CanBeLockpicked())
+	{
+		OutFailureMessage = IsValid(AccessData) ? AccessData->LockedMessage : NSLOCTEXT("ProtoAccess", "LockedDefault", "Locked.");
+		return false;
+	}
+
+	if (IsValid(AccessData->KeyItem) && HasKey(AccessingActor, AccessData->KeyItem))
+	{
+		return true;
+	}
+
+	if (IsValid(AccessData->LockpickItem) && !HasKey(AccessingActor, AccessData->LockpickItem))
+	{
+		OutFailureMessage = NSLOCTEXT("ProtoAccess", "MissingLockpick", "Requires a lockpick.");
+		return false;
+	}
+
+	const int32 LocksmithValue = GetTalentValue(AccessingActor, AccessData->LocksmithTalent);
+	const int32 RequiredValue = GetLockDifficultyValue();
+	if (LocksmithValue < RequiredValue)
+	{
+		OutFailureMessage = FText::Format(
+			NSLOCTEXT("ProtoAccess", "LocksmithRequirementFailedFormat", "You need Locksmith: {0} to unlock."),
+			FText::AsNumber(RequiredValue));
+		return false;
+	}
+
+	return true;
+}
+
+bool UProtoAccessComponent::Unlock(AActor* AccessingActor, bool bRecordUnlockEvent)
+{
+	if (!IsLocked())
+	{
+		return true;
+	}
+
+	bUnlocked = true;
+	if (bRecordUnlockEvent)
+	{
+		RecordAccessEvent(AccessingActor, AccessData, false);
+	}
+	return true;
 }
 
 FProtoAccessResult UProtoAccessComponent::TryAccess(AActor* AccessingActor)
@@ -86,15 +194,16 @@ FProtoAccessResult UProtoAccessComponent::TryAccess(AActor* AccessingActor)
 	{
 		if (IsValid(AccessData->KeyItem) && HasKey(AccessingActor, AccessData->KeyItem))
 		{
-			bUnlocked = true;
+			Unlock(AccessingActor, true);
 			Result.bUnlockedByKey = true;
 			Result.Message = NSLOCTEXT("ProtoAccess", "UnlockedWithKey", "Unlocked.");
-			RecordAccessEvent(AccessingActor, AccessData, false);
 		}
 		else
 		{
+			FText LockFailureMessage;
+			Result.bCanAttemptLock = CanAttemptLock(AccessingActor, LockFailureMessage);
 			Result.bAllowed = false;
-			Result.Message = AccessData->LockedMessage;
+			Result.Message = Result.bCanAttemptLock ? AccessData->LockedMessage : LockFailureMessage;
 			return Result;
 		}
 	}
@@ -141,6 +250,14 @@ bool UProtoAccessComponent::HasKey(AActor* AccessingActor, const UProtoItemData*
 	return InventoryComponent->GetInventoryEntry(const_cast<UProtoItemData*>(KeyItem), InventoryEntry) && InventoryEntry.Quantity > 0;
 }
 
+int32 UProtoAccessComponent::GetTalentValue(AActor* AccessingActor, const UProtoTalentData* TalentData) const
+{
+	const AProtoCharacter* Character = Cast<AProtoCharacter>(AccessingActor);
+	const AProtoPlayerState* PlayerState = IsValid(Character) ? Character->GetPlayerState<AProtoPlayerState>() : nullptr;
+	const UProtoTalentComponent* TalentComponent = IsValid(PlayerState) ? PlayerState->GetTalentComponent() : nullptr;
+	return IsValid(TalentComponent) ? TalentComponent->GetTalentValue(TalentData) : 0;
+}
+
 bool UProtoAccessComponent::PassesHumanCheck(AActor* AccessingActor, FText& OutFailureMessage) const
 {
 	if (!IsValid(AccessData) || !AccessData->bRequiresHumanCheck)
@@ -171,10 +288,7 @@ bool UProtoAccessComponent::PassesTalentCheck(AActor* AccessingActor, FText& Out
 		return true;
 	}
 
-	const AProtoCharacter* Character = Cast<AProtoCharacter>(AccessingActor);
-	const AProtoPlayerState* PlayerState = IsValid(Character) ? Character->GetPlayerState<AProtoPlayerState>() : nullptr;
-	const UProtoTalentComponent* TalentComponent = IsValid(PlayerState) ? PlayerState->GetTalentComponent() : nullptr;
-	const int32 CurrentValue = IsValid(TalentComponent) ? TalentComponent->GetTalentValue(AccessData->RequiredTalent) : 0;
+	const int32 CurrentValue = GetTalentValue(AccessingActor, AccessData->RequiredTalent);
 	if (CurrentValue >= AccessData->RequiredTalentValue)
 	{
 		return true;

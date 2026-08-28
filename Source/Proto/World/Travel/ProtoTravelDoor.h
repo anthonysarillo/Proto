@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "GameplayTagContainer.h"
 #include "Save/ProtoSaveTypes.h"
 #include "ProtoTravelDoor.generated.h"
 
@@ -11,6 +12,7 @@ class UBoxComponent;
 class UProtoAccessComponent;
 class UProtoAccessData;
 class UProtoContactableComponent;
+class UProtoContactableData;
 class UProtoEventData;
 class USceneComponent;
 class UStaticMeshComponent;
@@ -65,6 +67,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|TravelDoor|Contact")
 	FText OpenActionText = NSLOCTEXT("ProtoTravelDoor", "DefaultOpenActionText", "E) Open");
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|TravelDoor|Contact")
+	TObjectPtr<UProtoContactableData> ContactableData = nullptr;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|TravelDoor|Access")
 	TObjectPtr<UProtoAccessData> AccessData = nullptr;
 
@@ -72,7 +77,7 @@ protected:
 	FName DestinationMapName = NAME_None;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|TravelDoor|Travel")
-	FName DestinationPlayerStartTag = NAME_None;
+	FGameplayTag DestinationArrivalTag;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|TravelDoor|Travel")
 	bool bAutoSaveBeforeTravel = true;

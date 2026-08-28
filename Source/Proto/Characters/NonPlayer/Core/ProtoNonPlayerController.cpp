@@ -16,6 +16,7 @@
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
 #include "CollisionQueryParams.h"
+#include "Subsystems/ProtoWorldRegistrySubsystem.h"
 #include "Templates/UnrealTemplate.h"
 
 
@@ -444,15 +445,17 @@ AProtoCharacter* AProtoNonPlayerController::FindBestBehaviorTarget() const
 		return nullptr;
 	}
 
-	TArray<AActor*> CharacterActors;
-	UGameplayStatics::GetAllActorsOfClass(World, AProtoCharacter::StaticClass(), CharacterActors);
+	UProtoWorldRegistrySubsystem* RegistrySubsystem = World->GetSubsystem<UProtoWorldRegistrySubsystem>();
+	if (!IsValid(RegistrySubsystem))
+	{
+		return nullptr;
+	}
 
 	AProtoCharacter* BestTarget = nullptr;
 	float BestDistanceSquared = TNumericLimits<float>::Max();
 
-	for (AActor* CharacterActor : CharacterActors)
+	for (AProtoCharacter* CandidateCharacter : RegistrySubsystem->GetRegisteredCharacters())
 	{
-		AProtoCharacter* CandidateCharacter = Cast<AProtoCharacter>(CharacterActor);
 		if (!CanSenseBehaviorTarget(CandidateCharacter))
 		{
 			continue;
@@ -603,12 +606,14 @@ void AProtoNonPlayerController::AlertNearbyAllies(AProtoCharacter* ThreatCharact
 
 	TGuardValue<bool> GuardAlert(bPropagatingAllyAlert, true);
 
-	TArray<AActor*> CharacterActors;
-	UGameplayStatics::GetAllActorsOfClass(World, AProtoCharacter::StaticClass(), CharacterActors);
-
-	for (AActor* CharacterActor : CharacterActors)
+	UProtoWorldRegistrySubsystem* RegistrySubsystem = World->GetSubsystem<UProtoWorldRegistrySubsystem>();
+	if (!IsValid(RegistrySubsystem))
 	{
-		AProtoCharacter* AllyCharacter = Cast<AProtoCharacter>(CharacterActor);
+		return;
+	}
+
+	for (AProtoCharacter* AllyCharacter : RegistrySubsystem->GetRegisteredCharacters())
+	{
 		if (!IsValid(AllyCharacter) || AllyCharacter == ControlledCharacter || AllyCharacter == ThreatCharacter || AllyCharacter->IsDead())
 		{
 			continue;

@@ -15,6 +15,7 @@
 #include "Engine/StaticMesh.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "Subsystems/ProtoSaveSubsystem.h"
+#include "Subsystems/ProtoWorldRegistrySubsystem.h"
 #include "World/Compass/ProtoCompassMarkerComponent.h"
 
 AProtoWorldItem::AProtoWorldItem()
@@ -52,6 +53,11 @@ void AProtoWorldItem::OnConstruction(const FTransform& Transform)
 void AProtoWorldItem::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (UProtoWorldRegistrySubsystem* RegistrySubsystem = GetWorld() ? GetWorld()->GetSubsystem<UProtoWorldRegistrySubsystem>() : nullptr)
+	{
+		RegistrySubsystem->RegisterWorldItem(this);
+	}
 
 	ApplyItemData();
 	ApplyWorldItemPhysics(FVector::ZeroVector);
@@ -251,4 +257,14 @@ void AProtoWorldItem::HandleContacted(UProtoContactableComponent* ContactedCompo
 
 		Destroy();
 	}
+}
+
+void AProtoWorldItem::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UProtoWorldRegistrySubsystem* RegistrySubsystem = GetWorld() ? GetWorld()->GetSubsystem<UProtoWorldRegistrySubsystem>() : nullptr)
+	{
+		RegistrySubsystem->UnregisterWorldItem(this);
+	}
+
+	Super::EndPlay(EndPlayReason);
 }

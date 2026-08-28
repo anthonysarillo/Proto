@@ -43,6 +43,11 @@ void AProtoTravelDoor::BeginPlay()
 {
 	Super::BeginPlay();
 
+	if (IsValid(ContactableComponent))
+	{
+		ContactableComponent->SetContactableData(ContactableData);
+	}
+
 	if (IsValid(AccessComponent))
 	{
 		AccessComponent->SetAccessData(AccessData, true);
@@ -59,6 +64,10 @@ void AProtoTravelDoor::BeginPlay()
 void AProtoTravelDoor::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
+	if (IsValid(ContactableComponent))
+	{
+		ContactableComponent->SetContactableData(ContactableData);
+	}
 	RefreshContactState();
 }
 
@@ -125,7 +134,7 @@ void AProtoTravelDoor::RefreshContactState()
 		ContactName,
 		ActionText,
 		DetailText,
-		(!bHasContactData || ContactableComponent->CanContact()) && !DestinationMapName.IsNone());
+		!bHasContactData || ContactableComponent->CanContact());
 }
 
 bool AProtoTravelDoor::Travel(AActor* ContactingActor)
@@ -151,7 +160,11 @@ bool AProtoTravelDoor::Travel(AActor* ContactingActor)
 		RefreshContactState();
 		if (!AccessResult.bAllowed)
 		{
-			if (IsValid(ProtoPlayerController) && !AccessResult.Message.IsEmpty())
+			if (IsValid(ProtoPlayerController) && AccessResult.bCanAttemptLock)
+			{
+				ProtoPlayerController->ShowLockPopup(AccessComponent, ContactableComponent);
+			}
+			else if (IsValid(ProtoPlayerController) && !AccessResult.Message.IsEmpty())
 			{
 				ProtoPlayerController->QueueGameplayPopupMessage(AccessResult.Message);
 			}
@@ -175,9 +188,9 @@ bool AProtoTravelDoor::Travel(AActor* ContactingActor)
 		ProtoPlayerController->TryAutoSave(EProtoAutoSaveReason::Travel);
 	}
 
-	const FString Options = DestinationPlayerStartTag.IsNone()
+	const FString Options = !DestinationArrivalTag.IsValid()
 		? FString()
-		: FString::Printf(TEXT("Portal=%s"), *DestinationPlayerStartTag.ToString());
+		: FString::Printf(TEXT("Portal=%s"), *DestinationArrivalTag.ToString());
 	UGameplayStatics::OpenLevel(this, DestinationMapName, true, Options);
 	return true;
 }

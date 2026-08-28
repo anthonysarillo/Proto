@@ -14,7 +14,13 @@ class PROTO_API AProtoGameModeBase : public AGameModeBase
 {
 	GENERATED_BODY()
 
+public:
+	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
+
 protected:
 	virtual void BeginPlay() override;
+
+private:
+	AActor* ChooseDefaultPlayerStartIgnoringTravelArrivals(AController* Player) const;
 	
 };

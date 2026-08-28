@@ -6,6 +6,7 @@
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
 #include "Components/BoxComponent.h"
+#include "Subsystems/ProtoWorldRegistrySubsystem.h"
 #include "World/Compass/ProtoCompassMarkerComponent.h"
 #include "TimerManager.h"
 
@@ -31,6 +32,11 @@ void AProtoQuestEventTrigger::BeginPlay()
 {
 	Super::BeginPlay();
 
+	if (UProtoWorldRegistrySubsystem* RegistrySubsystem = GetWorld() ? GetWorld()->GetSubsystem<UProtoWorldRegistrySubsystem>() : nullptr)
+	{
+		RegistrySubsystem->RegisterQuestEventTrigger(this);
+	}
+
 	if (IsValid(TriggerBox))
 	{
 		TriggerBox->OnComponentBeginOverlap.AddDynamic(this, &ThisClass::HandleTriggerBeginOverlap);
@@ -45,6 +51,20 @@ void AProtoQuestEventTrigger::BeginPlay()
 			AlreadyOverlappingCheckRate,
 			true);
 	}
+}
+
+void AProtoQuestEventTrigger::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(AlreadyOverlappingTimerHandle);
+		if (UProtoWorldRegistrySubsystem* RegistrySubsystem = World->GetSubsystem<UProtoWorldRegistrySubsystem>())
+		{
+			RegistrySubsystem->UnregisterQuestEventTrigger(this);
+		}
+	}
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void AProtoQuestEventTrigger::HandleTriggerBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)

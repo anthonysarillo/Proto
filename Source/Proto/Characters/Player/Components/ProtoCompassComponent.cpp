@@ -20,6 +20,7 @@
 #include "World/Locations/ProtoLocationTrigger.h"
 #include "World/Quests/ProtoQuestEventTrigger.h"
 #include "Kismet/GameplayStatics.h"
+#include "Subsystems/ProtoWorldRegistrySubsystem.h"
 
 UProtoCompassComponent::UProtoCompassComponent()
 {
@@ -192,16 +193,14 @@ TArray<FProtoCompassMarkerViewData> UProtoCompassComponent::BuildCompassMarkerVi
 	}
 
 	const float HostileDetectionRange = GetHostileDetectionRange();
-	if (HostileDetectionRange <= 0.f || !GetWorld())
+	UProtoWorldRegistrySubsystem* RegistrySubsystem = GetWorld() ? GetWorld()->GetSubsystem<UProtoWorldRegistrySubsystem>() : nullptr;
+	if (HostileDetectionRange <= 0.f || !IsValid(RegistrySubsystem))
 	{
 		return MarkerViewData;
 	}
 
-	TArray<AActor*> Characters;
-	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AProtoCharacter::StaticClass(), Characters);
-	for (AActor* CandidateActor : Characters)
+	for (AProtoCharacter* CandidateCharacter : RegistrySubsystem->GetRegisteredCharacters())
 	{
-		AProtoCharacter* CandidateCharacter = Cast<AProtoCharacter>(CandidateActor);
 		if (!IsValid(CandidateCharacter) || CandidateCharacter == Player || CandidateCharacter->IsDead())
 		{
 			continue;
@@ -262,7 +261,8 @@ bool UProtoCompassComponent::IsActorHostileToPlayer(AActor* CandidateActor, cons
 
 void UProtoCompassComponent::AddCurrentQuestObjectiveMarker(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const
 {
-	if (!bShowCurrentQuestObjectiveMarker || !IsValid(Player) || !GetWorld())
+	UProtoWorldRegistrySubsystem* RegistrySubsystem = GetWorld() ? GetWorld()->GetSubsystem<UProtoWorldRegistrySubsystem>() : nullptr;
+	if (!bShowCurrentQuestObjectiveMarker || !IsValid(Player) || !IsValid(RegistrySubsystem))
 	{
 		return;
 	}
@@ -286,11 +286,8 @@ void UProtoCompassComponent::AddCurrentQuestObjectiveMarker(const AProtoPlayer* 
 		return;
 	}
 
-	TArray<AActor*> QuestTriggers;
-	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AProtoQuestEventTrigger::StaticClass(), QuestTriggers);
-	for (AActor* TriggerActor : QuestTriggers)
+	for (AProtoQuestEventTrigger* QuestTrigger : RegistrySubsystem->GetRegisteredQuestEventTriggers())
 	{
-		AProtoQuestEventTrigger* QuestTrigger = Cast<AProtoQuestEventTrigger>(TriggerActor);
 		if (!IsValid(QuestTrigger) || QuestTrigger->HasTriggered())
 		{
 			continue;
@@ -329,11 +326,8 @@ void UProtoCompassComponent::AddCurrentQuestObjectiveMarker(const AProtoPlayer* 
 		}
 	}
 
-	TArray<AActor*> WorldItems;
-	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AProtoWorldItem::StaticClass(), WorldItems);
-	for (AActor* WorldItemActor : WorldItems)
+	for (AProtoWorldItem* WorldItem : RegistrySubsystem->GetRegisteredWorldItems())
 	{
-		AProtoWorldItem* WorldItem = Cast<AProtoWorldItem>(WorldItemActor);
 		if (!IsValid(WorldItem))
 		{
 			continue;
@@ -370,7 +364,8 @@ void UProtoCompassComponent::AddCurrentQuestObjectiveMarker(const AProtoPlayer* 
 
 void UProtoCompassComponent::AddDiscoveredLocationMarkers(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const
 {
-	if (!bShowDiscoveredLocationMarkers || !IsValid(Player) || !GetWorld())
+	UProtoWorldRegistrySubsystem* RegistrySubsystem = GetWorld() ? GetWorld()->GetSubsystem<UProtoWorldRegistrySubsystem>() : nullptr;
+	if (!bShowDiscoveredLocationMarkers || !IsValid(Player) || !IsValid(RegistrySubsystem))
 	{
 		return;
 	}
@@ -381,11 +376,8 @@ void UProtoCompassComponent::AddDiscoveredLocationMarkers(const AProtoPlayer* Pl
 		return;
 	}
 
-	TArray<AActor*> LocationTriggers;
-	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AProtoLocationTrigger::StaticClass(), LocationTriggers);
-	for (AActor* LocationTriggerActor : LocationTriggers)
+	for (AProtoLocationTrigger* LocationTrigger : RegistrySubsystem->GetRegisteredLocationTriggers())
 	{
-		AProtoLocationTrigger* LocationTrigger = Cast<AProtoLocationTrigger>(LocationTriggerActor);
 		if (!IsValid(LocationTrigger))
 		{
 			continue;

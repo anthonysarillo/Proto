@@ -9,6 +9,7 @@
 
 class UProtoAccessData;
 class UProtoItemData;
+class UProtoTalentData;
 
 USTRUCT(BlueprintType)
 struct FProtoAccessResult
@@ -23,6 +24,9 @@ struct FProtoAccessResult
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Access")
 	bool bUnlockedByKey = false;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Access")
+	bool bCanAttemptLock = false;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Access")
 	FText Message;
@@ -65,10 +69,28 @@ public:
 	FText GetPromptDetailText() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Access")
+	FText GetAccessDisplayName() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Access")
 	FText GetIllegalActionText() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Access")
 	bool ShouldShowIllegalPrompt() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Access|Lock")
+	bool CanBeLockpicked() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Access|Lock")
+	int32 GetLockDifficultyValue() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Access|Lock")
+	FText GetLockDifficultyText() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Access|Lock")
+	bool CanAttemptLock(AActor* AccessingActor, FText& OutFailureMessage) const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Access|Lock")
+	bool Unlock(AActor* AccessingActor, bool bRecordUnlockEvent = true);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Access")
 	FProtoAccessResult TryAccess(AActor* AccessingActor);
@@ -90,6 +112,7 @@ private:
 	bool bUnlocked = false;
 
 	bool HasKey(AActor* AccessingActor, const UProtoItemData* KeyItem) const;
+	int32 GetTalentValue(AActor* AccessingActor, const UProtoTalentData* TalentData) const;
 	bool PassesHumanCheck(AActor* AccessingActor, FText& OutFailureMessage) const;
 	bool PassesTalentCheck(AActor* AccessingActor, FText& OutFailureMessage) const;
 	void RecordAccessEvent(AActor* AccessingActor, UProtoAccessData* SourceAccessData, bool bIllegalEvent) const;

@@ -17,6 +17,7 @@
 #include "Player/Components/ProtoProgressionComponent.h"
 #include "Player/Core/ProtoPlayerController.h"
 #include "Player/Core/ProtoPlayerState.h"
+#include "Subsystems/ProtoWorldRegistrySubsystem.h"
 
 
 AProtoCharacter::AProtoCharacter()
@@ -59,8 +60,23 @@ void AProtoCharacter::PossessedBy(AController* NewController)
 	GiveAbilities();
 }
 
+void AProtoCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (UProtoWorldRegistrySubsystem* RegistrySubsystem = GetWorld() ? GetWorld()->GetSubsystem<UProtoWorldRegistrySubsystem>() : nullptr)
+	{
+		RegistrySubsystem->RegisterCharacter(this);
+	}
+}
+
 void AProtoCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (UProtoWorldRegistrySubsystem* RegistrySubsystem = GetWorld() ? GetWorld()->GetSubsystem<UProtoWorldRegistrySubsystem>() : nullptr)
+	{
+		RegistrySubsystem->UnregisterCharacter(this);
+	}
+
 	UnbindDeathDelegates();
 	Super::EndPlay(EndPlayReason);
 }

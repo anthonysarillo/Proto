@@ -100,6 +100,8 @@ public:
 	virtual UProtoEnemyData* GetCombatEnemyData() const;
 
 protected:
+	virtual void BeginPlay() override;
+
 	void AwardKillExperience(AActor* DeathInstigator, const UProtoEnemyData* EnemyData) const;
 	void AddDeathCurrencyLoot(const UProtoEnemyData* EnemyData);
 	void ReportKillChallengeCredit(AActor* DeathInstigator, const UProtoEnemyData* EnemyData, EProtoEnemyType FallbackEnemyType) const;

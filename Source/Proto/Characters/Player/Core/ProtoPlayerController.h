@@ -12,7 +12,9 @@ class AProtoCharacter;
 class AActor;
 class UProtoContactableComponent;
 class UProtoConversationMenu;
+class UProtoAccessComponent;
 class UProtoLootMenu;
+class UProtoLockPopup;
 class UProtoMainMenu;
 class UProtoPlayerDisplay;
 class UProtoPlayerMenu;
@@ -184,6 +186,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Conversation")
 	void HideConversationMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Lock")
+	void ShowLockPopup(UProtoAccessComponent* AccessComponent, UProtoContactableComponent* ContactableComponent);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Lock")
+	void HideLockPopup();
 	
 protected:
 	virtual void BeginPlay() override;
@@ -262,6 +270,7 @@ private:
 	bool IsCurrentMapMainMenuMap() const;
 	bool ShouldBlockInGameActions() const;
 	void ApplyGameplayInputMode();
+	bool HandleLockedContactable(UProtoContactableComponent* FocusedContactable);
 	void ApplyPendingCharacterCreationData();
 	bool AdvancePlayerTime(int32 Hours, bool bSleeping);
 	void RestorePlayerHealthToFull();
@@ -289,6 +298,25 @@ private:
 	void ShowTimeAdvancePopup(TSubclassOf<UProtoTimeAdvancePopup> PopupClass, bool bSleeping);
 
 	bool bIsTimeAdvancePopupVisible = false;
+
+	// Proto | UI | Lock
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Lock", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoLockPopup> LockPopup;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|Lock", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoLockPopup> LockPopupClass;
+
+	void CreateLockPopup();
+
+	UFUNCTION()
+	void HandleLockPopupUnlocked();
+
+	UFUNCTION()
+	void HandleLockPopupCanceled();
+
+	bool bIsLockPopupVisible = false;
+	TWeakObjectPtr<UProtoAccessComponent> PendingLockAccessComponent;
+	TWeakObjectPtr<UProtoContactableComponent> PendingLockContactableComponent;
 
 	// Proto | UI | Loot
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot", meta=(AllowPrivateAccess="true"))

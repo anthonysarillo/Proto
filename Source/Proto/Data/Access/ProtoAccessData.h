@@ -12,6 +12,16 @@ class UProtoEventData;
 class UProtoItemData;
 class UProtoTalentData;
 
+UENUM(BlueprintType)
+enum class EProtoLockDifficulty : uint8
+{
+	None,
+	Easy,
+	Medium,
+	Hard,
+	Master
+};
+
 UCLASS(BlueprintType)
 class PROTO_API UProtoAccessData : public UDataAsset
 {
@@ -32,6 +42,18 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Lock", meta=(EditCondition="bStartsLocked"))
 	TObjectPtr<UProtoItemData> KeyItem = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Lock", meta=(EditCondition="bStartsLocked"))
+	bool bCanBeLockpicked = false;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Lock", meta=(EditCondition="bStartsLocked && bCanBeLockpicked"))
+	EProtoLockDifficulty LockDifficulty = EProtoLockDifficulty::Easy;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Lock", meta=(EditCondition="bStartsLocked && bCanBeLockpicked"))
+	TObjectPtr<UProtoItemData> LockpickItem = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Lock", meta=(EditCondition="bStartsLocked && bCanBeLockpicked"))
+	TObjectPtr<UProtoTalentData> LocksmithTalent = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Lock", meta=(EditCondition="bStartsLocked"))
 	FText LockedMessage = NSLOCTEXT("ProtoAccess", "DefaultLockedMessage", "Locked.");

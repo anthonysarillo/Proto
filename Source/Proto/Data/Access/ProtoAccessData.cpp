@@ -36,6 +36,19 @@ TArray<FText> UProtoAccessData::ValidateData() const
 		}
 	}
 
+	if (bStartsLocked && bCanBeLockpicked)
+	{
+		if (LockDifficulty == EProtoLockDifficulty::None)
+		{
+			Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingLockDifficulty", "Lock can be picked but LockDifficulty is None."));
+		}
+
+		if (!IsValid(LocksmithTalent))
+		{
+			Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingLocksmithTalent", "Lock can be picked but LocksmithTalent is not set."));
+		}
+	}
+
 	if (bOwned && !OwnerTribe.IsValid())
 	{
 		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingOwnerTribe", "Owned access has no OwnerTribe."));

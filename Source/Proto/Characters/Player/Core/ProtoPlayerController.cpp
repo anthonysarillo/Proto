@@ -32,6 +32,7 @@
 #include "UI/ProtoPlayerMenu.h"
 #include "UI/ProtoPauseMenu.h"
 #include "UI/ProtoVendorMenu.h"
+#include "UI/Popups/ProtoLockPopup.h"
 #include "UI/Popups/ProtoTimeAdvancePopup.h"
 #include "World/Vendors/ProtoVendorComponent.h"
 #include "World/Access/ProtoAccessComponent.h"
@@ -117,6 +118,7 @@ void AProtoPlayerController::BeginPlay()
 	CreateLootMenu();
 	CreateVendorMenu();
 	CreateConversationMenu();
+	CreateLockPopup();
 	ApplyGameplayInputMode();
 }
 
@@ -693,7 +695,41 @@ bool AProtoPlayerController::IsCurrentMapMainMenuMap() const
 
 bool AProtoPlayerController::ShouldBlockInGameActions() const
 {
-	return bIsMainMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || bIsConversationMenuVisible || bIsTimeAdvancePopupVisible || IsCurrentMapMainMenuMap();
+	return bIsMainMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || bIsConversationMenuVisible || bIsTimeAdvancePopupVisible || bIsLockPopupVisible || IsCurrentMapMainMenuMap();
+}
+
+bool AProtoPlayerController::HandleLockedContactable(UProtoContactableComponent* FocusedContactable)
+{
+	if (!IsValid(FocusedContactable))
+	{
+		return false;
+	}
+
+	AActor* SourceActor = FocusedContactable->GetOwner();
+	UProtoAccessComponent* AccessComponent = IsValid(SourceActor)
+		? SourceActor->FindComponentByClass<UProtoAccessComponent>()
+		: nullptr;
+	if (!IsValid(AccessComponent) || !AccessComponent->IsLocked())
+	{
+		return false;
+	}
+
+	const FProtoAccessResult AccessResult = AccessComponent->TryAccess(GetPawn());
+	if (AccessResult.bAllowed)
+	{
+		return false;
+	}
+
+	if (AccessResult.bCanAttemptLock)
+	{
+		ShowLockPopup(AccessComponent, FocusedContactable);
+	}
+	else if (!AccessResult.Message.IsEmpty())
+	{
+		QueueGameplayPopupMessage(AccessResult.Message);
+	}
+
+	return true;
 }
 
 void AProtoPlayerController::UpdateCombatTarget()
@@ -866,6 +902,7 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	bIsVendorMenuVisible = false;
 	bIsConversationMenuVisible = false;
 	bIsTimeAdvancePopupVisible = false;
+	bIsLockPopupVisible = false;
 
 	UGameplayStatics::SetGamePaused(this, false);
 
@@ -898,6 +935,10 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 		TimeAdvancePopup->SetVisibility(ESlateVisibility::Collapsed);
 		TimeAdvancePopup = nullptr;
 	}
+	if (IsValid(LockPopup))
+	{
+		LockPopup->SetVisibility(ESlateVisibility::Collapsed);
+	}
 
 	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
 	{
@@ -909,6 +950,153 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	bShowMouseCursor = false;
 	SetInputMode(FInputModeGameOnly());
 	ShowPlayerDisplay();
+}
+
+void AProtoPlayerController::CreateLockPopup()
+{
+	if (!LockPopupClass)
+	{
+		return;
+	}
+
+	LockPopup = CreateWidget<UProtoLockPopup>(this, LockPopupClass);
+	if (IsValid(LockPopup))
+	{
+		LockPopup->AddToViewport(80);
+		LockPopup->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void AProtoPlayerController::ShowLockPopup(UProtoAccessComponent* AccessComponent, UProtoContactableComponent* ContactableComponent)
+{
+	if (!IsValid(AccessComponent))
+	{
+		return;
+	}
+
+	FText FailureMessage;
+	if (!AccessComponent->CanAttemptLock(GetPawn(), FailureMessage))
+	{
+		if (!FailureMessage.IsEmpty())
+		{
+			QueueGameplayPopupMessage(FailureMessage);
+		}
+		return;
+	}
+
+	if (bIsPlayerMenuVisible)
+	{
+		HidePlayerMenu();
+	}
+	if (bIsPauseMenuVisible)
+	{
+		HidePauseMenu();
+	}
+	if (bIsLootMenuVisible)
+	{
+		HideLootMenu();
+	}
+	if (bIsVendorMenuVisible)
+	{
+		HideVendorMenu();
+	}
+	if (bIsConversationMenuVisible)
+	{
+		HideConversationMenu();
+	}
+
+	if (!IsValid(LockPopup))
+	{
+		CreateLockPopup();
+	}
+
+	if (!IsValid(LockPopup))
+	{
+		QueueGameplayPopupMessage(AccessComponent->GetPromptDetailText());
+		return;
+	}
+
+	PendingLockAccessComponent = AccessComponent;
+	PendingLockContactableComponent = ContactableComponent;
+
+	LockPopup->OnUnlocked.RemoveDynamic(this, &ThisClass::HandleLockPopupUnlocked);
+	LockPopup->OnCanceled.RemoveDynamic(this, &ThisClass::HandleLockPopupCanceled);
+	LockPopup->OnUnlocked.AddUniqueDynamic(this, &ThisClass::HandleLockPopupUnlocked);
+	LockPopup->OnCanceled.AddUniqueDynamic(this, &ThisClass::HandleLockPopupCanceled);
+
+	FText LockName = AccessComponent->GetAccessDisplayName();
+	if (LockName.IsEmpty() && IsValid(AccessComponent->GetOwner()))
+	{
+		LockName = FText::FromString(AccessComponent->GetOwner()->GetName());
+	}
+
+	LockPopup->OpenLockPopup(LockName, AccessComponent->GetLockDifficultyText());
+	LockPopup->SetVisibility(ESlateVisibility::Visible);
+	bIsLockPopupVisible = true;
+	HidePlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(true);
+	}
+
+	SetIgnoreMoveInput(true);
+	SetIgnoreLookInput(true);
+	bShowMouseCursor = true;
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetWidgetToFocus(LockPopup->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	InputMode.SetHideCursorDuringCapture(false);
+	SetInputMode(InputMode);
+}
+
+void AProtoPlayerController::HideLockPopup()
+{
+	if (IsValid(LockPopup))
+	{
+		LockPopup->OnUnlocked.RemoveDynamic(this, &ThisClass::HandleLockPopupUnlocked);
+		LockPopup->OnCanceled.RemoveDynamic(this, &ThisClass::HandleLockPopupCanceled);
+		LockPopup->SetVisibility(ESlateVisibility::Collapsed);
+	}
+
+	PendingLockAccessComponent.Reset();
+	PendingLockContactableComponent.Reset();
+	bIsLockPopupVisible = false;
+	ShowPlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(false);
+	}
+
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
+}
+
+void AProtoPlayerController::HandleLockPopupUnlocked()
+{
+	UProtoAccessComponent* AccessComponent = PendingLockAccessComponent.Get();
+	UProtoContactableComponent* ContactableComponent = PendingLockContactableComponent.Get();
+	if (IsValid(AccessComponent))
+	{
+		AccessComponent->Unlock(GetPawn(), true);
+	}
+
+	HideLockPopup();
+
+	if (IsValid(ContactableComponent))
+	{
+		ThisContactable = ContactableComponent;
+		ContactActor();
+	}
+}
+
+void AProtoPlayerController::HandleLockPopupCanceled()
+{
+	HideLockPopup();
 }
 
 void AProtoPlayerController::ApplyPendingCharacterCreationData()
@@ -1254,6 +1442,11 @@ bool AProtoPlayerController::ContactActor()
 		}
 
 		UE_LOG(LogTemp, Log, TEXT("Loot menu not opened: %s is dead but has no loot."), *GetNameSafe(ContactedCharacter));
+		return false;
+	}
+
+	if (HandleLockedContactable(FocusedContactable))
+	{
 		return false;
 	}
 
