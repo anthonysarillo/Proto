@@ -140,6 +140,21 @@ struct FProtoSavedTravelDoorActorState
 };
 
 USTRUCT(BlueprintType)
+struct FProtoSavedDeviceActorState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FName WorldStateId = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FProtoSavedAccessState AccessState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	TArray<FName> UsedOptionIds;
+};
+
+USTRUCT(BlueprintType)
 struct FProtoSavedCharacterActorState
 {
 	GENERATED_BODY()
@@ -191,6 +206,9 @@ struct FProtoSavedWorldState
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
 	TArray<FProtoSavedTravelDoorActorState> TravelDoors;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	TArray<FProtoSavedDeviceActorState> Devices;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
 	TArray<FProtoSavedCharacterActorState> NonPlayers;

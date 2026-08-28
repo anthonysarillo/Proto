@@ -158,8 +158,12 @@ bool UProtoAccessComponent::CanAttemptLock(AActor* AccessingActor, FText& OutFai
 	const int32 RequiredValue = GetLockDifficultyValue();
 	if (LocksmithValue < RequiredValue)
 	{
+		const FText TalentName = IsValid(AccessData->LocksmithTalent) && !AccessData->LocksmithTalent->DisplayName.IsEmpty()
+			? AccessData->LocksmithTalent->DisplayName
+			: NSLOCTEXT("ProtoAccess", "LocksmithFallbackName", "Locksmith");
 		OutFailureMessage = FText::Format(
-			NSLOCTEXT("ProtoAccess", "LocksmithRequirementFailedFormat", "You need Locksmith: {0} to unlock."),
+			NSLOCTEXT("ProtoAccess", "LockTalentRequirementFailedFormat", "You need {0}: {1} to unlock."),
+			TalentName,
 			FText::AsNumber(RequiredValue));
 		return false;
 	}

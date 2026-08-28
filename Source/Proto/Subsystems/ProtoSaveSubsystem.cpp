@@ -27,6 +27,7 @@
 #include "Save/ProtoSaveCatalog.h"
 #include "Subsystems/ProtoTimeSubsystem.h"
 #include "World/Containers/ProtoContainer.h"
+#include "World/Devices/ProtoDeviceActor.h"
 #include "World/Items/ProtoWorldItem.h"
 #include "World/Travel/ProtoTravelDoor.h"
 
@@ -305,6 +306,21 @@ TArray<FText> UProtoSaveSubsystem::ValidateCurrentWorldStateIds(const UObject* W
 				TravelDoor->GetConfiguredWorldStateId(),
 				TravelDoor->GetWorldStateId(),
 				NSLOCTEXT("ProtoSaveValidation", "TravelDoorActorType", "Travel door"));
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoDeviceActor::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoDeviceActor* DeviceActor = Cast<AProtoDeviceActor>(Actor);
+		if (IsValid(DeviceActor))
+		{
+			ValidateActorId(
+				DeviceActor,
+				DeviceActor->GetConfiguredWorldStateId(),
+				DeviceActor->GetWorldStateId(),
+				NSLOCTEXT("ProtoSaveValidation", "DeviceActorType", "Device"));
 		}
 	}
 
@@ -673,6 +689,17 @@ FProtoSavedWorldState UProtoSaveSubsystem::BuildWorldState(UWorld* World) const
 	}
 
 	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoDeviceActor::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoDeviceActor* DeviceActor = Cast<AProtoDeviceActor>(Actor);
+		if (IsValid(DeviceActor))
+		{
+			WorldState.Devices.Add(DeviceActor->MakeDeviceSaveData());
+		}
+	}
+
+	Actors.Reset();
 	UGameplayStatics::GetAllActorsOfClass(World, AProtoNonPlayer::StaticClass(), Actors);
 	for (AActor* Actor : Actors)
 	{
@@ -809,6 +836,31 @@ void UProtoSaveSubsystem::ApplyWorldState(UWorld* World, const FProtoSavedWorldS
 		if (const FProtoSavedTravelDoorActorState* SavedTravelDoor = SavedTravelDoorsById.Find(TravelDoor->GetWorldStateId()))
 		{
 			TravelDoor->ApplyTravelDoorSaveData(*SavedTravelDoor);
+		}
+	}
+
+	TMap<FName, FProtoSavedDeviceActorState> SavedDevicesById;
+	for (const FProtoSavedDeviceActorState& SavedDevice : WorldState.Devices)
+	{
+		if (!SavedDevice.WorldStateId.IsNone())
+		{
+			SavedDevicesById.Add(SavedDevice.WorldStateId, SavedDevice);
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoDeviceActor::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		AProtoDeviceActor* DeviceActor = Cast<AProtoDeviceActor>(Actor);
+		if (!IsValid(DeviceActor))
+		{
+			continue;
+		}
+
+		if (const FProtoSavedDeviceActorState* SavedDevice = SavedDevicesById.Find(DeviceActor->GetWorldStateId()))
+		{
+			DeviceActor->ApplyDeviceSaveData(*SavedDevice);
 		}
 	}
 

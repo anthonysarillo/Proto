@@ -32,10 +32,13 @@
 #include "UI/ProtoPlayerMenu.h"
 #include "UI/ProtoPauseMenu.h"
 #include "UI/ProtoVendorMenu.h"
+#include "Data/Devices/ProtoDeviceData.h"
+#include "UI/Popups/ProtoDevicePopup.h"
 #include "UI/Popups/ProtoLockPopup.h"
 #include "UI/Popups/ProtoTimeAdvancePopup.h"
 #include "World/Vendors/ProtoVendorComponent.h"
 #include "World/Access/ProtoAccessComponent.h"
+#include "World/Devices/ProtoDeviceActor.h"
 
 namespace
 {
@@ -119,6 +122,7 @@ void AProtoPlayerController::BeginPlay()
 	CreateVendorMenu();
 	CreateConversationMenu();
 	CreateLockPopup();
+	CreateDevicePopup();
 	ApplyGameplayInputMode();
 }
 
@@ -695,7 +699,7 @@ bool AProtoPlayerController::IsCurrentMapMainMenuMap() const
 
 bool AProtoPlayerController::ShouldBlockInGameActions() const
 {
-	return bIsMainMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || bIsConversationMenuVisible || bIsTimeAdvancePopupVisible || bIsLockPopupVisible || IsCurrentMapMainMenuMap();
+	return bIsMainMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || bIsConversationMenuVisible || bIsTimeAdvancePopupVisible || bIsLockPopupVisible || bIsDevicePopupVisible || IsCurrentMapMainMenuMap();
 }
 
 bool AProtoPlayerController::HandleLockedContactable(UProtoContactableComponent* FocusedContactable)
@@ -903,6 +907,7 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	bIsConversationMenuVisible = false;
 	bIsTimeAdvancePopupVisible = false;
 	bIsLockPopupVisible = false;
+	bIsDevicePopupVisible = false;
 
 	UGameplayStatics::SetGamePaused(this, false);
 
@@ -938,6 +943,10 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	if (IsValid(LockPopup))
 	{
 		LockPopup->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (IsValid(DevicePopup))
+	{
+		DevicePopup->SetVisibility(ESlateVisibility::Collapsed);
 	}
 
 	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
@@ -1097,6 +1106,110 @@ void AProtoPlayerController::HandleLockPopupUnlocked()
 void AProtoPlayerController::HandleLockPopupCanceled()
 {
 	HideLockPopup();
+}
+
+void AProtoPlayerController::CreateDevicePopup()
+{
+	if (!DevicePopupClass)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("CreateDevicePopup skipped: DevicePopupClass is not set on %s."), *GetNameSafe(this));
+		return;
+	}
+
+	DevicePopup = CreateWidget<UProtoDevicePopup>(this, DevicePopupClass);
+	if (IsValid(DevicePopup))
+	{
+		DevicePopup->AddToViewport(80);
+		DevicePopup->OnDevicePopupClosed.AddUniqueDynamic(this, &ThisClass::HandleDevicePopupClosed);
+		DevicePopup->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void AProtoPlayerController::ShowDevicePopup(AProtoDeviceActor* DeviceActor)
+{
+	if (!IsValid(DeviceActor) || !IsValid(DeviceActor->GetDeviceData()))
+	{
+		QueueGameplayPopupMessage(NSLOCTEXT("ProtoDevice", "MissingDeviceData", "This device does nothing."));
+		return;
+	}
+
+	if (bIsPlayerMenuVisible)
+	{
+		HidePlayerMenu();
+	}
+	if (bIsPauseMenuVisible)
+	{
+		HidePauseMenu();
+	}
+	if (bIsLootMenuVisible)
+	{
+		HideLootMenu();
+	}
+	if (bIsVendorMenuVisible)
+	{
+		HideVendorMenu();
+	}
+	if (bIsConversationMenuVisible)
+	{
+		HideConversationMenu();
+	}
+
+	if (!IsValid(DevicePopup))
+	{
+		CreateDevicePopup();
+	}
+
+	if (!IsValid(DevicePopup))
+	{
+		QueueGameplayPopupMessage(DeviceActor->GetDeviceData()->OpeningText);
+		return;
+	}
+
+	AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn());
+	DevicePopup->OpenDevicePopup(DeviceActor, DeviceActor->GetDeviceData(), ProtoPlayer);
+	bIsDevicePopupVisible = true;
+	HidePlayerDisplay();
+
+	if (IsValid(ProtoPlayer))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(true);
+	}
+
+	SetIgnoreMoveInput(true);
+	SetIgnoreLookInput(true);
+	bShowMouseCursor = true;
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetWidgetToFocus(DevicePopup->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	InputMode.SetHideCursorDuringCapture(false);
+	SetInputMode(InputMode);
+}
+
+void AProtoPlayerController::HideDevicePopup()
+{
+	if (IsValid(DevicePopup))
+	{
+		DevicePopup->SetVisibility(ESlateVisibility::Collapsed);
+	}
+
+	bIsDevicePopupVisible = false;
+	ShowPlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(false);
+	}
+
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
+}
+
+void AProtoPlayerController::HandleDevicePopupClosed()
+{
+	HideDevicePopup();
 }
 
 void AProtoPlayerController::ApplyPendingCharacterCreationData()

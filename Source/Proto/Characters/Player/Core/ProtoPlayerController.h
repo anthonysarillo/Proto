@@ -13,6 +13,8 @@ class AActor;
 class UProtoContactableComponent;
 class UProtoConversationMenu;
 class UProtoAccessComponent;
+class AProtoDeviceActor;
+class UProtoDevicePopup;
 class UProtoLootMenu;
 class UProtoLockPopup;
 class UProtoMainMenu;
@@ -192,6 +194,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Lock")
 	void HideLockPopup();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Device")
+	void ShowDevicePopup(AProtoDeviceActor* DeviceActor);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Device")
+	void HideDevicePopup();
 	
 protected:
 	virtual void BeginPlay() override;
@@ -317,6 +325,20 @@ private:
 	bool bIsLockPopupVisible = false;
 	TWeakObjectPtr<UProtoAccessComponent> PendingLockAccessComponent;
 	TWeakObjectPtr<UProtoContactableComponent> PendingLockContactableComponent;
+
+	// Proto | UI | Device
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Device", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoDevicePopup> DevicePopup;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|Device", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoDevicePopup> DevicePopupClass;
+
+	void CreateDevicePopup();
+
+	UFUNCTION()
+	void HandleDevicePopupClosed();
+
+	bool bIsDevicePopupVisible = false;
 
 	// Proto | UI | Loot
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot", meta=(AllowPrivateAccess="true"))
