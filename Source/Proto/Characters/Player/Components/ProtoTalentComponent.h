@@ -90,6 +90,9 @@ public:
 	bool RefundTalentPoint(UProtoTalentData* TalentData);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Talent")
+	bool AddTalentValue(UProtoTalentData* TalentData, int32 Delta);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Talent")
 	void ApplyCharacterCreationTagTalents(const TArray<UProtoTalentData*>& TagTalents);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Talent")

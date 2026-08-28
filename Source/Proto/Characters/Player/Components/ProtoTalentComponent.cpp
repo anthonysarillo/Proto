@@ -107,6 +107,30 @@ bool UProtoTalentComponent::RefundTalentPoint(UProtoTalentData* TalentData)
 	return true;
 }
 
+bool UProtoTalentComponent::AddTalentValue(UProtoTalentData* TalentData, int32 Delta)
+{
+	if (!IsValid(TalentData) || Delta == 0)
+	{
+		return false;
+	}
+
+	const int32 TalentIndex = FindTalentIndex(TalentData);
+	if (!Talents.IsValidIndex(TalentIndex))
+	{
+		return false;
+	}
+
+	const int32 OldValue = Talents[TalentIndex].Value;
+	Talents[TalentIndex].Value = FMath::Clamp(OldValue + Delta, 5, 100);
+	if (Talents[TalentIndex].Value == OldValue)
+	{
+		return false;
+	}
+
+	BroadcastTalentStateChanged();
+	return true;
+}
+
 void UProtoTalentComponent::ApplyCharacterCreationTagTalents(const TArray<UProtoTalentData*>& TagTalents)
 {
 	int32 AppliedCount = 0;

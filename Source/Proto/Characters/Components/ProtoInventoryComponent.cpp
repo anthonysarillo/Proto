@@ -4,6 +4,8 @@
 
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
+#include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Data/Items/ProtoProvisionData.h"
@@ -310,19 +312,45 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 	}
 
 	bool bAppliedEffect = false;
+	UAbilitySystemComponent* AbilitySystemComponent = OwningCharacter->GetAbilitySystemComponent();
+	const UProtoAttributeSet* AttributeSet = OwningCharacter->GetAttributeSet();
 
-	if (ProvisionData->HealthRestore > 0.f)
+	if (IsValid(AbilitySystemComponent))
 	{
-		UAbilitySystemComponent* AbilitySystemComponent = OwningCharacter->GetAbilitySystemComponent();
-		const UProtoAttributeSet* AttributeSet = OwningCharacter->GetAttributeSet();
+		for (TSubclassOf<UGameplayEffect> GameplayEffectClass : ProvisionData->GameplayEffects)
+		{
+			if (!GameplayEffectClass)
+			{
+				continue;
+			}
+
+			const FGameplayEffectContextHandle EffectContext = AbilitySystemComponent->MakeEffectContext();
+			const FGameplayEffectSpecHandle EffectSpec = AbilitySystemComponent->MakeOutgoingSpec(
+				GameplayEffectClass,
+				ProvisionData->GameplayEffectLevel,
+				EffectContext);
+			if (EffectSpec.IsValid())
+			{
+				AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*EffectSpec.Data.Get());
+				bAppliedEffect = true;
+			}
+		}
+	}
+
+	if (!FMath::IsNearlyZero(ProvisionData->HealthDelta))
+	{
 		if (IsValid(AbilitySystemComponent) && IsValid(AttributeSet))
 		{
+			const float OldHealth = AttributeSet->GetHealth();
 			const float NewHealth = FMath::Clamp(
-				AttributeSet->GetHealth() + ProvisionData->HealthRestore,
+				OldHealth + ProvisionData->HealthDelta,
 				0.f,
 				AttributeSet->GetMaxHealth());
-			AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetHealthAttribute(), NewHealth);
-			bAppliedEffect = true;
+			if (!FMath::IsNearlyEqual(OldHealth, NewHealth))
+			{
+				AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetHealthAttribute(), NewHealth);
+				bAppliedEffect = true;
+			}
 		}
 	}
 
@@ -334,33 +362,87 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 
 	if (IsValid(ProtoPlayerState))
 	{
+		if (UProtoHumanComponent* HumanComponent = ProtoPlayerState->GetHumanComponent())
+		{
+			for (const FProtoProvisionHumanEffect& HumanEffect : ProvisionData->HumanEffects)
+			{
+				if (HumanEffect.ModifierDelta == 0)
+				{
+					continue;
+				}
+
+				const int32 NewModifier = HumanComponent->GetModifier(HumanEffect.HumanAttribute) + HumanEffect.ModifierDelta;
+				const int32 OldEffectiveValue = HumanComponent->GetEffectiveValue(HumanEffect.HumanAttribute);
+				const int32 OldModifier = HumanComponent->GetModifier(HumanEffect.HumanAttribute);
+				HumanComponent->SetModifier(HumanEffect.HumanAttribute, NewModifier);
+				if (HumanComponent->GetModifier(HumanEffect.HumanAttribute) != OldModifier
+					|| HumanComponent->GetEffectiveValue(HumanEffect.HumanAttribute) != OldEffectiveValue)
+				{
+					bAppliedEffect = true;
+				}
+			}
+		}
+
+		if (UProtoTalentComponent* TalentComponent = ProtoPlayerState->GetTalentComponent())
+		{
+			for (const FProtoProvisionTalentEffect& TalentEffect : ProvisionData->TalentEffects)
+			{
+				if (TalentComponent->AddTalentValue(TalentEffect.TalentData, TalentEffect.ValueDelta))
+				{
+					bAppliedEffect = true;
+				}
+			}
+		}
+
 		if (UProtoConditionComponent* ConditionComponent = ProtoPlayerState->GetConditionComponent())
 		{
 			if (!FMath::IsNearlyZero(ProvisionData->HungerDelta))
 			{
+				const float OldHunger = ConditionComponent->GetHunger();
 				ConditionComponent->AddHunger(ProvisionData->HungerDelta);
-				bAppliedEffect = true;
+				if (!FMath::IsNearlyEqual(OldHunger, ConditionComponent->GetHunger()))
+				{
+					bAppliedEffect = true;
+				}
 			}
 
 			if (!FMath::IsNearlyZero(ProvisionData->ThirstDelta))
 			{
+				const float OldThirst = ConditionComponent->GetThirst();
 				ConditionComponent->AddThirst(ProvisionData->ThirstDelta);
-				bAppliedEffect = true;
+				if (!FMath::IsNearlyEqual(OldThirst, ConditionComponent->GetThirst()))
+				{
+					bAppliedEffect = true;
+				}
 			}
 
 			if (!FMath::IsNearlyZero(ProvisionData->ExhaustionDelta))
 			{
+				const float OldExhaustion = ConditionComponent->GetExhaustion();
 				ConditionComponent->AddExhaustion(ProvisionData->ExhaustionDelta);
-				bAppliedEffect = true;
+				if (!FMath::IsNearlyEqual(OldExhaustion, ConditionComponent->GetExhaustion()))
+				{
+					bAppliedEffect = true;
+				}
 			}
 		}
 	}
 
 	if (!bAppliedEffect)
 	{
-		QueueInventoryGameplayMessage(FText::Format(
-			NSLOCTEXT("ProtoInventory", "ProvisionUseFailedNoEffect", "{0} had no effect."),
-			ProvisionData->DisplayName));
+		const bool bHealthOnlyProvision =
+			ProvisionData->HealthDelta > 0.f
+			&& FMath::IsNearlyZero(ProvisionData->HungerDelta)
+			&& FMath::IsNearlyZero(ProvisionData->ThirstDelta)
+			&& FMath::IsNearlyZero(ProvisionData->ExhaustionDelta)
+			&& ProvisionData->HumanEffects.IsEmpty()
+			&& ProvisionData->TalentEffects.IsEmpty()
+			&& ProvisionData->GameplayEffects.IsEmpty();
+		if (bHealthOnlyProvision && IsValid(AttributeSet) && AttributeSet->GetHealth() >= AttributeSet->GetMaxHealth())
+		{
+			QueueInventoryGameplayMessage(NSLOCTEXT("ProtoInventory", "AlreadyAtFullHealth", "You are already at Full Health"));
+		}
+
 		return false;
 	}
 
@@ -369,16 +451,15 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 		return false;
 	}
 
-	QueueInventoryGameplayMessage(FText::Format(
-		NSLOCTEXT("ProtoInventory", "ProvisionUsed", "Used {0}."),
-		ProvisionData->DisplayName));
-
-	UE_LOG(LogTemp, Log, TEXT("Inventory used provision %s. HealthRestore=%.2f HungerDelta=%.2f ThirstDelta=%.2f ExhaustionDelta=%.2f."),
+	UE_LOG(LogTemp, Log, TEXT("Inventory used provision %s. HealthDelta=%.2f HungerDelta=%.2f ThirstDelta=%.2f ExhaustionDelta=%.2f GameplayEffects=%d HumanEffects=%d TalentEffects=%d."),
 		*ProvisionData->DisplayName.ToString(),
-		ProvisionData->HealthRestore,
+		ProvisionData->HealthDelta,
 		ProvisionData->HungerDelta,
 		ProvisionData->ThirstDelta,
-		ProvisionData->ExhaustionDelta);
+		ProvisionData->ExhaustionDelta,
+		ProvisionData->GameplayEffects.Num(),
+		ProvisionData->HumanEffects.Num(),
+		ProvisionData->TalentEffects.Num());
 
 	return true;
 }

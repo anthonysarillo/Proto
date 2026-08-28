@@ -235,7 +235,25 @@ void UProtoInventoryMenu::RefreshSelectedItemInfo()
 
 	if (IsValid(SelectedItemDescriptionText))
 	{
-		SelectedItemDescriptionText->SetText(IsValid(ItemData) ? ItemData->Description : FText::GetEmpty());
+		if (const UProtoProvisionData* ProvisionData = Cast<UProtoProvisionData>(ItemData))
+		{
+			const FText UseEffectText = ProvisionData->MakeUseEffectText();
+			if (!ItemData->Description.IsEmpty() && !UseEffectText.IsEmpty())
+			{
+				SelectedItemDescriptionText->SetText(FText::Format(
+					NSLOCTEXT("ProtoInventoryMenu", "ProvisionDescriptionAndEffectsFormat", "{0}\n\n{1}"),
+					ItemData->Description,
+					UseEffectText));
+			}
+			else
+			{
+				SelectedItemDescriptionText->SetText(!UseEffectText.IsEmpty() ? UseEffectText : ItemData->Description);
+			}
+		}
+		else
+		{
+			SelectedItemDescriptionText->SetText(IsValid(ItemData) ? ItemData->Description : FText::GetEmpty());
+		}
 	}
 }
 
