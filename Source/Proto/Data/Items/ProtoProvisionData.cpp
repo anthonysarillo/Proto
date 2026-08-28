@@ -23,7 +23,7 @@ namespace
 		Lines.Add(FText::Format(NSLOCTEXT("ProtoProvision", "UseEffectLineFormat", "{0} {1}"), Label, SignedValueText));
 	}
 
-	FText GetHumanAttributeText(EProtoHumanAttribute HumanAttribute)
+	FText GetProvisionHumanAttributeText(EProtoHumanAttribute HumanAttribute)
 	{
 		switch (HumanAttribute)
 		{
@@ -76,7 +76,7 @@ FText UProtoProvisionData::MakeUseEffectText() const
 
 		Lines.Add(FText::Format(
 			NSLOCTEXT("ProtoProvision", "HumanEffectFormat", "{0} {1}"),
-			GetHumanAttributeText(HumanEffect.HumanAttribute),
+			GetProvisionHumanAttributeText(HumanEffect.HumanAttribute),
 			MakeSignedEffectAmountText(HumanEffect.ModifierDelta)));
 	}
 
