@@ -16,11 +16,20 @@ UProtoContactableComponent::UProtoContactableComponent()
 void UProtoContactableComponent::BeginPlay()
 {
 	Super::BeginPlay();
+	if (!IsValid(ContactableData))
+	{
+		ContactableData = DefaultContactableData;
+	}
 	ApplyContactableData();
 }
 
 void UProtoContactableComponent::ApplyContactableData()
 {
+	if (!IsValid(ContactableData))
+	{
+		ContactableData = DefaultContactableData;
+	}
+
 	if (!IsValid(ContactableData))
 	{
 		return;

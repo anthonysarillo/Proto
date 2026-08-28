@@ -1,0 +1,45 @@
+﻿// Sarillo Creative Co.
+
+#include "Data/Access/ProtoAccessData.h"
+
+#include "Data/Attributes/ProtoTalentData.h"
+
+TArray<FText> UProtoAccessData::ValidateData() const
+{
+	TArray<FText> Warnings;
+
+	if (AccessId.IsNone())
+	{
+		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingAccessId", "AccessId is None."));
+	}
+
+	if (DisplayName.IsEmpty())
+	{
+		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingDisplayName", "DisplayName is empty."));
+	}
+
+	if (bRequiresHumanCheck && RequiredHumanValue < 1)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "InvalidHumanRequirement", "Human check requires a value of at least 1."));
+	}
+
+	if (bRequiresTalentCheck)
+	{
+		if (!IsValid(RequiredTalent))
+		{
+			Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingTalentRequirement", "Talent check is enabled but RequiredTalent is not set."));
+		}
+
+		if (RequiredTalentValue < 1)
+		{
+			Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "InvalidTalentRequirement", "Talent check requires a value of at least 1."));
+		}
+	}
+
+	if (bOwned && !OwnerTribe.IsValid())
+	{
+		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingOwnerTribe", "Owned access has no OwnerTribe."));
+	}
+
+	return Warnings;
+}

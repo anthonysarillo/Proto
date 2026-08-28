@@ -6,6 +6,7 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Contact/ProtoContactableData.h"
 #include "Conversation/ProtoConversationData.h"
+#include "Data/Access/ProtoAccessData.h"
 #include "Data/Appearance/ProtoAppearanceData.h"
 #include "Data/Attributes/ProtoChallengeData.h"
 #include "Data/Attributes/ProtoPerkData.h"
@@ -31,6 +32,11 @@ TArray<FText> UProtoDataValidationLibrary::ValidateProtoDataAsset(const UObject*
 	if (const UProtoContactableData* ContactableData = Cast<UProtoContactableData>(DataAsset))
 	{
 		return ContactableData->ValidateData();
+	}
+
+	if (const UProtoAccessData* AccessData = Cast<UProtoAccessData>(DataAsset))
+	{
+		return AccessData->ValidateData();
 	}
 
 	if (const UProtoAppearanceData* AppearanceData = Cast<UProtoAppearanceData>(DataAsset))
@@ -173,6 +179,7 @@ bool UProtoDataValidationLibrary::IsSupportedProtoDataAsset(const UObject* DataA
 {
 	return DataAsset->IsA<UProtoItemData>()
 		|| DataAsset->IsA<UProtoContactableData>()
+		|| DataAsset->IsA<UProtoAccessData>()
 		|| DataAsset->IsA<UProtoAppearanceData>()
 		|| DataAsset->IsA<UProtoQuestData>()
 		|| DataAsset->IsA<UProtoLocationData>()

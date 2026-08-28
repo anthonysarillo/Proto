@@ -61,6 +61,9 @@ protected:
 	virtual void HandleContacted_Implementation(AActor* ContactingActor);
 
 private:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Contact|Data", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoContactableData> DefaultContactableData = nullptr;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoContactableData> ContactableData = nullptr;
 

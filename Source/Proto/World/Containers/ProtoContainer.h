@@ -9,6 +9,8 @@
 #include "ProtoContainer.generated.h"
 
 class UBoxComponent;
+class UProtoAccessComponent;
+class UProtoAccessData;
 class UProtoContactableComponent;
 class UProtoInventoryComponent;
 class UProtoVendorData;
@@ -37,6 +39,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Container|Components")
 	UProtoVendorComponent* GetVendorComponent() const { return VendorComponent; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Container|Components")
+	UProtoAccessComponent* GetAccessComponent() const { return AccessComponent; }
 
 	UFUNCTION(BlueprintPure, Category="Proto|Container|Save")
 	FName GetWorldStateId() const;
@@ -69,6 +74,9 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Container|Components")
 	TObjectPtr<UProtoVendorComponent> VendorComponent;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Container|Components")
+	TObjectPtr<UProtoAccessComponent> AccessComponent;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Contact")
 	FText DisplayName = NSLOCTEXT("ProtoContainer", "DefaultContainerName", "Container");
 
@@ -78,11 +86,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Vendor")
 	TObjectPtr<UProtoVendorData> VendorData = nullptr;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Ownership")
-	bool bIsOwned = false;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Ownership", meta=(EditCondition="bIsOwned"))
-	FGameplayTag OwnerTribe;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Access")
+	TObjectPtr<UProtoAccessData> AccessData = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Save")
 	FName WorldStateId = NAME_None;

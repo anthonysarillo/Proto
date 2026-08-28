@@ -1,0 +1,74 @@
+﻿// Sarillo Creative Co.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Engine/DataAsset.h"
+#include "GameplayTagContainer.h"
+#include "ProtoAccessData.generated.h"
+
+class UProtoEventData;
+class UProtoItemData;
+class UProtoTalentData;
+
+UCLASS(BlueprintType)
+class PROTO_API UProtoAccessData : public UDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	UFUNCTION(BlueprintCallable, Category="Proto|Access|Validation")
+	TArray<FText> ValidateData() const;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access")
+	FName AccessId = NAME_None;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access")
+	FText DisplayName = NSLOCTEXT("ProtoAccess", "DefaultAccessName", "Access");
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Lock")
+	bool bStartsLocked = false;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Lock", meta=(EditCondition="bStartsLocked"))
+	TObjectPtr<UProtoItemData> KeyItem = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Lock", meta=(EditCondition="bStartsLocked"))
+	FText LockedMessage = NSLOCTEXT("ProtoAccess", "DefaultLockedMessage", "Locked.");
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Checks")
+	bool bRequiresHumanCheck = false;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Checks", meta=(EditCondition="bRequiresHumanCheck"))
+	EProtoHumanAttribute RequiredHumanAttribute = EProtoHumanAttribute::Muscle;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Checks", meta=(EditCondition="bRequiresHumanCheck", ClampMin="1", ClampMax="10"))
+	int32 RequiredHumanValue = 1;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Checks")
+	bool bRequiresTalentCheck = false;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Checks", meta=(EditCondition="bRequiresTalentCheck"))
+	TObjectPtr<UProtoTalentData> RequiredTalent = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Checks", meta=(EditCondition="bRequiresTalentCheck", ClampMin="1", ClampMax="100"))
+	int32 RequiredTalentValue = 1;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Ownership")
+	bool bOwned = false;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Ownership", meta=(EditCondition="bOwned"))
+	FGameplayTag OwnerTribe;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Ownership", meta=(EditCondition="bOwned"))
+	FText IllegalActionText = NSLOCTEXT("ProtoAccess", "DefaultIllegalActionText", "Steal");
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Ownership", meta=(EditCondition="bOwned"))
+	FText IllegalPromptDetailText = NSLOCTEXT("ProtoAccess", "DefaultIllegalPromptDetailText", "Owned");
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Events")
+	TObjectPtr<UProtoEventData> EventToRecordOnUnlock = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Events")
+	TObjectPtr<UProtoEventData> EventToRecordOnIllegalAccess = nullptr;
+};

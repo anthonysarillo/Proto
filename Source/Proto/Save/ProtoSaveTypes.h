@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "World/Access/ProtoAccessComponent.h"
 #include "ProtoSaveTypes.generated.h"
 
 class AProtoWorldItem;
@@ -121,6 +122,21 @@ struct FProtoSavedContainerActorState
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
 	FProtoSavedInventoryState InventoryState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FProtoSavedAccessState AccessState;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoSavedTravelDoorActorState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FName WorldStateId = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FProtoSavedAccessState AccessState;
 };
 
 USTRUCT(BlueprintType)
@@ -172,6 +188,9 @@ struct FProtoSavedWorldState
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
 	TArray<FProtoSavedContainerActorState> Containers;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	TArray<FProtoSavedTravelDoorActorState> TravelDoors;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
 	TArray<FProtoSavedCharacterActorState> NonPlayers;

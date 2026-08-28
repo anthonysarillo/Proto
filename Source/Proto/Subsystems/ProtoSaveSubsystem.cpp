@@ -28,6 +28,7 @@
 #include "Subsystems/ProtoTimeSubsystem.h"
 #include "World/Containers/ProtoContainer.h"
 #include "World/Items/ProtoWorldItem.h"
+#include "World/Travel/ProtoTravelDoor.h"
 
 namespace
 {
@@ -289,6 +290,21 @@ TArray<FText> UProtoSaveSubsystem::ValidateCurrentWorldStateIds(const UObject* W
 				Container->GetConfiguredWorldStateId(),
 				Container->GetWorldStateId(),
 				NSLOCTEXT("ProtoSaveValidation", "ContainerActorType", "Container"));
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoTravelDoor::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoTravelDoor* TravelDoor = Cast<AProtoTravelDoor>(Actor);
+		if (IsValid(TravelDoor))
+		{
+			ValidateActorId(
+				TravelDoor,
+				TravelDoor->GetConfiguredWorldStateId(),
+				TravelDoor->GetWorldStateId(),
+				NSLOCTEXT("ProtoSaveValidation", "TravelDoorActorType", "Travel door"));
 		}
 	}
 
@@ -646,6 +662,17 @@ FProtoSavedWorldState UProtoSaveSubsystem::BuildWorldState(UWorld* World) const
 	}
 
 	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoTravelDoor::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoTravelDoor* TravelDoor = Cast<AProtoTravelDoor>(Actor);
+		if (IsValid(TravelDoor))
+		{
+			WorldState.TravelDoors.Add(TravelDoor->MakeTravelDoorSaveData());
+		}
+	}
+
+	Actors.Reset();
 	UGameplayStatics::GetAllActorsOfClass(World, AProtoNonPlayer::StaticClass(), Actors);
 	for (AActor* Actor : Actors)
 	{
@@ -757,6 +784,31 @@ void UProtoSaveSubsystem::ApplyWorldState(UWorld* World, const FProtoSavedWorldS
 		if (const FProtoSavedContainerActorState* SavedContainer = SavedContainersById.Find(Container->GetWorldStateId()))
 		{
 			Container->ApplyContainerSaveData(*SavedContainer);
+		}
+	}
+
+	TMap<FName, FProtoSavedTravelDoorActorState> SavedTravelDoorsById;
+	for (const FProtoSavedTravelDoorActorState& SavedTravelDoor : WorldState.TravelDoors)
+	{
+		if (!SavedTravelDoor.WorldStateId.IsNone())
+		{
+			SavedTravelDoorsById.Add(SavedTravelDoor.WorldStateId, SavedTravelDoor);
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoTravelDoor::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		AProtoTravelDoor* TravelDoor = Cast<AProtoTravelDoor>(Actor);
+		if (!IsValid(TravelDoor))
+		{
+			continue;
+		}
+
+		if (const FProtoSavedTravelDoorActorState* SavedTravelDoor = SavedTravelDoorsById.Find(TravelDoor->GetWorldStateId()))
+		{
+			TravelDoor->ApplyTravelDoorSaveData(*SavedTravelDoor);
 		}
 	}
 

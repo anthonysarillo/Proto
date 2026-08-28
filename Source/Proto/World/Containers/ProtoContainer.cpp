@@ -10,6 +10,7 @@
 #include "Contact/ProtoContactableData.h"
 #include "Contact/ProtoContactTypes.h"
 #include "Data/Vendors/ProtoVendorData.h"
+#include "World/Access/ProtoAccessComponent.h"
 #include "World/Vendors/ProtoVendorComponent.h"
 
 AProtoContainer::AProtoContainer()
@@ -34,6 +35,7 @@ AProtoContainer::AProtoContainer()
 	InventoryComponent = CreateDefaultSubobject<UProtoInventoryComponent>("InventoryComponent");
 	ContactableComponent = CreateDefaultSubobject<UProtoContactableComponent>("ContactableComponent");
 	VendorComponent = CreateDefaultSubobject<UProtoVendorComponent>("VendorComponent");
+	AccessComponent = CreateDefaultSubobject<UProtoAccessComponent>("AccessComponent");
 }
 
 void AProtoContainer::BeginPlay()
@@ -51,6 +53,11 @@ void AProtoContainer::BeginPlay()
 		VendorComponent->SetVendorData(VendorData, true);
 	}
 
+	if (IsValid(AccessComponent))
+	{
+		AccessComponent->SetAccessData(AccessData, true);
+	}
+
 	RefreshContactState();
 }
 
@@ -64,7 +71,8 @@ void AProtoContainer::RefreshContactState()
 	ContactableComponent->ApplyContactableData();
 
 	const bool bHasLoot = IsValid(InventoryComponent) && InventoryComponent->HasLoot();
-	if (!bHasLoot)
+	const bool bIsVendor = IsValid(VendorComponent) && VendorComponent->IsVendorEnabled();
+	if (!bHasLoot && !bIsVendor)
 	{
 		const FText ContactName = ContactableComponent->GetDisplayName().IsEmpty()
 			? DisplayName
@@ -80,11 +88,23 @@ void AProtoContainer::RefreshContactState()
 
 	if (!IsValid(ContactableComponent->GetContactableData()))
 	{
+		FText ActionText = OpenActionText;
+		FText DetailText = FText::GetEmpty();
+		if (IsValid(AccessComponent))
+		{
+			if (AccessComponent->ShouldShowIllegalPrompt() && !AccessComponent->GetIllegalActionText().IsEmpty())
+			{
+				ActionText = AccessComponent->GetIllegalActionText();
+			}
+
+			DetailText = AccessComponent->GetPromptDetailText();
+		}
+
 		ContactableComponent->SetRuntimeContactInfo(
 			EProtoContactableType::Container,
 			DisplayName,
-			OpenActionText,
-			FText::GetEmpty(),
+			ActionText,
+			DetailText,
 			true);
 	}
 }
@@ -102,6 +122,10 @@ FProtoSavedContainerActorState AProtoContainer::MakeContainerSaveData() const
 	{
 		SaveData.InventoryState = InventoryComponent->MakeSaveData();
 	}
+	if (IsValid(AccessComponent))
+	{
+		SaveData.AccessState = AccessComponent->MakeSaveData();
+	}
 	return SaveData;
 }
 
@@ -110,6 +134,10 @@ void AProtoContainer::ApplyContainerSaveData(const FProtoSavedContainerActorStat
 	if (IsValid(InventoryComponent))
 	{
 		InventoryComponent->ApplySaveData(SaveData.InventoryState);
+	}
+	if (IsValid(AccessComponent))
+	{
+		AccessComponent->ApplySaveData(SaveData.AccessState);
 	}
 	RefreshContactState();
 }

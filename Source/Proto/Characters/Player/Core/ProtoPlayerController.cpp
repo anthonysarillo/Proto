@@ -34,6 +34,7 @@
 #include "UI/ProtoVendorMenu.h"
 #include "UI/Popups/ProtoTimeAdvancePopup.h"
 #include "World/Vendors/ProtoVendorComponent.h"
+#include "World/Access/ProtoAccessComponent.h"
 
 namespace
 {
@@ -1259,6 +1260,21 @@ bool AProtoPlayerController::ContactActor()
 	if (FocusedContactable->GetContactableType() == EProtoContactableType::Container)
 	{
 		AActor* SourceActor = FocusedContactable->GetOwner();
+		if (UProtoAccessComponent* AccessComponent = IsValid(SourceActor)
+			? SourceActor->FindComponentByClass<UProtoAccessComponent>()
+			: nullptr)
+		{
+			const FProtoAccessResult AccessResult = AccessComponent->TryAccess(GetPawn());
+			if (!AccessResult.bAllowed)
+			{
+				if (!AccessResult.Message.IsEmpty())
+				{
+					QueueGameplayPopupMessage(AccessResult.Message);
+				}
+				return false;
+			}
+		}
+
 		if (const UProtoVendorComponent* VendorComponent = IsValid(SourceActor)
 			? SourceActor->FindComponentByClass<UProtoVendorComponent>()
 			: nullptr)
