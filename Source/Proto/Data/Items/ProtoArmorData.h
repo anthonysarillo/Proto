@@ -40,4 +40,10 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Condition", meta=(ClampMin="0"))
 	float ConditionLossPerDamagePoint = 0.02f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Visual")
+	FName EquippedSocketName = NAME_None;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Visual")
+	FTransform EquippedRelativeTransform = FTransform::Identity;
 };

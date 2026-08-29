@@ -35,6 +35,8 @@ void UProtoEquipmentComponent::BeginPlay()
 	{
 		NotifyEquippedWeaponChanged();
 	}
+
+	RefreshArmorVisuals();
 }
 
 bool UProtoEquipmentComponent::EquipWeapon(UProtoWeaponData* WeaponData)
@@ -182,6 +184,7 @@ bool UProtoEquipmentComponent::EquipArmorFromInventoryEntry(const FProtoInventor
 	}
 
 	RefreshArmorAttributes();
+	RefreshArmorVisuals();
 	NotifyEquipmentChanged();
 	UE_LOG(LogTemp, Log, TEXT("Equipped armor data: %s Condition=%.2f/%.2f."),
 		*GetNameSafe(ArmorData),
@@ -223,6 +226,7 @@ void UProtoEquipmentComponent::UnequipArmor(UProtoArmorData* ArmorData)
 	if (bChanged)
 	{
 		RefreshArmorAttributes();
+		RefreshArmorVisuals();
 		NotifyEquipmentChanged();
 		UE_LOG(LogTemp, Log, TEXT("Unequipped armor data: %s."), *GetNameSafe(ArmorData));
 	}
@@ -591,6 +595,7 @@ void UProtoEquipmentComponent::ApplySaveData(const FProtoSavedEquipmentState& Sa
 	}
 
 	RefreshArmorAttributes();
+	RefreshArmorVisuals();
 	NotifyEquipmentChanged();
 	RefreshWeaponVisual(IsValid(OwningCharacter) ? OwningCharacter->IsWeaponReadyVisualActive() : false);
 }
@@ -700,12 +705,88 @@ void UProtoEquipmentComponent::RefreshWeaponVisual(bool bReady)
 	}
 }
 
+void UProtoEquipmentComponent::RefreshArmorVisuals()
+{
+	if (IsValid(EquippedFullBodyArmorData))
+	{
+		ClearArmorVisual(BodyArmorVisualComponent);
+		ClearArmorVisual(HeadwearVisualComponent);
+		RefreshArmorVisualForData(EquippedFullBodyArmorData, FullBodyArmorVisualComponent, FName(TEXT("FullBodyArmorVisualComponent")));
+		return;
+	}
+
+	ClearArmorVisual(FullBodyArmorVisualComponent);
+	RefreshArmorVisualForData(EquippedBodyArmorData, BodyArmorVisualComponent, FName(TEXT("BodyArmorVisualComponent")));
+	RefreshArmorVisualForData(EquippedHeadwearData, HeadwearVisualComponent, FName(TEXT("HeadwearVisualComponent")));
+}
+
+void UProtoEquipmentComponent::RefreshArmorVisualForData(UProtoArmorData* ArmorData, TObjectPtr<UStaticMeshComponent>& ArmorVisualComponent, FName ComponentName)
+{
+	if (!IsValid(OwningCharacter) || !IsValid(ArmorData) || !IsValid(ArmorData->WorldMesh))
+	{
+		ClearArmorVisual(ArmorVisualComponent);
+		return;
+	}
+
+	USkeletalMeshComponent* CharacterMesh = OwningCharacter->GetMesh();
+	if (!IsValid(CharacterMesh))
+	{
+		ClearArmorVisual(ArmorVisualComponent);
+		return;
+	}
+
+	if (ArmorData->EquippedSocketName == NAME_None)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Armor visual attach skipped for %s: EquippedSocketName is None."),
+			*GetNameSafe(ArmorData));
+		ClearArmorVisual(ArmorVisualComponent);
+		return;
+	}
+
+	if (!CharacterMesh->DoesSocketExist(ArmorData->EquippedSocketName))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Armor visual attach skipped for %s: socket %s does not exist on mesh %s."),
+			*GetNameSafe(ArmorData),
+			*ArmorData->EquippedSocketName.ToString(),
+			*GetNameSafe(CharacterMesh->GetSkeletalMeshAsset()));
+		ClearArmorVisual(ArmorVisualComponent);
+		return;
+	}
+
+	if (!IsValid(ArmorVisualComponent))
+	{
+		ArmorVisualComponent = NewObject<UStaticMeshComponent>(GetOwner(), ComponentName);
+		ArmorVisualComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		ArmorVisualComponent->SetGenerateOverlapEvents(false);
+		ArmorVisualComponent->SetVisibility(false);
+		ArmorVisualComponent->RegisterComponent();
+	}
+
+	ArmorVisualComponent->SetStaticMesh(ArmorData->WorldMesh);
+	ArmorVisualComponent->AttachToComponent(CharacterMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, ArmorData->EquippedSocketName);
+	ArmorVisualComponent->SetRelativeTransform(ArmorData->EquippedRelativeTransform);
+	ArmorVisualComponent->SetVisibility(true);
+}
+
+void UProtoEquipmentComponent::ClearArmorVisual(UStaticMeshComponent* ArmorVisualComponent)
+{
+	if (!IsValid(ArmorVisualComponent))
+	{
+		return;
+	}
+
+	ArmorVisualComponent->SetStaticMesh(nullptr);
+	ArmorVisualComponent->SetVisibility(false);
+}
+
 void UProtoEquipmentComponent::RefreshArmorAttributes()
 {
 	if (!IsValid(OwningCharacter))
 	{
 		return;
 	}
+
+	SyncEquippedArmorConditionsFromInventory();
 
 	UProtoAttributeSet* AttributeSet = OwningCharacter->GetAttributeSet();
 	if (!IsValid(AttributeSet))
@@ -724,6 +805,43 @@ void UProtoEquipmentComponent::RefreshArmorAttributes()
 		*GetNameSafe(OwningCharacter),
 		AttributeSet->GetDamageResistance(),
 		AttributeSet->GetDamageThreshold());
+}
+
+void UProtoEquipmentComponent::SyncEquippedArmorConditionsFromInventory()
+{
+	UProtoInventoryComponent* CharacterInventory = IsValid(OwningCharacter) ? OwningCharacter->GetInventoryComponent() : nullptr;
+	if (!IsValid(CharacterInventory))
+	{
+		return;
+	}
+
+	auto SyncArmorCondition = [CharacterInventory](UProtoArmorData* ArmorData, float& ArmorCondition)
+	{
+		if (!IsValid(ArmorData) || ArmorData->MaxCondition <= 0.f)
+		{
+			return;
+		}
+
+		FProtoInventoryEntry InventoryEntry;
+		if (CharacterInventory->GetInventoryEntry(ArmorData, InventoryEntry))
+		{
+			ArmorCondition = FMath::Clamp(InventoryEntry.Condition, 0.f, ArmorData->MaxCondition);
+		}
+		else if (ArmorCondition < 0.f)
+		{
+			ArmorCondition = FMath::Clamp(ArmorData->StartingCondition, 0.f, ArmorData->MaxCondition);
+		}
+	};
+
+	if (IsValid(EquippedFullBodyArmorData))
+	{
+		SyncArmorCondition(EquippedFullBodyArmorData, EquippedFullBodyArmorCondition);
+	}
+	else
+	{
+		SyncArmorCondition(EquippedBodyArmorData, EquippedBodyArmorCondition);
+		SyncArmorCondition(EquippedHeadwearData, EquippedHeadwearCondition);
+	}
 }
 
 float UProtoEquipmentComponent::GetArmorDamageResistanceMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const

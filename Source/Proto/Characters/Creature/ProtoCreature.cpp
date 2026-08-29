@@ -9,6 +9,8 @@
 #include "Contact/ProtoContactableData.h"
 #include "Contact/ProtoContactTypes.h"
 #include "Components/CapsuleComponent.h"
+#include "Data/Items/ProtoItemData.h"
+#include "Data/Items/ProtoWeaponData.h"
 #include "Data/World/ProtoCreatureData.h"
 #include "Data/World/ProtoEnemyData.h"
 #include "Engine/EngineTypes.h"
@@ -113,7 +115,7 @@ void AProtoCreature::ApplyCreatureData()
 		MovementComponent->MaxAcceleration = FMath::Max(0.f, CreatureData->Acceleration);
 	}
 
-	if (IsValid(CreatureData->NaturalWeaponData))
+	if (IsValid(CreatureData->NaturalWeaponData.Get()))
 	{
 		if (UProtoEquipmentComponent* CreatureEquipment = GetEquipmentComponent())
 		{
@@ -146,7 +148,7 @@ void AProtoCreature::ApplyStartingLoot()
 
 	for (const FProtoCreatureLootItem& LootItem : CreatureData->StartingLoot)
 	{
-		if (IsValid(LootItem.ItemData) && LootItem.Quantity > 0)
+		if (IsValid(LootItem.ItemData.Get()) && LootItem.Quantity > 0)
 		{
 			CreatureInventory->AddItemWithInstanceData(
 				LootItem.ItemData,
@@ -191,7 +193,7 @@ void AProtoCreature::Die(AActor* DeathInstigator)
 		{
 			for (const FProtoCreatureLootItem& LootItem : CreatureData->StartingLoot)
 			{
-				if (IsValid(LootItem.ItemData) && LootItem.Quantity > 0)
+				if (IsValid(LootItem.ItemData.Get()) && LootItem.Quantity > 0)
 				{
 					CreatureInventory->RemoveItem(LootItem.ItemData, LootItem.Quantity);
 				}

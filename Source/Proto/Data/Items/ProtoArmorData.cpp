@@ -51,5 +51,10 @@ TArray<FText> UProtoArmorData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoArmorValidation", "InvalidConditionLossPerDamagePoint", "ConditionLossPerDamagePoint cannot be negative."));
 	}
 
+	if (IsValid(WorldMesh) && EquippedSocketName == NAME_None)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoArmorValidation", "MissingEquippedSocket", "WorldMesh is set but EquippedSocketName is None."));
+	}
+
 	return Warnings;
 }

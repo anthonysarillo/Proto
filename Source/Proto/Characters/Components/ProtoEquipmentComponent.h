@@ -222,6 +222,15 @@ private:
 	TObjectPtr<UStaticMeshComponent> WeaponVisualComponent = nullptr;
 
 	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> BodyArmorVisualComponent = nullptr;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> HeadwearVisualComponent = nullptr;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> FullBodyArmorVisualComponent = nullptr;
+
+	UPROPERTY(Transient)
 	TObjectPtr<AProtoCharacter> OwningCharacter = nullptr;
 
 	void NotifyEquippedWeaponChanged();
@@ -230,7 +239,11 @@ private:
 	void NotifyEquipmentChanged();
 	void EnsureWeaponVisualComponent();
 	void RefreshWeaponVisual(bool bReady);
+	void RefreshArmorVisuals();
+	void RefreshArmorVisualForData(UProtoArmorData* ArmorData, TObjectPtr<UStaticMeshComponent>& ArmorVisualComponent, FName ComponentName);
+	void ClearArmorVisual(UStaticMeshComponent* ArmorVisualComponent);
 	void RefreshArmorAttributes();
+	void SyncEquippedArmorConditionsFromInventory();
 	float GetArmorDamageResistanceMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const;
 	float GetArmorDamageThresholdMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const;
 	bool DamageArmorCondition(UProtoArmorData* ArmorData, float& ArmorCondition, float IncomingDamage);
