@@ -8,6 +8,7 @@
 #include "Contact/ProtoContactableData.h"
 #include "Contact/ProtoContactTypes.h"
 #include "Components/CapsuleComponent.h"
+#include "Data/World/ProtoCreatureData.h"
 #include "Data/World/ProtoEnemyData.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
@@ -26,6 +27,9 @@ AProtoCreature::AProtoCreature()
 void AProtoCreature::BeginPlay()
 {
 	Super::BeginPlay();
+
+	ApplyCreatureData();
+	ApplyStartingLoot();
 
 	if (UProtoBehaviorComponent* CharacterBehavior = GetBehaviorComponent())
 	{
@@ -69,6 +73,74 @@ void AProtoCreature::BeginPlay()
 	}
 }
 
+void AProtoCreature::ApplyCreatureData()
+{
+	if (!IsValid(CreatureData))
+	{
+		return;
+	}
+
+	if (!IsValid(EnemyData) && IsValid(CreatureData->EnemyData))
+	{
+		EnemyData = CreatureData->EnemyData;
+	}
+
+	if (!IsValid(BehaviorData) && IsValid(CreatureData->BehaviorData))
+	{
+		BehaviorData = CreatureData->BehaviorData;
+	}
+
+	if (IsValid(ContactableComponent) && IsValid(CreatureData->ContactableData))
+	{
+		ContactableComponent->SetContactableData(CreatureData->ContactableData);
+	}
+
+	bAllowContact = bAllowContact || CreatureData->bAllowContact;
+
+	if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
+	{
+		MovementComponent->MaxWalkSpeed = FMath::Max(0.f, CreatureData->WalkSpeed);
+		MovementComponent->MaxAcceleration = FMath::Max(0.f, CreatureData->Acceleration);
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("ProtoCreature %s applied creature data: %s."),
+		*GetNameSafe(this),
+		*GetNameSafe(CreatureData));
+}
+
+void AProtoCreature::ApplyStartingLoot()
+{
+	if (bStartingLootApplied || !IsValid(CreatureData))
+	{
+		return;
+	}
+
+	UProtoInventoryComponent* CreatureInventory = GetInventoryComponent();
+	if (!IsValid(CreatureInventory))
+	{
+		return;
+	}
+
+	if (CreatureData->StartingCurrency > 0)
+	{
+		CreatureInventory->AddCurrency(CreatureData->StartingCurrency);
+	}
+
+	for (const FProtoCreatureLootItem& LootItem : CreatureData->StartingLoot)
+	{
+		if (IsValid(LootItem.ItemData) && LootItem.Quantity > 0)
+		{
+			CreatureInventory->AddItemWithInstanceData(
+				LootItem.ItemData,
+				LootItem.Quantity,
+				INDEX_NONE,
+				LootItem.Condition);
+		}
+	}
+
+	bStartingLootApplied = true;
+}
+
 void AProtoCreature::Die(AActor* DeathInstigator)
 {
 	if (IsDead())
@@ -84,6 +156,32 @@ void AProtoCreature::Die(AActor* DeathInstigator)
 	}
 
 	AddDeathCurrencyLoot(EnemyData);
+
+	if (IsValid(CreatureData) && !CreatureData->bStartingCurrencyLootableOnDeath && CreatureData->StartingCurrency > 0)
+	{
+		if (UProtoInventoryComponent* CreatureInventory = GetInventoryComponent())
+		{
+			const int32 CurrencyToRemove = FMath::Min(CreatureInventory->GetCurrency(), CreatureData->StartingCurrency);
+			if (CurrencyToRemove > 0)
+			{
+				CreatureInventory->RemoveCurrency(CurrencyToRemove);
+			}
+		}
+	}
+
+	if (IsValid(CreatureData) && !CreatureData->bStartingLootAvailableOnDeath)
+	{
+		if (UProtoInventoryComponent* CreatureInventory = GetInventoryComponent())
+		{
+			for (const FProtoCreatureLootItem& LootItem : CreatureData->StartingLoot)
+			{
+				if (IsValid(LootItem.ItemData) && LootItem.Quantity > 0)
+				{
+					CreatureInventory->RemoveItem(LootItem.ItemData, LootItem.Quantity);
+				}
+			}
+		}
+	}
 
 	if (IsValid(ContactableComponent))
 	{

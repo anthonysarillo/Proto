@@ -14,6 +14,7 @@
 #include "Data/Devices/ProtoDeviceData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Data/World/ProtoBehaviorData.h"
+#include "Data/World/ProtoCreatureData.h"
 #include "Data/World/ProtoEnemyData.h"
 #include "Data/World/ProtoNonPlayerData.h"
 #include "Data/World/ProtoTribeData.h"
@@ -89,6 +90,11 @@ TArray<FText> UProtoDataValidationLibrary::ValidateProtoDataAsset(const UObject*
 	if (const UProtoBehaviorData* BehaviorData = Cast<UProtoBehaviorData>(DataAsset))
 	{
 		return BehaviorData->ValidateData();
+	}
+
+	if (const UProtoCreatureData* CreatureData = Cast<UProtoCreatureData>(DataAsset))
+	{
+		return CreatureData->ValidateData();
 	}
 
 	if (const UProtoNonPlayerData* NonPlayerData = Cast<UProtoNonPlayerData>(DataAsset))
@@ -202,6 +208,7 @@ bool UProtoDataValidationLibrary::IsSupportedProtoDataAsset(const UObject* DataA
 		|| DataAsset->IsA<UProtoCrimeData>()
 		|| DataAsset->IsA<UProtoEnemyData>()
 		|| DataAsset->IsA<UProtoBehaviorData>()
+		|| DataAsset->IsA<UProtoCreatureData>()
 		|| DataAsset->IsA<UProtoNonPlayerData>()
 		|| DataAsset->IsA<UProtoEventData>()
 		|| DataAsset->IsA<UProtoDeviceData>()

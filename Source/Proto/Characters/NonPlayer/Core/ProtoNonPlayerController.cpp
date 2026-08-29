@@ -5,10 +5,15 @@
 
 #include "Characters/Components/ProtoBehaviorComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
+#include "Characters/Player/Components/ProtoTribeComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
+#include "Characters/Player/ProtoPlayer.h"
 #include "Characters/ProtoCharacter.h"
 #include "Combat/ProtoDamageFunctionLibrary.h"
 #include "Combat/ProtoDamageTypes.h"
 #include "Data/World/ProtoBehaviorData.h"
+#include "Data/World/ProtoEnemyData.h"
+#include "Data/World/ProtoTribeData.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "Kismet/GameplayStatics.h"
 #include "NavigationSystem.h"
@@ -20,6 +25,115 @@
 #include "Templates/UnrealTemplate.h"
 #include "TimerManager.h"
 
+namespace
+{
+const UProtoTribeData* GetCharacterTribeData(const AProtoCharacter* Character)
+{
+	if (!IsValid(Character))
+	{
+		return nullptr;
+	}
+
+	const UProtoEnemyData* EnemyData = Character->GetCombatEnemyData();
+	return IsValid(EnemyData) ? EnemyData->TribeData.Get() : nullptr;
+}
+
+FGameplayTag GetCharacterTribeTag(const AProtoCharacter* Character)
+{
+	if (!IsValid(Character))
+	{
+		return FGameplayTag();
+	}
+
+	const UProtoEnemyData* EnemyData = Character->GetCombatEnemyData();
+	if (!IsValid(EnemyData))
+	{
+		return FGameplayTag();
+	}
+
+	if (EnemyData->TribeTag.IsValid())
+	{
+		return EnemyData->TribeTag;
+	}
+
+	return IsValid(EnemyData->TribeData.Get()) ? EnemyData->TribeData->TribeTag : FGameplayTag();
+}
+
+UProtoTribeComponent* GetPlayerTribeComponent(const AActor* Actor)
+{
+	const AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(Actor);
+	if (!IsValid(ProtoPlayer))
+	{
+		return nullptr;
+	}
+
+	AProtoPlayerState* ProtoPlayerState = ProtoPlayer->GetPlayerState<AProtoPlayerState>();
+	return IsValid(ProtoPlayerState) ? ProtoPlayerState->GetTribeComponent() : nullptr;
+}
+
+bool IsSameOrAlliedTribe(const UProtoTribeData* SourceTribe, const UProtoTribeData* OtherTribe)
+{
+	if (!IsValid(SourceTribe) || !IsValid(OtherTribe))
+	{
+		return false;
+	}
+
+	if (SourceTribe == OtherTribe)
+	{
+		return true;
+	}
+
+	return SourceTribe->AlliedTribes.ContainsByPredicate([OtherTribe](const TObjectPtr<UProtoTribeData>& AlliedTribe)
+	{
+		return AlliedTribe.Get() == OtherTribe;
+	});
+}
+
+bool IsTribeHostileToTag(const UProtoTribeData* SourceTribe, FGameplayTag OtherTribeTag)
+{
+	return IsValid(SourceTribe)
+		&& OtherTribeTag.IsValid()
+		&& SourceTribe->HostileTribes.ContainsByPredicate([OtherTribeTag](const TObjectPtr<UProtoTribeData>& HostileTribe)
+		{
+			return IsValid(HostileTribe.Get()) && HostileTribe->TribeTag == OtherTribeTag;
+		});
+}
+
+bool IsHostileTribePair(const UProtoTribeData* SourceTribe, FGameplayTag SourceTribeTag, const UProtoTribeData* OtherTribe, FGameplayTag OtherTribeTag)
+{
+	if (!IsValid(SourceTribe) && !IsValid(OtherTribe))
+	{
+		return false;
+	}
+
+	if (IsValid(SourceTribe) && IsValid(OtherTribe) && SourceTribe == OtherTribe)
+	{
+		return false;
+	}
+
+	return IsTribeHostileToTag(SourceTribe, OtherTribeTag)
+		|| IsTribeHostileToTag(OtherTribe, SourceTribeTag);
+}
+
+bool IsTribeHostileToActor(const UProtoTribeData* SourceTribe, const AProtoCharacter* CandidateCharacter)
+{
+	if (!IsValid(SourceTribe) || !IsValid(CandidateCharacter))
+	{
+		return false;
+	}
+
+	if (UProtoTribeComponent* PlayerTribeComponent = GetPlayerTribeComponent(CandidateCharacter))
+	{
+		return PlayerTribeComponent->IsHostileToPlayer(SourceTribe);
+	}
+
+	return IsHostileTribePair(
+		SourceTribe,
+		IsValid(SourceTribe) ? SourceTribe->TribeTag : FGameplayTag(),
+		GetCharacterTribeData(CandidateCharacter),
+		GetCharacterTribeTag(CandidateCharacter));
+}
+}
 
 // Sets default values
 AProtoNonPlayerController::AProtoNonPlayerController()
@@ -93,7 +207,33 @@ bool AProtoNonPlayerController::ShouldAttackActor(AActor* CandidateActor) const
 		return ControlledBehavior->GetConfidence() != EProtoConfidence::Cowardly;
 	}
 
+	const AProtoCharacter* ControlledCharacter = GetControlledProtoCharacter();
 	const AProtoCharacter* CandidateCharacter = Cast<AProtoCharacter>(CandidateActor);
+	const UProtoTribeData* ControlledTribe = GetCharacterTribeData(ControlledCharacter);
+	const UProtoTribeData* CandidateTribe = GetCharacterTribeData(CandidateCharacter);
+	const FGameplayTag ControlledTribeTag = GetCharacterTribeTag(ControlledCharacter);
+	const FGameplayTag CandidateTribeTag = GetCharacterTribeTag(CandidateCharacter);
+	const bool bHasTribeContext = (IsValid(ControlledTribe) || ControlledTribeTag.IsValid())
+		&& (IsValid(CandidateTribe) || CandidateTribeTag.IsValid() || IsValid(GetPlayerTribeComponent(CandidateCharacter)));
+	if (bHasTribeContext)
+	{
+		if (ControlledBehavior->IsFrenzied())
+		{
+			return true;
+		}
+
+		const bool bHostileByTribe = IsHostileTribePair(ControlledTribe, ControlledTribeTag, CandidateTribe, CandidateTribeTag)
+			|| IsTribeHostileToActor(ControlledTribe, CandidateCharacter);
+		if (ControlledBehavior->IsVeryAggressiveOrWorse())
+		{
+			return IsValid(ControlledTribe)
+				? bHostileByTribe || !IsSameOrAlliedTribe(ControlledTribe, CandidateTribe)
+				: bHostileByTribe;
+		}
+
+		return bHostileByTribe;
+	}
+
 	const UProtoBehaviorComponent* CandidateBehavior = IsValid(CandidateCharacter) ? CandidateCharacter->GetBehaviorComponent() : nullptr;
 	const EProtoActorRole ControlledActorRole = ControlledBehavior->GetRole();
 	const EProtoActorRole CandidateActorRole = IsValid(CandidateBehavior) ? CandidateBehavior->GetRole() : EProtoActorRole::None;
@@ -175,6 +315,33 @@ bool AProtoNonPlayerController::ShouldAssistAgainstActor(AActor* AllyActor, AAct
 	if (!IsValid(ControlledBehavior) || ControlledBehavior->HelpsNobody())
 	{
 		return false;
+	}
+
+	const AProtoCharacter* ControlledCharacter = GetControlledProtoCharacter();
+	const AProtoCharacter* ThreatCharacter = Cast<AProtoCharacter>(ThreatActor);
+	const UProtoTribeData* ControlledTribe = GetCharacterTribeData(ControlledCharacter);
+	const UProtoTribeData* AllyTribe = GetCharacterTribeData(AllyCharacter);
+	const UProtoTribeData* ThreatTribe = GetCharacterTribeData(ThreatCharacter);
+	const FGameplayTag ControlledTribeTag = GetCharacterTribeTag(ControlledCharacter);
+	const FGameplayTag ThreatTribeTag = GetCharacterTribeTag(ThreatCharacter);
+	if (IsValid(ControlledTribe) && IsValid(AllyTribe))
+	{
+		const bool bProtectsAlly = IsSameOrAlliedTribe(ControlledTribe, AllyTribe);
+		if (!bProtectsAlly)
+		{
+			return false;
+		}
+
+		const bool bThreatIsHostile = IsValid(GetPlayerTribeComponent(ThreatCharacter))
+			? IsTribeHostileToActor(ControlledTribe, ThreatCharacter)
+			: IsHostileTribePair(ControlledTribe, ControlledTribeTag, ThreatTribe, ThreatTribeTag);
+
+		if (ControlledBehavior->HelpsFriendsAndAllies())
+		{
+			return bThreatIsHostile || !IsSameOrAlliedTribe(ControlledTribe, ThreatTribe);
+		}
+
+		return bThreatIsHostile;
 	}
 
 	if (ControlledBehavior->HelpsFriendsAndAllies())
@@ -1319,4 +1486,3 @@ bool AProtoNonPlayerController::TryAttackTarget(AProtoCharacter* TargetCharacter
 
 	return bAppliedDamage;
 }
-

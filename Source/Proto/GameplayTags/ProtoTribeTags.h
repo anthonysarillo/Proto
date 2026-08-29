@@ -7,4 +7,5 @@
 namespace ProtoTribeTags
 {
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Tribe_NonPlayers);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Tribe_Creatures);
 }

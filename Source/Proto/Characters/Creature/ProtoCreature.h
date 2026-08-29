@@ -8,6 +8,7 @@
 
 class UProtoContactableComponent;
 class UProtoBehaviorData;
+class UProtoCreatureData;
 class UProtoEnemyData;
 
 UCLASS()
@@ -26,6 +27,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Creature|Data")
 	UProtoBehaviorData* GetBehaviorData() const { return BehaviorData; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Creature|Data")
+	UProtoCreatureData* GetCreatureData() const { return CreatureData; }
 
 	virtual UProtoEnemyData* GetCombatEnemyData() const override { return EnemyData; }
 
@@ -50,12 +54,15 @@ private:
 	TObjectPtr<UProtoContactableComponent> ContactableComponent;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Data", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoCreatureData> CreatureData = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Data|Overrides", meta=(AllowPrivateAccess="true", AdvancedDisplay))
 	TObjectPtr<UProtoEnemyData> EnemyData = nullptr;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Data", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Data|Overrides", meta=(AllowPrivateAccess="true", AdvancedDisplay))
 	TObjectPtr<UProtoBehaviorData> BehaviorData = nullptr;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Contact", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Contact", meta=(AllowPrivateAccess="true", AdvancedDisplay))
 	bool bAllowContact = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Death", meta=(AllowPrivateAccess="true"))
@@ -64,5 +71,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Creature|Save", meta=(AllowPrivateAccess="true"))
 	FName WorldStateId = NAME_None;
 
+	void ApplyCreatureData();
+	void ApplyStartingLoot();
 	void RefreshDeadContactState();
+
+	bool bStartingLootApplied = false;
 };

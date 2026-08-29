@@ -158,26 +158,13 @@ EProtoRespectStanding UProtoTribeComponent::GetRespectStanding() const
 
 void UProtoTribeComponent::SortKnownTribes()
 {
-	KnownTribes.Sort([](const TObjectPtr<UProtoTribeData>& A, const TObjectPtr<UProtoTribeData>& B)
+	KnownTribes.Sort([](const UProtoTribeData& A, const UProtoTribeData& B)
 	{
-		const UProtoTribeData* TribeA = A.Get();
-		const UProtoTribeData* TribeB = B.Get();
-
-		if (!IsValid(TribeA))
+		if (A.SortOrder != B.SortOrder)
 		{
-			return false;
+			return A.SortOrder < B.SortOrder;
 		}
 
-		if (!IsValid(TribeB))
-		{
-			return true;
-		}
-
-		if (TribeA->SortOrder != TribeB->SortOrder)
-		{
-			return TribeA->SortOrder < TribeB->SortOrder;
-		}
-
-		return TribeA->DisplayName.ToString() < TribeB->DisplayName.ToString();
+		return A.DisplayName.ToString() < B.DisplayName.ToString();
 	});
 }
