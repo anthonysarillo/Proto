@@ -247,7 +247,9 @@ bool UProtoInventoryComponent::TransferAllTo(UProtoInventoryComponent* TargetInv
 	const TArray<FProtoInventoryEntry> ItemsToTransfer = Items;
 	for (const FProtoInventoryEntry& InventoryEntry : ItemsToTransfer)
 	{
-		if (IsValid(InventoryEntry.ItemData) && InventoryEntry.Quantity > 0)
+		if (IsValid(InventoryEntry.ItemData)
+			&& InventoryEntry.ItemData->bShowInInventoryMenu
+			&& InventoryEntry.Quantity > 0)
 		{
 			bTransferredAnything |= TransferItemTo(TargetInventory, InventoryEntry, InventoryEntry.Quantity);
 		}
@@ -299,7 +301,9 @@ bool UProtoInventoryComponent::HasLoot() const
 
 	for (const FProtoInventoryEntry& InventoryEntry : Items)
 	{
-		if (IsValid(InventoryEntry.ItemData) && InventoryEntry.Quantity > 0)
+		if (IsValid(InventoryEntry.ItemData)
+			&& InventoryEntry.ItemData->bShowInInventoryMenu
+			&& InventoryEntry.Quantity > 0)
 		{
 			return true;
 		}

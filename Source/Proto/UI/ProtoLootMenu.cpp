@@ -227,7 +227,9 @@ void UProtoLootMenu::RefreshLoot()
 
 	for (const FProtoInventoryEntry& InventoryEntry : SourceInventory->GetItems())
 	{
-		if (!IsValid(InventoryEntry.ItemData) || InventoryEntry.Quantity <= 0)
+		if (!IsValid(InventoryEntry.ItemData)
+			|| !InventoryEntry.ItemData->bShowInInventoryMenu
+			|| InventoryEntry.Quantity <= 0)
 		{
 			continue;
 		}

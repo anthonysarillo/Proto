@@ -36,6 +36,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item")
 	bool bCanDrop = true;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item|Inventory")
+	bool bShowInInventoryMenu = true;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Item", meta=(ClampMin="0"))
 	float Weight = 0.f;
 

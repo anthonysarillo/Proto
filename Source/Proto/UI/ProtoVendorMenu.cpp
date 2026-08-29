@@ -13,6 +13,7 @@
 #include "Contact/ProtoContactableComponent.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Vendors/ProtoVendorData.h"
+#include "Data/World/ProtoTribeData.h"
 #include "World/Vendors/ProtoVendorComponent.h"
 #include "UI/Popups/ProtoConfirmationPopup.h"
 
@@ -208,7 +209,9 @@ void UProtoVendorMenu::RefreshVendor()
 		VendorItemScrollBox->ClearChildren();
 		for (const FProtoInventoryEntry& InventoryEntry : VendorDisplayEntries)
 		{
-			if (IsValid(InventoryEntry.ItemData) && InventoryEntry.Quantity > 0)
+			if (IsValid(InventoryEntry.ItemData)
+				&& InventoryEntry.ItemData->bShowInInventoryMenu
+				&& InventoryEntry.Quantity > 0)
 			{
 				AddEntryToScrollBox(VendorItemScrollBox, InventoryEntry, false, CalculateBuyPrice(InventoryEntry));
 			}
@@ -220,7 +223,9 @@ void UProtoVendorMenu::RefreshVendor()
 		PlayerItemScrollBox->ClearChildren();
 		for (const FProtoInventoryEntry& InventoryEntry : PlayerDisplayEntries)
 		{
-			if (IsValid(InventoryEntry.ItemData) && InventoryEntry.Quantity > 0)
+			if (IsValid(InventoryEntry.ItemData)
+				&& InventoryEntry.ItemData->bShowInInventoryMenu
+				&& InventoryEntry.Quantity > 0)
 			{
 				AddEntryToScrollBox(PlayerItemScrollBox, InventoryEntry, true, CalculateSellPrice(InventoryEntry));
 			}
