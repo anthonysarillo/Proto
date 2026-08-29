@@ -490,6 +490,20 @@ bool AProtoPlayerController::ShouldAutoSave(EProtoAutoSaveReason AutoSaveReason)
 	}
 }
 
+bool AProtoPlayerController::PrepareTravelSnapshot()
+{
+	UProtoSaveSubsystem* SaveSubsystem = GetGameInstance()
+		? GetGameInstance()->GetSubsystem<UProtoSaveSubsystem>()
+		: nullptr;
+	if (!IsValid(SaveSubsystem))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PrepareTravelSnapshot failed: save subsystem missing."));
+		return false;
+	}
+
+	return SaveSubsystem->PrepareTravelSnapshot(this, SaveCharacterId, SaveCharacterName);
+}
+
 void AProtoPlayerController::CreatePlayerMenu()
 {
 	PlayerMenu = CreateWidget<UProtoPlayerMenu>(this, PlayerMenuClass);

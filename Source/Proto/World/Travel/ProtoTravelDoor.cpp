@@ -183,6 +183,11 @@ bool AProtoTravelDoor::Travel(AActor* ContactingActor)
 		}
 	}
 
+	if (IsValid(ProtoPlayerController))
+	{
+		ProtoPlayerController->PrepareTravelSnapshot();
+	}
+
 	if (bAutoSaveBeforeTravel && IsValid(ProtoPlayerController))
 	{
 		ProtoPlayerController->TryAutoSave(EProtoAutoSaveReason::Travel);

@@ -15,6 +15,7 @@
 #include "Characters/Player/Components/ProtoQuestComponent.h"
 #include "Characters/Player/Components/ProtoRespectComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
+#include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
@@ -108,6 +109,42 @@ bool UProtoSaveSubsystem::LoadSave(APlayerController* PlayerController, const FS
 	}
 
 	return ApplySaveGame(PlayerController, SaveGame);
+}
+
+bool UProtoSaveSubsystem::PrepareTravelSnapshot(APlayerController* PlayerController, const FString& CharacterId,
+	const FString& CharacterName)
+{
+	PendingTravelSnapshot = BuildSaveGame(
+		PlayerController,
+		CharacterId,
+		CharacterName,
+		EProtoSaveSlotType::Auto,
+		0,
+		TEXT("TravelSnapshot"));
+
+	if (!IsValid(PendingTravelSnapshot))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PrepareTravelSnapshot failed."));
+		return false;
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("Prepared travel snapshot for %s."), *PendingTravelSnapshot->Metadata.CharacterName);
+	return true;
+}
+
+bool UProtoSaveSubsystem::ApplyPendingTravelSnapshot(APlayerController* PlayerController)
+{
+	if (!IsValid(PendingTravelSnapshot))
+	{
+		return false;
+	}
+
+	const UProtoSaveGame* TravelSnapshot = PendingTravelSnapshot;
+	PendingTravelSnapshot = nullptr;
+
+	const bool bApplied = ApplySaveGame(PlayerController, TravelSnapshot, false);
+	UE_LOG(LogTemp, Log, TEXT("Applied pending travel snapshot. Success=%s."), bApplied ? TEXT("true") : TEXT("false"));
+	return bApplied;
 }
 
 void UProtoSaveSubsystem::SetPendingLoadSlot(const FString& SlotName)
@@ -534,7 +571,7 @@ UProtoSaveGame* UProtoSaveSubsystem::BuildSaveGame(APlayerController* PlayerCont
 	return SaveGame;
 }
 
-bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, const UProtoSaveGame* SaveGame)
+bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, const UProtoSaveGame* SaveGame, bool bRestorePlayerLocation)
 {
 	if (!IsValid(PlayerController) || !IsValid(SaveGame))
 	{
@@ -547,7 +584,15 @@ bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, con
 		return false;
 	}
 
-	Player->SetActorLocation(SaveGame->Metadata.PlayerLocation, false, nullptr, ETeleportType::TeleportPhysics);
+	if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(PlayerController))
+	{
+		ProtoPlayerController->SetSaveCharacterIdentity(SaveGame->Metadata.CharacterId, SaveGame->Metadata.CharacterName);
+	}
+
+	if (bRestorePlayerLocation)
+	{
+		Player->SetActorLocation(SaveGame->Metadata.PlayerLocation, false, nullptr, ETeleportType::TeleportPhysics);
+	}
 
 	if (UWorld* World = PlayerController->GetWorld())
 	{

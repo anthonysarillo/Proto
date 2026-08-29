@@ -90,20 +90,26 @@ void AProtoGameModeBase::BeginPlay()
 	UProtoSaveSubsystem* SaveSubsystem = GetGameInstance()
 		? GetGameInstance()->GetSubsystem<UProtoSaveSubsystem>()
 		: nullptr;
-	if (!IsValid(SaveSubsystem) || !SaveSubsystem->HasPendingLoadSlot())
-	{
-		return;
-	}
-
-	FString PendingSlotName;
-	if (!SaveSubsystem->ConsumePendingLoadSlot(PendingSlotName))
+	if (!IsValid(SaveSubsystem))
 	{
 		return;
 	}
 
 	AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(UGameplayStatics::GetPlayerController(this, 0));
-	if (IsValid(ProtoPlayerController))
+	if (!IsValid(ProtoPlayerController))
+	{
+		return;
+	}
+
+	FString PendingSlotName;
+	if (SaveSubsystem->ConsumePendingLoadSlot(PendingSlotName))
 	{
 		SaveSubsystem->LoadSave(ProtoPlayerController, PendingSlotName);
+		return;
+	}
+
+	if (SaveSubsystem->HasPendingTravelSnapshot())
+	{
+		SaveSubsystem->ApplyPendingTravelSnapshot(ProtoPlayerController);
 	}
 }

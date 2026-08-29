@@ -30,6 +30,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Save")
 	bool LoadSave(APlayerController* PlayerController, const FString& SlotName);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Save|Travel")
+	bool PrepareTravelSnapshot(APlayerController* PlayerController, const FString& CharacterId, const FString& CharacterName);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Save|Travel")
+	bool HasPendingTravelSnapshot() const { return IsValid(PendingTravelSnapshot); }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Save|Travel")
+	bool ApplyPendingTravelSnapshot(APlayerController* PlayerController);
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Save")
 	void SetPendingLoadSlot(const FString& SlotName);
 
@@ -72,7 +81,7 @@ public:
 private:
 	bool SaveToSlot(APlayerController* PlayerController, const FString& CharacterId, const FString& CharacterName, EProtoSaveSlotType SlotType, int32 SaveIndex);
 	UProtoSaveGame* BuildSaveGame(APlayerController* PlayerController, const FString& CharacterId, const FString& CharacterName, EProtoSaveSlotType SlotType, int32 SaveIndex, const FString& SlotName);
-	bool ApplySaveGame(APlayerController* PlayerController, const UProtoSaveGame* SaveGame);
+	bool ApplySaveGame(APlayerController* PlayerController, const UProtoSaveGame* SaveGame, bool bRestorePlayerLocation = true);
 	FProtoSavedWorldState BuildWorldState(UWorld* World) const;
 	void ApplyWorldState(UWorld* World, const FProtoSavedWorldState& WorldState);
 	FName GetCurrentMapName(UWorld* World) const;
@@ -92,6 +101,9 @@ private:
 
 	UPROPERTY()
 	FString PendingLoadSlotName;
+
+	UPROPERTY()
+	TObjectPtr<UProtoSaveGame> PendingTravelSnapshot;
 
 	UPROPERTY()
 	TArray<FName> DestroyedWorldItemIds;

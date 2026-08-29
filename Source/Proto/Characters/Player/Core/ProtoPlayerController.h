@@ -113,6 +113,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Save")
 	bool ShouldAutoSave(EProtoAutoSaveReason AutoSaveReason) const;
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Save|Travel")
+	bool PrepareTravelSnapshot();
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Time")
 	bool WaitHours(int32 Hours);
 
