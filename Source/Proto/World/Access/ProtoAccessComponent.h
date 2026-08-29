@@ -95,6 +95,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Access")
 	FProtoAccessResult TryAccess(AActor* AccessingActor);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Access|Crime")
+	void ReportTheft(AActor* StealingActor, AActor* TheftTargetActor = nullptr) const;
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Access|Save")
 	FProtoSavedAccessState MakeSaveData() const;
 

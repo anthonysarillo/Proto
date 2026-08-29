@@ -86,6 +86,41 @@ UProtoEventData* ResolveUnwitnessedIllegalAccessEvent(const UProtoAccessData* Ac
 
 	return IsValid(AccessData->CrimeData) ? AccessData->CrimeData->UnwitnessedIllegalAccessEvent.Get() : nullptr;
 }
+
+UProtoEventData* ResolveWitnessedTheftEvent(const UProtoAccessData* AccessData)
+{
+	if (!IsValid(AccessData))
+	{
+		return nullptr;
+	}
+
+	if (IsValid(AccessData->WitnessedCrimeEvent.Get()))
+	{
+		return AccessData->WitnessedCrimeEvent.Get();
+	}
+
+	if (IsValid(AccessData->CrimeData) && IsValid(AccessData->CrimeData->WitnessedTheftEvent.Get()))
+	{
+		return AccessData->CrimeData->WitnessedTheftEvent.Get();
+	}
+
+	return AccessData->EventToRecordOnIllegalAccess.Get();
+}
+
+UProtoEventData* ResolveUnwitnessedTheftEvent(const UProtoAccessData* AccessData)
+{
+	if (!IsValid(AccessData))
+	{
+		return nullptr;
+	}
+
+	if (IsValid(AccessData->UnwitnessedCrimeEvent.Get()))
+	{
+		return AccessData->UnwitnessedCrimeEvent.Get();
+	}
+
+	return IsValid(AccessData->CrimeData) ? AccessData->CrimeData->UnwitnessedTheftEvent.Get() : nullptr;
+}
 }
 
 UProtoAccessComponent::UProtoAccessComponent()
@@ -301,6 +336,26 @@ FProtoAccessResult UProtoAccessComponent::TryAccess(AActor* AccessingActor)
 	}
 
 	return Result;
+}
+
+void UProtoAccessComponent::ReportTheft(AActor* StealingActor, AActor* TheftTargetActor) const
+{
+	if (!IsOwned() || !IsValid(StealingActor) || !IsValid(AccessData))
+	{
+		return;
+	}
+
+	const UProtoCrimeData* SourceCrimeData = AccessData->CrimeData;
+	UProtoCrimeFunctionLibrary::ReportCrime(
+		GetOwner(),
+		StealingActor,
+		IsValid(TheftTargetActor) ? TheftTargetActor : GetOwner(),
+		ResolveAccessCrimeOwnerTribe(AccessData),
+		ResolveWitnessedTheftEvent(AccessData),
+		ResolveUnwitnessedTheftEvent(AccessData),
+		IsValid(SourceCrimeData) ? SourceCrimeData->WitnessRadius : AccessData->CrimeWitnessRadius,
+		IsValid(SourceCrimeData) ? SourceCrimeData->bRequiresLineOfSight : AccessData->bCrimeRequiresLineOfSight,
+		IsValid(SourceCrimeData) ? SourceCrimeData->bAlertWitnesses : AccessData->bAlertWitnessesOnCrime);
 }
 
 FProtoSavedAccessState UProtoAccessComponent::MakeSaveData() const

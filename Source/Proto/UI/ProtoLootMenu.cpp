@@ -8,7 +8,79 @@
 #include "Components/ScrollBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Contact/ProtoContactableComponent.h"
+#include "Data/Crime/ProtoCrimeData.h"
+#include "Data/Events/ProtoEventData.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/World/ProtoEnemyData.h"
+#include "Data/World/ProtoTribeData.h"
+#include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
+#include "World/Access/ProtoAccessComponent.h"
+
+namespace
+{
+FGameplayTag ResolveCorpseLootOwnerTribe(const UProtoEnemyData* EnemyData)
+{
+	if (!IsValid(EnemyData))
+	{
+		return FGameplayTag();
+	}
+
+	if (EnemyData->TribeTag.IsValid())
+	{
+		return EnemyData->TribeTag;
+	}
+
+	if (IsValid(EnemyData->TribeData.Get()) && EnemyData->TribeData->TribeTag.IsValid())
+	{
+		return EnemyData->TribeData->TribeTag;
+	}
+
+	if (IsValid(EnemyData->CrimeData))
+	{
+		if (EnemyData->CrimeData->OwnerTribe.IsValid())
+		{
+			return EnemyData->CrimeData->OwnerTribe;
+		}
+
+		if (IsValid(EnemyData->CrimeData->OwnerTribeData.Get()))
+		{
+			return EnemyData->CrimeData->OwnerTribeData->TribeTag;
+		}
+	}
+
+	return FGameplayTag();
+}
+
+UProtoEventData* ResolveWitnessedCorpseLootEvent(const UProtoEnemyData* EnemyData)
+{
+	if (!IsValid(EnemyData))
+	{
+		return nullptr;
+	}
+
+	if (IsValid(EnemyData->WitnessedCorpseLootEvent.Get()))
+	{
+		return EnemyData->WitnessedCorpseLootEvent.Get();
+	}
+
+	return IsValid(EnemyData->CrimeData) ? EnemyData->CrimeData->WitnessedTheftEvent.Get() : nullptr;
+}
+
+UProtoEventData* ResolveUnwitnessedCorpseLootEvent(const UProtoEnemyData* EnemyData)
+{
+	if (!IsValid(EnemyData))
+	{
+		return nullptr;
+	}
+
+	if (IsValid(EnemyData->UnwitnessedCorpseLootEvent.Get()))
+	{
+		return EnemyData->UnwitnessedCorpseLootEvent.Get();
+	}
+
+	return IsValid(EnemyData->CrimeData) ? EnemyData->CrimeData->UnwitnessedTheftEvent.Get() : nullptr;
+}
+}
 
 void UProtoLootEntryWidget::NativeOnInitialized()
 {
@@ -234,7 +306,10 @@ void UProtoLootMenu::HandleTakeAllButtonClicked()
 		return;
 	}
 
-	SourceInventory->TransferAllTo(TargetInventory);
+	if (SourceInventory->TransferAllTo(TargetInventory))
+	{
+		ReportLootTheftIfNeeded();
+	}
 	RefreshLoot();
 }
 
@@ -258,11 +333,15 @@ void UProtoLootMenu::HandleLootEntryClicked(FProtoLootEntry LootEntry)
 		if (CurrencyToTransfer > 0 && TargetInventory->AddCurrency(CurrencyToTransfer))
 		{
 			SourceInventory->RemoveCurrency(CurrencyToTransfer);
+			ReportLootTheftIfNeeded();
 		}
 	}
 	else
 	{
-		SourceInventory->TransferItemTo(TargetInventory, LootEntry.InventoryEntry, LootEntry.InventoryEntry.Quantity);
+		if (SourceInventory->TransferItemTo(TargetInventory, LootEntry.InventoryEntry, LootEntry.InventoryEntry.Quantity))
+		{
+			ReportLootTheftIfNeeded();
+		}
 	}
 
 	RefreshLoot();
@@ -271,4 +350,45 @@ void UProtoLootMenu::HandleLootEntryClicked(FProtoLootEntry LootEntry)
 void UProtoLootMenu::HandleLootSourceInventoryChanged()
 {
 	RefreshLoot();
+}
+
+void UProtoLootMenu::ReportLootTheftIfNeeded() const
+{
+	AActor* LootingActor = LootingCharacter.Get();
+	if (!IsValid(LootSource) || !IsValid(LootingActor))
+	{
+		return;
+	}
+
+	if (const UProtoAccessComponent* AccessComponent = LootSource->FindComponentByClass<UProtoAccessComponent>())
+	{
+		AccessComponent->ReportTheft(LootingActor, LootSource);
+		return;
+	}
+
+	const AProtoCharacter* CorpseCharacter = Cast<AProtoCharacter>(LootSource);
+	if (IsValid(CorpseCharacter) && CorpseCharacter->IsDead())
+	{
+		ReportCorpseLootTheftIfNeeded(CorpseCharacter->GetCombatEnemyData());
+	}
+}
+
+void UProtoLootMenu::ReportCorpseLootTheftIfNeeded(const UProtoEnemyData* EnemyData) const
+{
+	if (!IsValid(EnemyData) || !EnemyData->bCorpseLootIsCrime || !IsValid(LootingCharacter) || !IsValid(LootSource))
+	{
+		return;
+	}
+
+	const UProtoCrimeData* SourceCrimeData = EnemyData->CrimeData;
+	UProtoCrimeFunctionLibrary::ReportCrime(
+		LootSource,
+		LootingCharacter,
+		LootSource,
+		ResolveCorpseLootOwnerTribe(EnemyData),
+		ResolveWitnessedCorpseLootEvent(EnemyData),
+		ResolveUnwitnessedCorpseLootEvent(EnemyData),
+		IsValid(SourceCrimeData) ? SourceCrimeData->WitnessRadius : EnemyData->CrimeWitnessRadius,
+		IsValid(SourceCrimeData) ? SourceCrimeData->bRequiresLineOfSight : EnemyData->bCrimeRequiresLineOfSight,
+		IsValid(SourceCrimeData) ? SourceCrimeData->bAlertWitnesses : EnemyData->bAlertWitnessesOnCrime);
 }

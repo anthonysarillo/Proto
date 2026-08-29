@@ -173,9 +173,6 @@ void AProtoCreature::Die(AActor* DeathInstigator)
 		Controller->StopMovement();
 	}
 
-	AddDeathCurrencyLoot(EnemyData);
-	ApplyEnemyCorpseLootRules(EnemyData);
-
 	if (IsValid(CreatureData) && !CreatureData->bStartingCurrencyLootableOnDeath && CreatureData->StartingCurrency > 0)
 	{
 		if (UProtoInventoryComponent* CreatureInventory = GetInventoryComponent())
@@ -201,6 +198,9 @@ void AProtoCreature::Die(AActor* DeathInstigator)
 			}
 		}
 	}
+
+	AddDeathCurrencyLoot(EnemyData);
+	ApplyEnemyCorpseLootRules(EnemyData);
 
 	if (IsValid(ContactableComponent))
 	{

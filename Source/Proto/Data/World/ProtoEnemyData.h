@@ -82,6 +82,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death", meta=(EditCondition="bCanBeLooted"))
 	FText DeathContactActionText = NSLOCTEXT("ProtoEnemyData", "DefaultDeathContactAction", "E) Loot");
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death|Crime", meta=(EditCondition="bCanBeLooted"))
+	bool bCorpseLootIsCrime = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death|Crime", meta=(EditCondition="bCorpseLootIsCrime"))
+	TObjectPtr<UProtoEventData> WitnessedCorpseLootEvent = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death|Crime", meta=(EditCondition="bCorpseLootIsCrime"))
+	TObjectPtr<UProtoEventData> UnwitnessedCorpseLootEvent = nullptr;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death")
 	bool bPersistCorpse = true;
 

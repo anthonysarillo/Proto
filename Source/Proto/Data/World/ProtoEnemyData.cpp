@@ -56,6 +56,19 @@ TArray<FText> UProtoEnemyData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "InvalidCorpseLifetime", "CorpseLifetime must be greater than 0 when bPersistCorpse is false."));
 	}
 
+	if (bCorpseLootIsCrime && !TribeTag.IsValid() && (!IsValid(TribeData.Get()) || !TribeData->TribeTag.IsValid()) && !IsValid(CrimeData))
+	{
+		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "CorpseLootCrimeMissingOwner", "Corpse loot is a crime but no TribeTag, TribeData, or CrimeData is set."));
+	}
+
+	if (bCorpseLootIsCrime
+		&& !IsValid(CrimeData)
+		&& !IsValid(WitnessedCorpseLootEvent.Get())
+		&& !IsValid(UnwitnessedCorpseLootEvent.Get()))
+	{
+		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "CorpseLootCrimeMissingEvents", "Corpse loot is a crime but no corpse loot crime events are set."));
+	}
+
 	if (IsValid(EventToRecordWhenDamagedByPlayer) && !EventToRecordWhenDamagedByPlayer->EventTag.IsValid())
 	{
 		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "DamageEventMissingTag", "EventToRecordWhenDamagedByPlayer has no valid EventTag."));

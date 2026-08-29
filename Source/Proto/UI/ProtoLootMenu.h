@@ -9,6 +9,7 @@
 
 class AProtoCharacter;
 class AActor;
+class UProtoEnemyData;
 class UButton;
 class UScrollBox;
 class UTextBlock;
@@ -121,6 +122,8 @@ private:
 
 	UProtoInventoryComponent* GetLootSourceInventory() const;
 	UProtoInventoryComponent* GetLootingInventory() const;
+	void ReportLootTheftIfNeeded() const;
+	void ReportCorpseLootTheftIfNeeded(const UProtoEnemyData* EnemyData) const;
 	void CloseIfEmpty();
 	void DisableLootSourceContactIfEmpty() const;
 
