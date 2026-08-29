@@ -108,6 +108,7 @@ protected:
 	void ApplyDeadCollisionForContact();
 	void AwardKillExperience(AActor* DeathInstigator, const UProtoEnemyData* EnemyData) const;
 	void AddDeathCurrencyLoot(const UProtoEnemyData* EnemyData);
+	void ApplyEnemyCorpseLootRules(const UProtoEnemyData* EnemyData);
 	void ReportKillChallengeCredit(AActor* DeathInstigator, const UProtoEnemyData* EnemyData, EProtoEnemyType FallbackEnemyType) const;
 	void RecordPlayerEnemyEvent(AActor* EventInstigator, UProtoEventData* EventData) const;
 	void RecordPlayerEnemyDeathEvent(AActor* EventInstigator, const UProtoEnemyData* EnemyData) const;
@@ -166,6 +167,8 @@ private:
 	void ApplyDeathRagdollImpulse(float ImpulseMultiplier);
 	void ApplyNonRagdollDeathPose();
 	void ScheduleCorpseCleanup(const UProtoEnemyData* EnemyData);
+	void AddEquippedItemsToCorpseLoot();
+	void RemoveEquippedItemsFromCorpseLoot();
 	
 	
 };

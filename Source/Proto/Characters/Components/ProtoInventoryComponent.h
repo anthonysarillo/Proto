@@ -100,6 +100,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
 	bool TransferAllTo(UProtoInventoryComponent* TargetInventory);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
+	void ClearItems();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Currency")
+	void ClearCurrency();
+
 	UFUNCTION(BlueprintPure, Category="Proto|Inventory")
 	bool HasLoot() const;
 

@@ -97,5 +97,9 @@ private:
 	void ApplyEnemyDataAppearance();
 	void ApplyStartingPossessions();
 	void RemoveNonLootableStartingPossessions();
+
+	UFUNCTION()
+	void HandleInventoryChanged();
+
 	void RefreshDeadContactState();
 };

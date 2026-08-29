@@ -268,6 +268,28 @@ bool UProtoInventoryComponent::TransferAllTo(UProtoInventoryComponent* TargetInv
 	return bTransferredAnything;
 }
 
+void UProtoInventoryComponent::ClearItems()
+{
+	if (Items.IsEmpty())
+	{
+		return;
+	}
+
+	Items.Reset();
+	BroadcastInventoryChanged();
+}
+
+void UProtoInventoryComponent::ClearCurrency()
+{
+	if (Currency <= 0)
+	{
+		return;
+	}
+
+	Currency = 0;
+	OnCurrencyChanged.Broadcast(Currency);
+}
+
 bool UProtoInventoryComponent::HasLoot() const
 {
 	if (Currency > 0)

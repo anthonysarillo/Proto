@@ -118,6 +118,15 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
 	float GetEquippedWeaponConditionPercent() const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Armor")
+	float GetEquippedBodyArmorCondition() const { return EquippedBodyArmorCondition; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Armor")
+	float GetEquippedHeadwearCondition() const { return EquippedHeadwearCondition; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Armor")
+	float GetEquippedFullBodyArmorCondition() const { return EquippedFullBodyArmorCondition; }
+
 	UFUNCTION(BlueprintPure, Category="Proto|Equipment|Condition")
 	float GetLowestEquippedArmorConditionPercent() const;
 

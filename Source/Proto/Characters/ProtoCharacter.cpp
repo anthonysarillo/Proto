@@ -12,6 +12,8 @@
 #include "Data/World/ProtoTribeData.h"
 #include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
+#include "Data/Items/ProtoArmorData.h"
+#include "Data/Items/ProtoWeaponData.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
 #include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
 #include "GAS/ProtoAbilitySystemComponent.h"
@@ -410,7 +412,7 @@ void AProtoCharacter::AwardKillExperience(AActor* DeathInstigator, const UProtoE
 
 void AProtoCharacter::AddDeathCurrencyLoot(const UProtoEnemyData* EnemyData)
 {
-	if (!IsValid(EnemyData) || !EnemyData->bAwardCurrencyOnDeath || EnemyData->CurrencyReward <= 0)
+	if (!IsValid(EnemyData) || !EnemyData->bCanBeLooted || !EnemyData->bDropsCurrency || !EnemyData->bAwardCurrencyOnDeath || EnemyData->CurrencyReward <= 0)
 	{
 		return;
 	}
@@ -425,6 +427,35 @@ void AProtoCharacter::AddDeathCurrencyLoot(const UProtoEnemyData* EnemyData)
 		*GetNameSafe(this),
 		EnemyData->CurrencyReward,
 		*GetNameSafe(EnemyData));
+}
+
+void AProtoCharacter::ApplyEnemyCorpseLootRules(const UProtoEnemyData* EnemyData)
+{
+	UProtoInventoryComponent* CorpseInventory = GetInventoryComponent();
+	if (!IsValid(CorpseInventory))
+	{
+		return;
+	}
+
+	if (IsValid(EnemyData) && (!EnemyData->bCanBeLooted || !EnemyData->bDropsCurrency))
+	{
+		CorpseInventory->ClearCurrency();
+	}
+
+	if (IsValid(EnemyData) && (!EnemyData->bCanBeLooted || !EnemyData->bDropsInventory))
+	{
+		CorpseInventory->ClearItems();
+	}
+
+	if (!IsValid(EnemyData) || (EnemyData->bCanBeLooted && (EnemyData->bDropsEquippedWeapon || EnemyData->bDropsEquippedArmor)))
+	{
+		AddEquippedItemsToCorpseLoot();
+	}
+
+	if (IsValid(EnemyData) && (!EnemyData->bCanBeLooted || !EnemyData->bDropsEquippedWeapon || !EnemyData->bDropsEquippedArmor))
+	{
+		RemoveEquippedItemsFromCorpseLoot();
+	}
 }
 
 void AProtoCharacter::ReportKillChallengeCredit(AActor* DeathInstigator, const UProtoEnemyData* EnemyData, EProtoEnemyType FallbackEnemyType) const
@@ -616,6 +647,92 @@ void AProtoCharacter::ScheduleCorpseCleanup(const UProtoEnemyData* EnemyData)
 	}
 
 	SetLifeSpan(EnemyData->CorpseLifetime);
+}
+
+void AProtoCharacter::AddEquippedItemsToCorpseLoot()
+{
+	UProtoInventoryComponent* CorpseInventory = GetInventoryComponent();
+	UProtoEquipmentComponent* CorpseEquipment = GetEquipmentComponent();
+	if (!IsValid(CorpseInventory) || !IsValid(CorpseEquipment))
+	{
+		return;
+	}
+
+	if (UProtoWeaponData* EquippedWeaponData = CorpseEquipment->GetEquippedWeaponData())
+	{
+		FProtoInventoryEntry ExistingEntry;
+		if (!CorpseInventory->GetInventoryEntry(EquippedWeaponData, ExistingEntry))
+		{
+			CorpseInventory->AddItemWithInstanceData(
+				EquippedWeaponData,
+				1,
+				CorpseEquipment->GetEquippedWeaponClipAmmo(),
+				CorpseEquipment->GetEquippedWeaponCondition());
+		}
+	}
+
+	if (UProtoArmorData* FullBodyArmorData = CorpseEquipment->GetEquippedFullBodyArmorData())
+	{
+		FProtoInventoryEntry ExistingEntry;
+		if (!CorpseInventory->GetInventoryEntry(FullBodyArmorData, ExistingEntry))
+		{
+			CorpseInventory->AddItemWithInstanceData(
+				FullBodyArmorData,
+				1,
+				INDEX_NONE,
+				CorpseEquipment->GetEquippedFullBodyArmorCondition());
+		}
+		return;
+	}
+
+	if (UProtoArmorData* BodyArmorData = CorpseEquipment->GetEquippedBodyArmorData())
+	{
+		FProtoInventoryEntry ExistingEntry;
+		if (!CorpseInventory->GetInventoryEntry(BodyArmorData, ExistingEntry))
+		{
+			CorpseInventory->AddItemWithInstanceData(
+				BodyArmorData,
+				1,
+				INDEX_NONE,
+				CorpseEquipment->GetEquippedBodyArmorCondition());
+		}
+	}
+
+	if (UProtoArmorData* HeadwearData = CorpseEquipment->GetEquippedHeadwearData())
+	{
+		FProtoInventoryEntry ExistingEntry;
+		if (!CorpseInventory->GetInventoryEntry(HeadwearData, ExistingEntry))
+		{
+			CorpseInventory->AddItemWithInstanceData(
+				HeadwearData,
+				1,
+				INDEX_NONE,
+				CorpseEquipment->GetEquippedHeadwearCondition());
+		}
+	}
+}
+
+void AProtoCharacter::RemoveEquippedItemsFromCorpseLoot()
+{
+	const UProtoEnemyData* EnemyData = GetCombatEnemyData();
+	UProtoInventoryComponent* CorpseInventory = GetInventoryComponent();
+	UProtoEquipmentComponent* CorpseEquipment = GetEquipmentComponent();
+	if (!IsValid(CorpseInventory) || !IsValid(CorpseEquipment) || !IsValid(EnemyData))
+	{
+		return;
+	}
+
+	if (!EnemyData->bDropsEquippedWeapon)
+	{
+		CorpseInventory->RemoveItem(CorpseEquipment->GetEquippedWeaponData(), 1);
+	}
+
+	if (!EnemyData->bDropsEquippedArmor)
+	{
+		CorpseInventory->RemoveItem(CorpseEquipment->GetEquippedFullBodyArmorData(), 1);
+		CorpseInventory->RemoveItem(CorpseEquipment->GetEquippedBodyArmorData(), 1);
+		CorpseInventory->RemoveItem(CorpseEquipment->GetEquippedHeadwearData(), 1);
+	}
 }
 
 

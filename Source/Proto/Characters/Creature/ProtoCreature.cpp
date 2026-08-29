@@ -36,6 +36,11 @@ void AProtoCreature::BeginPlay()
 	ApplyCreatureData();
 	ApplyStartingLoot();
 
+	if (UProtoInventoryComponent* CreatureInventory = GetInventoryComponent())
+	{
+		CreatureInventory->OnInventoryChanged.AddUniqueDynamic(this, &ThisClass::HandleInventoryChanged);
+	}
+
 	if (UProtoBehaviorComponent* CharacterBehavior = GetBehaviorComponent())
 	{
 		CharacterBehavior->SetBehaviorData(BehaviorData);
@@ -169,6 +174,7 @@ void AProtoCreature::Die(AActor* DeathInstigator)
 	}
 
 	AddDeathCurrencyLoot(EnemyData);
+	ApplyEnemyCorpseLootRules(EnemyData);
 
 	if (IsValid(CreatureData) && !CreatureData->bStartingCurrencyLootableOnDeath && CreatureData->StartingCurrency > 0)
 	{
@@ -248,6 +254,14 @@ void AProtoCreature::ApplyCreatureSaveData(const FProtoSavedCharacterActorState&
 				SaveData.LastKnownTargetLocation,
 				static_cast<EProtoNonPlayerBehaviorState>(SaveData.SavedBehaviorState));
 		}
+	}
+}
+
+void AProtoCreature::HandleInventoryChanged()
+{
+	if (IsDead())
+	{
+		RefreshDeadContactState();
 	}
 }
 

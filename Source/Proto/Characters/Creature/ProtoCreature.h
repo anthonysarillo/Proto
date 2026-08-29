@@ -73,6 +73,10 @@ private:
 
 	void ApplyCreatureData();
 	void ApplyStartingLoot();
+
+	UFUNCTION()
+	void HandleInventoryChanged();
+
 	void RefreshDeadContactState();
 
 	bool bStartingLootApplied = false;

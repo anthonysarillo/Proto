@@ -64,6 +64,11 @@ void AProtoNonPlayer::BeginPlay()
 	ApplyNonPlayerData();
 	ApplyEnemyDataAppearance();
 	ApplyStartingPossessions();
+
+	if (UProtoInventoryComponent* NonPlayerInventory = GetInventoryComponent())
+	{
+		NonPlayerInventory->OnInventoryChanged.AddUniqueDynamic(this, &ThisClass::HandleInventoryChanged);
+	}
 }
 
 void AProtoNonPlayer::Die(AActor* DeathInstigator)
@@ -82,6 +87,7 @@ void AProtoNonPlayer::Die(AActor* DeathInstigator)
 
 	RemoveNonLootableStartingPossessions();
 	AddDeathCurrencyLoot(EnemyData);
+	ApplyEnemyCorpseLootRules(EnemyData);
 
 	if (IsValid(ContactableComponent))
 	{
@@ -357,6 +363,14 @@ void AProtoNonPlayer::RemoveNonLootableStartingPossessions()
 				NonPlayerInventory->RemoveItem(NonPlayerData->StartingHeadwear, 1);
 			}
 		}
+	}
+}
+
+void AProtoNonPlayer::HandleInventoryChanged()
+{
+	if (IsDead())
+	{
+		RefreshDeadContactState();
 	}
 }
 

@@ -67,6 +67,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death")
 	bool bCanBeLooted = true;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death|Loot", meta=(EditCondition="bCanBeLooted"))
+	bool bDropsInventory = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death|Loot", meta=(EditCondition="bCanBeLooted"))
+	bool bDropsEquippedWeapon = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death|Loot", meta=(EditCondition="bCanBeLooted"))
+	bool bDropsEquippedArmor = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death|Loot", meta=(EditCondition="bCanBeLooted"))
+	bool bDropsCurrency = true;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death", meta=(EditCondition="bCanBeLooted"))
 	FText DeathContactActionText = NSLOCTEXT("ProtoEnemyData", "DefaultDeathContactAction", "E) Loot");
 
