@@ -41,6 +41,21 @@ TArray<FText> UProtoEnemyData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "MissingCurrencyReward", "bAwardCurrencyOnDeath is true but CurrencyReward is 0."));
 	}
 
+	if (DeathImpulseMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "InvalidDeathImpulseMultiplier", "DeathImpulseMultiplier cannot be negative."));
+	}
+
+	if (bCanBeLooted && DeathContactActionText.IsEmpty())
+	{
+		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "MissingDeathContactActionText", "bCanBeLooted is true but DeathContactActionText is empty."));
+	}
+
+	if (!bPersistCorpse && CorpseLifetime <= 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "InvalidCorpseLifetime", "CorpseLifetime must be greater than 0 when bPersistCorpse is false."));
+	}
+
 	if (IsValid(EventToRecordWhenDamagedByPlayer) && !EventToRecordWhenDamagedByPlayer->EventTag.IsValid())
 	{
 		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "DamageEventMissingTag", "EventToRecordWhenDamagedByPlayer has no valid EventTag."));

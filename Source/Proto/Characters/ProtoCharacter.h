@@ -105,11 +105,14 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+	void ApplyDeadCollisionForContact();
 	void AwardKillExperience(AActor* DeathInstigator, const UProtoEnemyData* EnemyData) const;
 	void AddDeathCurrencyLoot(const UProtoEnemyData* EnemyData);
 	void ReportKillChallengeCredit(AActor* DeathInstigator, const UProtoEnemyData* EnemyData, EProtoEnemyType FallbackEnemyType) const;
 	void RecordPlayerEnemyEvent(AActor* EventInstigator, UProtoEventData* EventData) const;
 	void RecordPlayerEnemyDeathEvent(AActor* EventInstigator, const UProtoEnemyData* EnemyData) const;
+	bool CanEnemyCorpseBeLooted(const UProtoEnemyData* EnemyData) const;
+	FText GetEnemyCorpseContactActionText(const UProtoEnemyData* EnemyData) const;
 
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Character|Components", meta=(AllowPrivateAccess="true"))
@@ -160,7 +163,9 @@ private:
 	void BindDeathDelegates();
 	void UnbindDeathDelegates();
 	void HandleHealthChanged(const FOnAttributeChangeData& ChangeData);
-	void ApplyDeathRagdollImpulse();
+	void ApplyDeathRagdollImpulse(float ImpulseMultiplier);
+	void ApplyNonRagdollDeathPose();
+	void ScheduleCorpseCleanup(const UProtoEnemyData* EnemyData);
 	
 	
 };

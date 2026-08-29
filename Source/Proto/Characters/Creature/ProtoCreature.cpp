@@ -14,7 +14,6 @@
 #include "Engine/EngineTypes.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
-#include "Data/Items/ProtoWeaponData.h"
 
 AProtoCreature::AProtoCreature()
 {
@@ -260,13 +259,14 @@ void AProtoCreature::RefreshDeadContactState()
 	}
 
 	const bool bHasLoot = IsValid(GetInventoryComponent()) && GetInventoryComponent()->HasLoot();
+	const bool bCanLootCorpse = bHasLoot && CanEnemyCorpseBeLooted(EnemyData);
 	const FText CreatureName = IsValid(EnemyData) && !EnemyData->DisplayName.IsEmpty()
 		? EnemyData->DisplayName
 		: ContactableComponent->GetDisplayName();
 	ContactableComponent->SetRuntimeContactInfo(
 		EProtoContactableType::Creature,
 		CreatureName,
-		bHasLoot ? NSLOCTEXT("ProtoCreature", "LootDeadCreatureAction", "E) Loot") : FText::GetEmpty(),
+		bCanLootCorpse ? GetEnemyCorpseContactActionText(EnemyData) : FText::GetEmpty(),
 		FText::GetEmpty(),
-		bHasLoot);
+		bCanLootCorpse);
 }

@@ -195,7 +195,17 @@ void AProtoCharacter::Die(AActor* DeathInstigator)
 		Controller->StopMovement();
 	}
 
-	ApplyDeathRagdollImpulse();
+	const UProtoEnemyData* EnemyData = GetCombatEnemyData();
+	if (!IsValid(EnemyData) || EnemyData->bCanRagdoll)
+	{
+		ApplyDeathRagdollImpulse(IsValid(EnemyData) ? EnemyData->DeathImpulseMultiplier : 1.f);
+	}
+	else
+	{
+		ApplyNonRagdollDeathPose();
+	}
+
+	ScheduleCorpseCleanup(EnemyData);
 
 	OnDied.Broadcast(this);
 
@@ -249,12 +259,17 @@ void AProtoCharacter::ApplySavedDeathState()
 		Controller->StopMovement();
 	}
 
-	if (UCapsuleComponent* CharacterCapsule = GetCapsuleComponent())
+	const UProtoEnemyData* EnemyData = GetCombatEnemyData();
+	if (!IsValid(EnemyData) || EnemyData->bCanRagdoll)
 	{
-		CharacterCapsule->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		CharacterCapsule->SetCollisionResponseToAllChannels(ECR_Ignore);
-		CharacterCapsule->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+		ApplyDeathRagdollImpulse(0.f);
 	}
+	else
+	{
+		ApplyNonRagdollDeathPose();
+	}
+
+	ScheduleCorpseCleanup(EnemyData);
 }
 
 FProtoSavedCharacterActorState AProtoCharacter::MakeCharacterActorSaveData(FName WorldStateId) const
@@ -324,6 +339,21 @@ void AProtoCharacter::HandleBackpackChanged(float Backpack, float BackpackMax)
 UProtoEnemyData* AProtoCharacter::GetCombatEnemyData() const
 {
 	return nullptr;
+}
+
+void AProtoCharacter::ApplyDeadCollisionForContact()
+{
+	if (UCapsuleComponent* CharacterCapsule = GetCapsuleComponent())
+	{
+		CharacterCapsule->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		CharacterCapsule->SetCollisionResponseToAllChannels(ECR_Ignore);
+		CharacterCapsule->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	}
+
+	if (USkeletalMeshComponent* CharacterMesh = GetMesh())
+	{
+		CharacterMesh->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	}
 }
 
 void AProtoCharacter::AwardKillExperience(AActor* DeathInstigator, const UProtoEnemyData* EnemyData) const
@@ -476,6 +506,21 @@ void AProtoCharacter::RecordPlayerEnemyDeathEvent(AActor* EventInstigator, const
 	RecordPlayerEnemyEvent(EventInstigator, EnemyData->EventToRecordWhenKilledByPlayer.Get());
 }
 
+bool AProtoCharacter::CanEnemyCorpseBeLooted(const UProtoEnemyData* EnemyData) const
+{
+	return !IsValid(EnemyData) || EnemyData->bCanBeLooted;
+}
+
+FText AProtoCharacter::GetEnemyCorpseContactActionText(const UProtoEnemyData* EnemyData) const
+{
+	if (IsValid(EnemyData) && !EnemyData->DeathContactActionText.IsEmpty())
+	{
+		return EnemyData->DeathContactActionText;
+	}
+
+	return NSLOCTEXT("ProtoCharacter", "DefaultCorpseLootAction", "E) Loot");
+}
+
 void AProtoCharacter::GiveAbilities()
 {
 	if (!IsValid(AbilitySystemComponent)) return;
@@ -517,7 +562,7 @@ void AProtoCharacter::HandleHealthChanged(const FOnAttributeChangeData& ChangeDa
 	}
 }
 
-void AProtoCharacter::ApplyDeathRagdollImpulse()
+void AProtoCharacter::ApplyDeathRagdollImpulse(float ImpulseMultiplier)
 {
 	USkeletalMeshComponent* CharacterMesh = GetMesh();
 	if (!IsValid(CharacterMesh))
@@ -525,12 +570,7 @@ void AProtoCharacter::ApplyDeathRagdollImpulse()
 		return;
 	}
 
-	if (UCapsuleComponent* CharacterCapsule = GetCapsuleComponent())
-	{
-		CharacterCapsule->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		CharacterCapsule->SetCollisionResponseToAllChannels(ECR_Ignore);
-		CharacterCapsule->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
-	}
+	ApplyDeadCollisionForContact();
 
 	CharacterMesh->SetCollisionProfileName(TEXT("Ragdoll"));
 	CharacterMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
@@ -538,7 +578,8 @@ void AProtoCharacter::ApplyDeathRagdollImpulse()
 	CharacterMesh->SetSimulatePhysics(true);
 	CharacterMesh->WakeAllRigidBodies();
 
-	if (LastDamageImpulseStrength <= 0.f)
+	const float FinalImpulseStrength = LastDamageImpulseStrength * FMath::Max(0.f, ImpulseMultiplier);
+	if (FinalImpulseStrength <= 0.f)
 	{
 		return;
 	}
@@ -551,9 +592,30 @@ void AProtoCharacter::ApplyDeathRagdollImpulse()
 		: CharacterMesh->GetComponentLocation();
 
 	CharacterMesh->AddImpulseAtLocation(
-		ImpulseDirection * LastDamageImpulseStrength,
+		ImpulseDirection * FinalImpulseStrength,
 		ImpactPoint,
 		LastDamageHitBoneName);
+}
+
+void AProtoCharacter::ApplyNonRagdollDeathPose()
+{
+	ApplyDeadCollisionForContact();
+
+	if (USkeletalMeshComponent* CharacterMesh = GetMesh())
+	{
+		CharacterMesh->SetSimulatePhysics(false);
+		CharacterMesh->bPauseAnims = true;
+	}
+}
+
+void AProtoCharacter::ScheduleCorpseCleanup(const UProtoEnemyData* EnemyData)
+{
+	if (!IsValid(EnemyData) || EnemyData->bPersistCorpse || EnemyData->CorpseLifetime <= 0.f)
+	{
+		return;
+	}
+
+	SetLifeSpan(EnemyData->CorpseLifetime);
 }
 
 

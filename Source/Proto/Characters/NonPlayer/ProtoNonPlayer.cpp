@@ -368,10 +368,11 @@ void AProtoNonPlayer::RefreshDeadContactState()
 	}
 
 	const bool bHasLoot = IsValid(GetInventoryComponent()) && GetInventoryComponent()->HasLoot();
+	const bool bCanLootCorpse = bHasLoot && CanEnemyCorpseBeLooted(EnemyData);
 	ContactableComponent->SetRuntimeContactInfo(
 		EProtoContactableType::NonPlayer,
 		ContactableComponent->GetDisplayName(),
-		bHasLoot ? NSLOCTEXT("ProtoNonPlayer", "LootDeadNonPlayerAction", "E) Loot") : FText::GetEmpty(),
+		bCanLootCorpse ? GetEnemyCorpseContactActionText(EnemyData) : FText::GetEmpty(),
 		FText::GetEmpty(),
-		bHasLoot);
+		bCanLootCorpse);
 }

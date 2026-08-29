@@ -58,6 +58,24 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Rewards", meta=(ClampMin="0", EditCondition="bAwardCurrencyOnDeath"))
 	int32 CurrencyReward = 0;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death")
+	bool bCanRagdoll = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death", meta=(ClampMin="0"))
+	float DeathImpulseMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death")
+	bool bCanBeLooted = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death", meta=(EditCondition="bCanBeLooted"))
+	FText DeathContactActionText = NSLOCTEXT("ProtoEnemyData", "DefaultDeathContactAction", "E) Loot");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death")
+	bool bPersistCorpse = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Death", meta=(ClampMin="0", EditCondition="!bPersistCorpse"))
+	float CorpseLifetime = 60.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Events")
 	TObjectPtr<UProtoEventData> EventToRecordWhenDamagedByPlayer = nullptr;
 
