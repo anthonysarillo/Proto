@@ -12,18 +12,37 @@
 #include "Contact/ProtoContactTypes.h"
 #include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
+#include "Data/World/ProtoTribeData.h"
 #include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
 
 namespace
 {
-FGameplayTag ResolveCurrencyCrimeOwnerTribe(FGameplayTag OwnerTribe, const UProtoCrimeData* CrimeData)
+FGameplayTag ResolveCurrencyCrimeOwnerTribe(FGameplayTag OwnerTribe, const UProtoTribeData* OwnerTribeData, const UProtoCrimeData* CrimeData)
 {
 	if (OwnerTribe.IsValid())
 	{
 		return OwnerTribe;
 	}
 
-	return IsValid(CrimeData) ? CrimeData->OwnerTribe : FGameplayTag();
+	if (IsValid(OwnerTribeData) && OwnerTribeData->TribeTag.IsValid())
+	{
+		return OwnerTribeData->TribeTag;
+	}
+
+	if (IsValid(CrimeData))
+	{
+		if (CrimeData->OwnerTribe.IsValid())
+		{
+			return CrimeData->OwnerTribe;
+		}
+
+		if (IsValid(CrimeData->OwnerTribeData.Get()))
+		{
+			return CrimeData->OwnerTribeData->TribeTag;
+		}
+	}
+
+	return FGameplayTag();
 }
 
 UProtoEventData* ResolveCurrencyWitnessedTheftEvent(const UProtoEventData* OverrideEvent, const UProtoEventData* LegacyEvent, const UProtoCrimeData* CrimeData)
@@ -155,7 +174,7 @@ void AProtoCurrencyPickup::HandleContacted(UProtoContactableComponent* Contacted
 			this,
 			ContactingActor,
 			this,
-			ResolveCurrencyCrimeOwnerTribe(OwnerTribe, SourceCrimeData),
+			ResolveCurrencyCrimeOwnerTribe(OwnerTribe, OwnerTribeData, SourceCrimeData),
 			ResolveCurrencyWitnessedTheftEvent(WitnessedCrimeEvent.Get(), EventToRecordOnIllegalPickup.Get(), SourceCrimeData),
 			ResolveCurrencyUnwitnessedTheftEvent(UnwitnessedCrimeEvent.Get(), SourceCrimeData),
 			IsValid(SourceCrimeData) ? SourceCrimeData->WitnessRadius : CrimeWitnessRadius,

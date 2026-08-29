@@ -14,6 +14,7 @@
 #include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/World/ProtoTribeData.h"
 #include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
 
 namespace
@@ -30,7 +31,25 @@ FGameplayTag ResolveAccessCrimeOwnerTribe(const UProtoAccessData* AccessData)
 		return AccessData->OwnerTribe;
 	}
 
-	return IsValid(AccessData->CrimeData) ? AccessData->CrimeData->OwnerTribe : FGameplayTag();
+	if (IsValid(AccessData->OwnerTribeData.Get()) && AccessData->OwnerTribeData->TribeTag.IsValid())
+	{
+		return AccessData->OwnerTribeData->TribeTag;
+	}
+
+	if (IsValid(AccessData->CrimeData))
+	{
+		if (AccessData->CrimeData->OwnerTribe.IsValid())
+		{
+			return AccessData->CrimeData->OwnerTribe;
+		}
+
+		if (IsValid(AccessData->CrimeData->OwnerTribeData.Get()))
+		{
+			return AccessData->CrimeData->OwnerTribeData->TribeTag;
+		}
+	}
+
+	return FGameplayTag();
 }
 
 UProtoEventData* ResolveWitnessedIllegalAccessEvent(const UProtoAccessData* AccessData)
@@ -101,7 +120,7 @@ bool UProtoAccessComponent::IsOwned() const
 
 FGameplayTag UProtoAccessComponent::GetOwnerTribe() const
 {
-	return IsValid(AccessData) ? AccessData->OwnerTribe : FGameplayTag();
+	return ResolveAccessCrimeOwnerTribe(AccessData);
 }
 
 FText UProtoAccessComponent::GetPromptDetailText() const

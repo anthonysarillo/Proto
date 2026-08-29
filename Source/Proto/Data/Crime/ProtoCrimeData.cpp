@@ -3,6 +3,7 @@
 #include "Data/Crime/ProtoCrimeData.h"
 
 #include "Data/Events/ProtoEventData.h"
+#include "Data/World/ProtoTribeData.h"
 
 namespace
 {
@@ -50,9 +51,9 @@ TArray<FText> UProtoCrimeData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoCrimeData", "MissingDisplayName", "DisplayName is empty."));
 	}
 
-	if (!OwnerTribe.IsValid())
+	if (!OwnerTribe.IsValid() && (!IsValid(OwnerTribeData.Get()) || !OwnerTribeData->TribeTag.IsValid()))
 	{
-		Warnings.Add(NSLOCTEXT("ProtoCrimeData", "MissingOwnerTribe", "OwnerTribe is not set."));
+		Warnings.Add(NSLOCTEXT("ProtoCrimeData", "MissingOwnerTribe", "OwnerTribe or OwnerTribeData is not set."));
 	}
 
 	if (WitnessRadius <= 0.f)

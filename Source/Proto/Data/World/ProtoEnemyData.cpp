@@ -5,6 +5,7 @@
 #include "Data/Appearance/ProtoAppearanceData.h"
 #include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
+#include "Data/World/ProtoTribeData.h"
 
 TArray<FText> UProtoEnemyData::ValidateData() const
 {
@@ -50,9 +51,14 @@ TArray<FText> UProtoEnemyData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "KillEventMissingTag", "EventToRecordWhenKilledByPlayer has no valid EventTag."));
 	}
 
-	if ((bPlayerDamageIsCrime || bPlayerKillIsCrime) && !TribeTag.IsValid() && (!IsValid(CrimeData) || !CrimeData->OwnerTribe.IsValid()))
+	const bool bHasCrimeTribe =
+		TribeTag.IsValid()
+		|| (IsValid(TribeData.Get()) && TribeData->TribeTag.IsValid())
+		|| (IsValid(CrimeData.Get()) && CrimeData->OwnerTribe.IsValid())
+		|| (IsValid(CrimeData.Get()) && IsValid(CrimeData->OwnerTribeData.Get()) && CrimeData->OwnerTribeData->TribeTag.IsValid());
+	if ((bPlayerDamageIsCrime || bPlayerKillIsCrime) && !bHasCrimeTribe)
 	{
-		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "CrimeMissingTribe", "Crime events are enabled but TribeTag is not set."));
+		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "CrimeMissingTribe", "Crime events are enabled but no TribeTag or TribeData is set."));
 	}
 
 	if ((bPlayerDamageIsCrime || bPlayerKillIsCrime) && !IsValid(CrimeData) && CrimeWitnessRadius <= 0.f)

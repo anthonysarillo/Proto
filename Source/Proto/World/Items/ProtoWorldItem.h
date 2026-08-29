@@ -13,6 +13,7 @@ class UProtoCompassMarkerComponent;
 class UProtoCrimeData;
 class UProtoEventData;
 class UProtoItemData;
+class UProtoTribeData;
 class USphereComponent;
 class UStaticMeshComponent;
 
@@ -114,6 +115,9 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Ownership", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
 	FGameplayTag OwnerTribe;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Ownership", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
+	TObjectPtr<UProtoTribeData> OwnerTribeData = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Ownership", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
 	FText IllegalPickupActionText = NSLOCTEXT("ProtoWorldItem", "DefaultIllegalPickupActionText", "E) Steal");

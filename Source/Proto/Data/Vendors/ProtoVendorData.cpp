@@ -3,6 +3,7 @@
 #include "Data/Vendors/ProtoVendorData.h"
 
 #include "Data/Items/ProtoItemData.h"
+#include "Data/World/ProtoTribeData.h"
 
 TArray<FText> UProtoVendorData::ValidateData() const
 {
@@ -16,6 +17,11 @@ TArray<FText> UProtoVendorData::ValidateData() const
 	if (DisplayName.IsEmpty())
 	{
 		Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "MissingDisplayName", "DisplayName is empty."));
+	}
+
+	if (IsValid(TribeData.Get()) && !TribeData->TribeTag.IsValid())
+	{
+		Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "VendorTribeMissingTag", "TribeData is set but has no TribeTag."));
 	}
 
 	if (bCanRestock && RestockIntervalSeconds <= 0.f)

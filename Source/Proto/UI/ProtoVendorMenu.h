@@ -11,6 +11,7 @@ class AActor;
 class AProtoCharacter;
 class UButton;
 class UProtoConfirmationPopup;
+class UProtoVendorData;
 class UScrollBox;
 class UTextBlock;
 
@@ -156,6 +157,8 @@ private:
 
 	UProtoInventoryComponent* GetVendorInventory() const;
 	UProtoInventoryComponent* GetPlayerInventory() const;
+	UProtoVendorData* GetVendorData() const;
+	float GetVendorTribePriceMultiplier() const;
 	int32 CalculateBuyPrice(const FProtoInventoryEntry& InventoryEntry) const;
 	int32 CalculateSellPrice(const FProtoInventoryEntry& InventoryEntry) const;
 	int32 CalculatePendingBuyTotal() const;

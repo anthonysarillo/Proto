@@ -18,6 +18,7 @@
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "Data/World/ProtoEnemyData.h"
+#include "Data/World/ProtoTribeData.h"
 #include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
 #include "HAL/IConsoleManager.h"
@@ -47,7 +48,25 @@ namespace
 			return EnemyData->TribeTag;
 		}
 
-		return IsValid(EnemyData->CrimeData) ? EnemyData->CrimeData->OwnerTribe : FGameplayTag();
+		if (IsValid(EnemyData->TribeData.Get()) && EnemyData->TribeData->TribeTag.IsValid())
+		{
+			return EnemyData->TribeData->TribeTag;
+		}
+
+		if (IsValid(EnemyData->CrimeData))
+		{
+			if (EnemyData->CrimeData->OwnerTribe.IsValid())
+			{
+				return EnemyData->CrimeData->OwnerTribe;
+			}
+
+			if (IsValid(EnemyData->CrimeData->OwnerTribeData.Get()))
+			{
+				return EnemyData->CrimeData->OwnerTribeData->TribeTag;
+			}
+		}
+
+		return FGameplayTag();
 	}
 
 	UProtoEventData* ResolveDamageWitnessedAssaultEvent(const UProtoEnemyData* EnemyData)

@@ -8,6 +8,7 @@
 #include "Components/ProtoInventoryComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Data/World/ProtoEnemyData.h"
+#include "Data/World/ProtoTribeData.h"
 #include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
@@ -35,7 +36,25 @@ FGameplayTag ResolveDeathEnemyCrimeOwnerTribe(const UProtoEnemyData* EnemyData)
 		return EnemyData->TribeTag;
 	}
 
-	return IsValid(EnemyData->CrimeData) ? EnemyData->CrimeData->OwnerTribe : FGameplayTag();
+	if (IsValid(EnemyData->TribeData.Get()) && EnemyData->TribeData->TribeTag.IsValid())
+	{
+		return EnemyData->TribeData->TribeTag;
+	}
+
+	if (IsValid(EnemyData->CrimeData))
+	{
+		if (EnemyData->CrimeData->OwnerTribe.IsValid())
+		{
+			return EnemyData->CrimeData->OwnerTribe;
+		}
+
+		if (IsValid(EnemyData->CrimeData->OwnerTribeData.Get()))
+		{
+			return EnemyData->CrimeData->OwnerTribeData->TribeTag;
+		}
+	}
+
+	return FGameplayTag();
 }
 
 UProtoEventData* ResolveDeathWitnessedMurderEvent(const UProtoEnemyData* EnemyData)

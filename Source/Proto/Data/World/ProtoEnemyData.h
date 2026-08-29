@@ -11,6 +11,7 @@
 class UProtoAppearanceData;
 class UProtoCrimeData;
 class UProtoEventData;
+class UProtoTribeData;
 
 UCLASS(BlueprintType)
 class PROTO_API UProtoEnemyData : public UDataAsset
@@ -35,6 +36,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy")
 	FGameplayTag TribeTag;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy")
+	TObjectPtr<UProtoTribeData> TribeData = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy")
 	int32 SortOrder = 0;

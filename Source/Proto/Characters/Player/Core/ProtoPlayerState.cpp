@@ -12,6 +12,7 @@
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoRespectComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
+#include "Characters/Player/Components/ProtoTribeComponent.h"
 #include "Data/Attributes/ProtoTalentData.h"
 
 AProtoPlayerState::AProtoPlayerState()
@@ -25,6 +26,7 @@ AProtoPlayerState::AProtoPlayerState()
 	HonorComponent = CreateDefaultSubobject<UProtoHonorComponent>("HonorComponent");
 	RespectComponent = CreateDefaultSubobject<UProtoRespectComponent>("RespectComponent");
 	EventComponent = CreateDefaultSubobject<UProtoEventComponent>("EventComponent");
+	TribeComponent = CreateDefaultSubobject<UProtoTribeComponent>("TribeComponent");
 }
 
 void AProtoPlayerState::BeginPlay()
@@ -49,6 +51,11 @@ void AProtoPlayerState::BeginPlay()
 	if (IsValid(EventComponent))
 	{
 		EventComponent->InitializeEventDependencies(HonorComponent, RespectComponent, ProgressionComponent, PerkComponent, ChallengeComponent);
+	}
+
+	if (IsValid(TribeComponent))
+	{
+		TribeComponent->InitializeTribeDependencies(HonorComponent, RespectComponent);
 	}
 }
 

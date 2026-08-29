@@ -3,13 +3,17 @@
 #include "UI/ProtoVendorMenu.h"
 
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/Components/ProtoTribeComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Components/Button.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/Vendors/ProtoVendorData.h"
+#include "World/Vendors/ProtoVendorComponent.h"
 #include "UI/Popups/ProtoConfirmationPopup.h"
 
 namespace
@@ -234,10 +238,35 @@ UProtoInventoryComponent* UProtoVendorMenu::GetPlayerInventory() const
 	return IsValid(BuyingCharacter) ? BuyingCharacter->GetInventoryComponent() : nullptr;
 }
 
+UProtoVendorData* UProtoVendorMenu::GetVendorData() const
+{
+	const UProtoVendorComponent* VendorComponent = IsValid(VendorActor)
+		? VendorActor->FindComponentByClass<UProtoVendorComponent>()
+		: nullptr;
+	return IsValid(VendorComponent) ? VendorComponent->GetVendorData() : nullptr;
+}
+
+float UProtoVendorMenu::GetVendorTribePriceMultiplier() const
+{
+	const UProtoVendorData* CurrentVendorData = GetVendorData();
+	if (!IsValid(CurrentVendorData) || !IsValid(CurrentVendorData->TribeData.Get()) || !IsValid(BuyingCharacter))
+	{
+		return 1.f;
+	}
+
+	const AProtoPlayerState* ProtoPlayerState = BuyingCharacter->GetPlayerState<AProtoPlayerState>();
+	const UProtoTribeComponent* TribeComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetTribeComponent()
+		: nullptr;
+	return IsValid(TribeComponent)
+		? TribeComponent->GetVendorPriceMultiplierForTribe(CurrentVendorData->TribeData.Get())
+		: 1.f;
+}
+
 int32 UProtoVendorMenu::CalculateBuyPrice(const FProtoInventoryEntry& InventoryEntry) const
 {
 	return IsValid(InventoryEntry.ItemData)
-		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(InventoryEntry.ItemData->Value) * BuyPriceMultiplier))
+		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(InventoryEntry.ItemData->Value) * BuyPriceMultiplier * GetVendorTribePriceMultiplier()))
 		: 0;
 }
 

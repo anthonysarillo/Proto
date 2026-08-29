@@ -13,6 +13,7 @@
 #include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/World/ProtoTribeData.h"
 #include "Engine/StaticMesh.h"
 #include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
 #include "PhysicsEngine/BodySetup.h"
@@ -22,14 +23,32 @@
 
 namespace
 {
-FGameplayTag ResolveWorldItemCrimeOwnerTribe(FGameplayTag OwnerTribe, const UProtoCrimeData* CrimeData)
+FGameplayTag ResolveWorldItemCrimeOwnerTribe(FGameplayTag OwnerTribe, const UProtoTribeData* OwnerTribeData, const UProtoCrimeData* CrimeData)
 {
 	if (OwnerTribe.IsValid())
 	{
 		return OwnerTribe;
 	}
 
-	return IsValid(CrimeData) ? CrimeData->OwnerTribe : FGameplayTag();
+	if (IsValid(OwnerTribeData) && OwnerTribeData->TribeTag.IsValid())
+	{
+		return OwnerTribeData->TribeTag;
+	}
+
+	if (IsValid(CrimeData))
+	{
+		if (CrimeData->OwnerTribe.IsValid())
+		{
+			return CrimeData->OwnerTribe;
+		}
+
+		if (IsValid(CrimeData->OwnerTribeData.Get()))
+		{
+			return CrimeData->OwnerTribeData->TribeTag;
+		}
+	}
+
+	return FGameplayTag();
 }
 
 UProtoEventData* ResolveWorldItemWitnessedTheftEvent(const UProtoEventData* OverrideEvent, const UProtoEventData* LegacyEvent, const UProtoCrimeData* CrimeData)
@@ -286,7 +305,7 @@ void AProtoWorldItem::HandleContacted(UProtoContactableComponent* ContactedCompo
 			this,
 			ContactingActor,
 			this,
-			ResolveWorldItemCrimeOwnerTribe(OwnerTribe, SourceCrimeData),
+			ResolveWorldItemCrimeOwnerTribe(OwnerTribe, OwnerTribeData, SourceCrimeData),
 			ResolveWorldItemWitnessedTheftEvent(WitnessedCrimeEvent.Get(), EventToRecordOnIllegalPickup.Get(), SourceCrimeData),
 			ResolveWorldItemUnwitnessedTheftEvent(UnwitnessedCrimeEvent.Get(), SourceCrimeData),
 			IsValid(SourceCrimeData) ? SourceCrimeData->WitnessRadius : CrimeWitnessRadius,

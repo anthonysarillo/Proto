@@ -7,6 +7,7 @@
 #include "ProtoVendorData.generated.h"
 
 class UProtoItemData;
+class UProtoTribeData;
 
 USTRUCT(BlueprintType)
 struct FProtoVendorInventoryEntry
@@ -34,6 +35,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor")
 	FText DisplayName = NSLOCTEXT("ProtoVendor", "DefaultVendorName", "Vendor");
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor")
+	TObjectPtr<UProtoTribeData> TribeData = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Currency", meta=(ClampMin="0"))
 	int32 StartingCurrency = 0;

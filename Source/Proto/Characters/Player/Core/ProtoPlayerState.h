@@ -16,6 +16,7 @@ class UProtoHonorComponent;
 class UProtoPerkComponent;
 class UProtoRespectComponent;
 class UProtoTalentComponent;
+class UProtoTribeComponent;
 
 UCLASS()
 class PROTO_API AProtoPlayerState : public APlayerState
@@ -52,6 +53,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
 	UProtoEventComponent* GetEventComponent() const { return EventComponent; }
 
+	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
+	UProtoTribeComponent* GetTribeComponent() const { return TribeComponent; }
+
 	virtual void BeginPlay() override;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|CharacterCreation")
@@ -84,4 +88,7 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoEventComponent> EventComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoTribeComponent> TribeComponent;
 };

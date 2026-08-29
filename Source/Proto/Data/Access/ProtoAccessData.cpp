@@ -5,6 +5,7 @@
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
+#include "Data/World/ProtoTribeData.h"
 
 TArray<FText> UProtoAccessData::ValidateData() const
 {
@@ -51,9 +52,14 @@ TArray<FText> UProtoAccessData::ValidateData() const
 		}
 	}
 
-	if (bOwned && !OwnerTribe.IsValid() && (!IsValid(CrimeData) || !CrimeData->OwnerTribe.IsValid()))
+	const bool bHasOwnedTribe =
+		OwnerTribe.IsValid()
+		|| (IsValid(OwnerTribeData.Get()) && OwnerTribeData->TribeTag.IsValid())
+		|| (IsValid(CrimeData.Get()) && CrimeData->OwnerTribe.IsValid())
+		|| (IsValid(CrimeData.Get()) && IsValid(CrimeData->OwnerTribeData.Get()) && CrimeData->OwnerTribeData->TribeTag.IsValid());
+	if (bOwned && !bHasOwnedTribe)
 	{
-		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingOwnerTribe", "Owned access has no OwnerTribe."));
+		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingOwnerTribe", "Owned access has no OwnerTribe or OwnerTribeData."));
 	}
 
 	if (bOwned && !IsValid(CrimeData) && CrimeWitnessRadius <= 0.f)

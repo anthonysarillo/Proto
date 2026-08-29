@@ -8,6 +8,7 @@
 #include "ProtoCrimeData.generated.h"
 
 class UProtoEventData;
+class UProtoTribeData;
 
 UCLASS(BlueprintType)
 class PROTO_API UProtoCrimeData : public UDataAsset
@@ -26,6 +27,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime")
 	FGameplayTag OwnerTribe;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime")
+	TObjectPtr<UProtoTribeData> OwnerTribeData = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime|Witness", meta=(ClampMin="0"))
 	float WitnessRadius = 1600.f;

@@ -12,6 +12,7 @@ class UProtoEventData;
 class UProtoItemData;
 class UProtoTalentData;
 class UProtoCrimeData;
+class UProtoTribeData;
 
 UENUM(BlueprintType)
 enum class EProtoLockDifficulty : uint8
@@ -82,6 +83,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Ownership", meta=(EditCondition="bOwned"))
 	FGameplayTag OwnerTribe;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Ownership", meta=(EditCondition="bOwned"))
+	TObjectPtr<UProtoTribeData> OwnerTribeData = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Ownership", meta=(EditCondition="bOwned"))
 	FText IllegalActionText = NSLOCTEXT("ProtoAccess", "DefaultIllegalActionText", "Steal");
