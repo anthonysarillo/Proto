@@ -251,7 +251,9 @@ void AProtoCharacter::ApplySavedDeathState()
 
 	if (UCapsuleComponent* CharacterCapsule = GetCapsuleComponent())
 	{
-		CharacterCapsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		CharacterCapsule->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		CharacterCapsule->SetCollisionResponseToAllChannels(ECR_Ignore);
+		CharacterCapsule->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	}
 }
 
@@ -525,11 +527,14 @@ void AProtoCharacter::ApplyDeathRagdollImpulse()
 
 	if (UCapsuleComponent* CharacterCapsule = GetCapsuleComponent())
 	{
-		CharacterCapsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		CharacterCapsule->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		CharacterCapsule->SetCollisionResponseToAllChannels(ECR_Ignore);
+		CharacterCapsule->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	}
 
 	CharacterMesh->SetCollisionProfileName(TEXT("Ragdoll"));
 	CharacterMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	CharacterMesh->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	CharacterMesh->SetSimulatePhysics(true);
 	CharacterMesh->WakeAllRigidBodies();
 
