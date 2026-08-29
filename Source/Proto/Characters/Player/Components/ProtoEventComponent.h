@@ -153,6 +153,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Event")
 	const TArray<FProtoRecordedEvent>& GetRecordedEvents() const { return RecordedEvents; }
 
+	UFUNCTION(BlueprintPure, Category="Proto|Event")
+	bool HasRecordedEvent(const UProtoEventData* EventData) const;
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Event")
 	FProtoSavedEventState MakeSaveData() const;
 

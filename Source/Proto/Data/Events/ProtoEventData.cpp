@@ -38,6 +38,12 @@ TArray<FText> UProtoEventData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoEventData", "MissingDisplayName", "DisplayName is empty."));
 	}
 
+	if (!bRecordOnlyOnce
+		&& (RespectDelta != 0 || !HonorDeltas.IsEmpty() || Reward.HasAnyReward()))
+	{
+		Warnings.Add(NSLOCTEXT("ProtoEventData", "RepeatableConsequences", "Event has consequences and is repeatable. This is valid for repeatable actions, but unique quest/conversation/device rewards should usually enable bRecordOnlyOnce."));
+	}
+
 	for (int32 Index = 0; Index < HonorDeltas.Num(); ++Index)
 	{
 		const FProtoEventHonorDelta& HonorDelta = HonorDeltas[Index];
