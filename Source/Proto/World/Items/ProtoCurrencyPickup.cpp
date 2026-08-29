@@ -111,13 +111,16 @@ void AProtoCurrencyPickup::HandleContacted(UProtoContactableComponent* Contacted
 
 	if (bOwned)
 	{
+		UProtoEventData* ResolvedWitnessedCrimeEvent = IsValid(WitnessedCrimeEvent.Get())
+			? WitnessedCrimeEvent.Get()
+			: EventToRecordOnIllegalPickup.Get();
 		UProtoCrimeFunctionLibrary::ReportCrime(
 			this,
 			ContactingActor,
 			this,
 			OwnerTribe,
-			EventToRecordOnIllegalPickup.Get(),
-			nullptr,
+			ResolvedWitnessedCrimeEvent,
+			UnwitnessedCrimeEvent.Get(),
 			CrimeWitnessRadius,
 			bCrimeRequiresLineOfSight,
 			bAlertWitnessesOnCrime);

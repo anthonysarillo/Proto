@@ -17,6 +17,7 @@
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "Data/World/ProtoEnemyData.h"
+#include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
 #include "HAL/IConsoleManager.h"
 
@@ -201,7 +202,30 @@ namespace
 		}
 
 		const UProtoEnemyData* EnemyData = DamageTarget->GetCombatEnemyData();
-		UProtoEventData* DamageEvent = IsValid(EnemyData) ? EnemyData->EventToRecordWhenDamagedByPlayer.Get() : nullptr;
+		if (!IsValid(EnemyData))
+		{
+			return;
+		}
+
+		if (EnemyData->bPlayerDamageIsCrime)
+		{
+			UProtoEventData* WitnessedEvent = IsValid(EnemyData->WitnessedAssaultEvent.Get())
+				? EnemyData->WitnessedAssaultEvent.Get()
+				: EnemyData->EventToRecordWhenDamagedByPlayer.Get();
+			UProtoCrimeFunctionLibrary::ReportCrime(
+				const_cast<AProtoCharacter*>(DamageSource),
+				const_cast<AProtoCharacter*>(DamageSource),
+				const_cast<AProtoCharacter*>(DamageTarget),
+				EnemyData->TribeTag,
+				WitnessedEvent,
+				EnemyData->UnwitnessedAssaultEvent.Get(),
+				EnemyData->CrimeWitnessRadius,
+				EnemyData->bCrimeRequiresLineOfSight,
+				EnemyData->bAlertWitnessesOnCrime);
+			return;
+		}
+
+		UProtoEventData* DamageEvent = EnemyData->EventToRecordWhenDamagedByPlayer.Get();
 		if (!IsValid(DamageEvent))
 		{
 			return;
@@ -301,7 +325,10 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 	}
 
 	ReportPlayerDamageChallengeCredit(SourceCharacter, OutDamageResult);
-	RecordPlayerDamageEvent(SourceCharacter, TargetCharacter);
+	if (!OutDamageResult.bKilledTarget)
+	{
+		RecordPlayerDamageEvent(SourceCharacter, TargetCharacter);
+	}
 
 	if (OutDamageResult.bCriticalHit && IsValid(SourceCharacter))
 	{

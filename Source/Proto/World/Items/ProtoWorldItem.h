@@ -123,6 +123,12 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Crime", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
 	TObjectPtr<UProtoEventData> EventToRecordOnIllegalPickup = nullptr;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Crime", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
+	TObjectPtr<UProtoEventData> WitnessedCrimeEvent = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Crime", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
+	TObjectPtr<UProtoEventData> UnwitnessedCrimeEvent = nullptr;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Crime", meta=(AllowPrivateAccess="true", EditCondition="bOwned", ClampMin="0"))
 	float CrimeWitnessRadius = 1600.f;
 

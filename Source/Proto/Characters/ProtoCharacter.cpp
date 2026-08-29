@@ -10,6 +10,7 @@
 #include "Data/World/ProtoEnemyData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
+#include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
 #include "GAS/ProtoAbilitySystemComponent.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -350,6 +351,40 @@ void AProtoCharacter::RecordPlayerEnemyEvent(AActor* EventInstigator, UProtoEven
 	}
 
 	EventComponent->RecordEvent(EventData, InstigatorCharacter, const_cast<AProtoCharacter*>(this));
+}
+
+void AProtoCharacter::RecordPlayerEnemyDeathEvent(AActor* EventInstigator, const UProtoEnemyData* EnemyData) const
+{
+	if (!IsValid(EnemyData))
+	{
+		return;
+	}
+
+	AProtoCharacter* InstigatorCharacter = Cast<AProtoCharacter>(EventInstigator);
+	if (!IsValid(InstigatorCharacter))
+	{
+		return;
+	}
+
+	if (EnemyData->bPlayerKillIsCrime)
+	{
+		UProtoEventData* WitnessedEvent = IsValid(EnemyData->WitnessedMurderEvent.Get())
+			? EnemyData->WitnessedMurderEvent.Get()
+			: EnemyData->EventToRecordWhenKilledByPlayer.Get();
+		UProtoCrimeFunctionLibrary::ReportCrime(
+			InstigatorCharacter,
+			InstigatorCharacter,
+			const_cast<AProtoCharacter*>(this),
+			EnemyData->TribeTag,
+			WitnessedEvent,
+			EnemyData->UnwitnessedMurderEvent.Get(),
+			EnemyData->CrimeWitnessRadius,
+			EnemyData->bCrimeRequiresLineOfSight,
+			EnemyData->bAlertWitnessesOnCrime);
+		return;
+	}
+
+	RecordPlayerEnemyEvent(EventInstigator, EnemyData->EventToRecordWhenKilledByPlayer.Get());
 }
 
 void AProtoCharacter::GiveAbilities()

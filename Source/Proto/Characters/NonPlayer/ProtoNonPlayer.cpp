@@ -90,7 +90,7 @@ void AProtoNonPlayer::Die(AActor* DeathInstigator)
 
 	AwardKillExperience(DeathInstigator, EnemyData);
 	ReportKillChallengeCredit(DeathInstigator, EnemyData, EProtoEnemyType::NonPlayer);
-	RecordPlayerEnemyEvent(DeathInstigator, IsValid(EnemyData) ? EnemyData->EventToRecordWhenKilledByPlayer.Get() : nullptr);
+	RecordPlayerEnemyDeathEvent(DeathInstigator, EnemyData);
 
 	K2_OnNonPlayerDied(DeathInstigator);
 
@@ -375,4 +375,3 @@ void AProtoNonPlayer::RefreshDeadContactState()
 		FText::GetEmpty(),
 		bHasLoot);
 }
-

@@ -15,4 +15,12 @@ namespace ProtoEventTags
 	
 	// Crime
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Crime_StealFromOwnedTestContainer);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Crime_Theft_Witnessed);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Crime_Theft_Unwitnessed);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Crime_IllegalAccess_Witnessed);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Crime_IllegalAccess_Unwitnessed);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Crime_Assault_Witnessed);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Crime_Assault_Unwitnessed);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Crime_Murder_Witnessed);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Crime_Murder_Unwitnessed);
 }

@@ -319,13 +319,16 @@ void UProtoAccessComponent::RecordAccessEvent(AActor* AccessingActor, UProtoAcce
 
 	if (bIllegalEvent)
 	{
+		UProtoEventData* WitnessedCrimeEvent = IsValid(SourceAccessData->WitnessedCrimeEvent.Get())
+			? SourceAccessData->WitnessedCrimeEvent.Get()
+			: SourceAccessData->EventToRecordOnIllegalAccess.Get();
 		UProtoCrimeFunctionLibrary::ReportCrime(
 			GetOwner(),
 			AccessingActor,
 			GetOwner(),
 			SourceAccessData->OwnerTribe,
-			SourceAccessData->EventToRecordOnIllegalAccess.Get(),
-			nullptr,
+			WitnessedCrimeEvent,
+			SourceAccessData->UnwitnessedCrimeEvent.Get(),
 			SourceAccessData->CrimeWitnessRadius,
 			SourceAccessData->bCrimeRequiresLineOfSight,
 			SourceAccessData->bAlertWitnessesOnCrime);

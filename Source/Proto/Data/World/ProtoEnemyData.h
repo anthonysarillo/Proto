@@ -58,4 +58,31 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Events")
 	TObjectPtr<UProtoEventData> EventToRecordWhenKilledByPlayer = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Crime")
+	bool bPlayerDamageIsCrime = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Crime", meta=(EditCondition="bPlayerDamageIsCrime"))
+	TObjectPtr<UProtoEventData> WitnessedAssaultEvent = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Crime", meta=(EditCondition="bPlayerDamageIsCrime"))
+	TObjectPtr<UProtoEventData> UnwitnessedAssaultEvent = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Crime")
+	bool bPlayerKillIsCrime = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Crime", meta=(EditCondition="bPlayerKillIsCrime"))
+	TObjectPtr<UProtoEventData> WitnessedMurderEvent = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Crime", meta=(EditCondition="bPlayerKillIsCrime"))
+	TObjectPtr<UProtoEventData> UnwitnessedMurderEvent = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Crime", meta=(ClampMin="0"))
+	float CrimeWitnessRadius = 1600.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Crime")
+	bool bCrimeRequiresLineOfSight = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Crime")
+	bool bAlertWitnessesOnCrime = true;
 };

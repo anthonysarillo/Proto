@@ -94,6 +94,12 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Events")
 	TObjectPtr<UProtoEventData> EventToRecordOnIllegalAccess = nullptr;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Crime", meta=(EditCondition="bOwned"))
+	TObjectPtr<UProtoEventData> WitnessedCrimeEvent = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Crime", meta=(EditCondition="bOwned"))
+	TObjectPtr<UProtoEventData> UnwitnessedCrimeEvent = nullptr;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Crime", meta=(EditCondition="bOwned", ClampMin="0"))
 	float CrimeWitnessRadius = 1600.f;
 

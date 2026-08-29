@@ -106,6 +106,7 @@ protected:
 	void AddDeathCurrencyLoot(const UProtoEnemyData* EnemyData);
 	void ReportKillChallengeCredit(AActor* DeathInstigator, const UProtoEnemyData* EnemyData, EProtoEnemyType FallbackEnemyType) const;
 	void RecordPlayerEnemyEvent(AActor* EventInstigator, UProtoEventData* EventData) const;
+	void RecordPlayerEnemyDeathEvent(AActor* EventInstigator, const UProtoEnemyData* EnemyData) const;
 
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Character|Components", meta=(AllowPrivateAccess="true"))

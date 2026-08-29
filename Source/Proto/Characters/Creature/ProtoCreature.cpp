@@ -92,7 +92,7 @@ void AProtoCreature::Die(AActor* DeathInstigator)
 
 	AwardKillExperience(DeathInstigator, EnemyData);
 	ReportKillChallengeCredit(DeathInstigator, EnemyData, EProtoEnemyType::Creature);
-	RecordPlayerEnemyEvent(DeathInstigator, IsValid(EnemyData) ? EnemyData->EventToRecordWhenKilledByPlayer.Get() : nullptr);
+	RecordPlayerEnemyDeathEvent(DeathInstigator, EnemyData);
 
 	K2_OnCreatureDied(DeathInstigator);
 

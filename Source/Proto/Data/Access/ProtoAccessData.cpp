@@ -60,9 +60,9 @@ TArray<FText> UProtoAccessData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "InvalidCrimeWitnessRadius", "Owned access has CrimeWitnessRadius at 0, so the crime can never be witnessed."));
 	}
 
-	if (bOwned && !IsValid(EventToRecordOnIllegalAccess.Get()))
+	if (bOwned && !IsValid(EventToRecordOnIllegalAccess.Get()) && !IsValid(WitnessedCrimeEvent.Get()) && !IsValid(UnwitnessedCrimeEvent.Get()))
 	{
-		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingIllegalAccessEvent", "Owned access has no EventToRecordOnIllegalAccess. Witnesses can still react, but Honor/Respect will not change."));
+		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingIllegalAccessEvent", "Owned access has no crime event. Witnesses can still react, but Honor/Respect will not change."));
 	}
 
 	return Warnings;
