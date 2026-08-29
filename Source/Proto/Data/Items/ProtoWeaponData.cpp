@@ -53,6 +53,11 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidTalentDamageBonusPerPoint", "TalentDamageBonusPerPoint cannot be negative."));
 	}
 
+	if (DeathImpulseStrength < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidDeathImpulseStrength", "DeathImpulseStrength cannot be negative."));
+	}
+
 	if (EffectiveRange < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidEffectiveRange", "EffectiveRange cannot be negative."));

@@ -41,6 +41,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="0"))
 	float TalentDamageBonusPerPoint = 0.005f;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Death", meta=(ClampMin="0"))
+	float DeathImpulseStrength = 35000.f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Accuracy", meta=(ClampMin="0"))
 	float Spread = 0.f;
 

@@ -66,6 +66,9 @@ public:
 	void RecordLastDamageSource(AActor* DamageSource, UProtoWeaponData* DamageWeaponData = nullptr);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Character|Damage")
+	void RecordLastDamageImpact(const FVector& ImpactPoint, const FVector& ImpulseDirection, FName HitBoneName, float ImpulseStrength);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Damage")
 	void NotifyDamageTaken(AActor* DamageSource, UProtoWeaponData* DamageWeaponData, const FProtoDamageResult& DamageResult);
 
 	UFUNCTION(BlueprintPure, Category="Proto|Character|Damage")
@@ -136,12 +139,28 @@ private:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Character|Damage", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoWeaponData> LastDamageWeaponData = nullptr;
 
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Character|Damage", meta=(AllowPrivateAccess="true"))
+	FVector LastDamageImpactPoint = FVector::ZeroVector;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Character|Damage", meta=(AllowPrivateAccess="true"))
+	FVector LastDamageImpulseDirection = FVector::ZeroVector;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Character|Damage", meta=(AllowPrivateAccess="true"))
+	FName LastDamageHitBoneName = NAME_None;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Character|Damage", meta=(AllowPrivateAccess="true"))
+	float LastDamageImpulseStrength = 0.f;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Character|Damage", meta=(AllowPrivateAccess="true"))
+	bool bHasLastDamageImpact = false;
+
 	FDelegateHandle HealthChangedHandle;
 	
 	void GiveAbilities();
 	void BindDeathDelegates();
 	void UnbindDeathDelegates();
 	void HandleHealthChanged(const FOnAttributeChangeData& ChangeData);
+	void ApplyDeathRagdollImpulse();
 	
 	
 };

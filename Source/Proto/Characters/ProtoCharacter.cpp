@@ -7,6 +7,7 @@
 #include "Components/ProtoEquipmentComponent.h"
 #include "Components/ProtoInventoryComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Data/World/ProtoEnemyData.h"
 #include "Data/World/ProtoTribeData.h"
 #include "Data/Crime/ProtoCrimeData.h"
@@ -194,6 +195,8 @@ void AProtoCharacter::Die(AActor* DeathInstigator)
 		Controller->StopMovement();
 	}
 
+	ApplyDeathRagdollImpulse();
+
 	OnDied.Broadcast(this);
 
 	UE_LOG(LogTemp, Log, TEXT("%s died. Instigator=%s."), *GetNameSafe(this), *GetNameSafe(DeathInstigator));
@@ -203,6 +206,15 @@ void AProtoCharacter::RecordLastDamageSource(AActor* DamageSource, UProtoWeaponD
 {
 	LastDamageSource = DamageSource;
 	LastDamageWeaponData = DamageWeaponData;
+}
+
+void AProtoCharacter::RecordLastDamageImpact(const FVector& ImpactPoint, const FVector& ImpulseDirection, FName HitBoneName, float ImpulseStrength)
+{
+	LastDamageImpactPoint = ImpactPoint;
+	LastDamageImpulseDirection = ImpulseDirection.GetSafeNormal();
+	LastDamageHitBoneName = HitBoneName;
+	LastDamageImpulseStrength = FMath::Max(0.f, ImpulseStrength);
+	bHasLastDamageImpact = true;
 }
 
 void AProtoCharacter::NotifyDamageTaken(AActor* DamageSource, UProtoWeaponData* DamageWeaponData, const FProtoDamageResult& DamageResult)
@@ -235,6 +247,11 @@ void AProtoCharacter::ApplySavedDeathState()
 	if (Controller)
 	{
 		Controller->StopMovement();
+	}
+
+	if (UCapsuleComponent* CharacterCapsule = GetCapsuleComponent())
+	{
+		CharacterCapsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
 }
 
@@ -496,6 +513,42 @@ void AProtoCharacter::HandleHealthChanged(const FOnAttributeChangeData& ChangeDa
 	{
 		Die(LastDamageSource.Get());
 	}
+}
+
+void AProtoCharacter::ApplyDeathRagdollImpulse()
+{
+	USkeletalMeshComponent* CharacterMesh = GetMesh();
+	if (!IsValid(CharacterMesh))
+	{
+		return;
+	}
+
+	if (UCapsuleComponent* CharacterCapsule = GetCapsuleComponent())
+	{
+		CharacterCapsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+
+	CharacterMesh->SetCollisionProfileName(TEXT("Ragdoll"));
+	CharacterMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	CharacterMesh->SetSimulatePhysics(true);
+	CharacterMesh->WakeAllRigidBodies();
+
+	if (LastDamageImpulseStrength <= 0.f)
+	{
+		return;
+	}
+
+	const FVector ImpulseDirection = LastDamageImpulseDirection.IsNearlyZero()
+		? -GetActorForwardVector()
+		: LastDamageImpulseDirection.GetSafeNormal();
+	const FVector ImpactPoint = bHasLastDamageImpact
+		? LastDamageImpactPoint
+		: CharacterMesh->GetComponentLocation();
+
+	CharacterMesh->AddImpulseAtLocation(
+		ImpulseDirection * LastDamageImpulseStrength,
+		ImpactPoint,
+		LastDamageHitBoneName);
 }
 
 

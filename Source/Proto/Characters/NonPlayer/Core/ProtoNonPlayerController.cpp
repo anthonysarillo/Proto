@@ -1243,6 +1243,27 @@ bool AProtoNonPlayerController::IsTargetInAttackRange(AProtoCharacter* TargetCha
 	return Distance <= GetAttackRangeForTarget(TargetCharacter) + CombatAttackRangeTolerance;
 }
 
+void AProtoNonPlayerController::FaceBehaviorTarget(AProtoCharacter* TargetCharacter) const
+{
+	APawn* ControlledPawn = GetPawn();
+	if (!IsValid(ControlledPawn) || !IsValid(TargetCharacter) || !GetWorld())
+	{
+		return;
+	}
+
+	FVector ToTarget = TargetCharacter->GetActorLocation() - ControlledPawn->GetActorLocation();
+	ToTarget.Z = 0.f;
+	if (ToTarget.IsNearlyZero())
+	{
+		return;
+	}
+
+	const float CurrentYaw = ControlledPawn->GetActorRotation().Yaw;
+	const float TargetYaw = ToTarget.Rotation().Yaw;
+	const float NewYaw = FMath::FixedTurn(CurrentYaw, TargetYaw, FMath::Max(0.f, CombatFacingRotationSpeed) * GetWorld()->GetDeltaSeconds());
+	ControlledPawn->SetActorRotation(FRotator(0.f, NewYaw, 0.f));
+}
+
 float AProtoNonPlayerController::GetAttackRateMultiplier() const
 {
 	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
@@ -1392,6 +1413,8 @@ bool AProtoNonPlayerController::ApplyRangedAttackToCurrentTarget(float DamageMul
 		return false;
 	}
 
+	FaceBehaviorTarget(TargetCharacter);
+
 	const UProtoBehaviorComponent* BehaviorComponent = ControlledCharacter->GetBehaviorComponent();
 	const float RangedAccuracy = IsValid(BehaviorComponent) ? BehaviorComponent->GetRangedAccuracy() : 0.55f;
 	if (FMath::FRand() > RangedAccuracy)
@@ -1456,6 +1479,8 @@ bool AProtoNonPlayerController::TryAttackTarget(AProtoCharacter* TargetCharacter
 	{
 		return false;
 	}
+
+	FaceBehaviorTarget(TargetCharacter);
 
 	const bool bHasAttackMontage = IsValid(GetAttackMontage(WeaponData));
 

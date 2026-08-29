@@ -84,7 +84,7 @@ private:
 	float GetAttackMontagePlayRate(const UProtoWeaponData* WeaponData, const UAnimMontage* AttackMontage) const;
 	void PlayAttackMontage(AProtoPlayer* AttackingPlayer, const UProtoWeaponData* WeaponData);
 	bool FindAttackHit(AProtoPlayer* AttackingPlayer, const UProtoWeaponData* WeaponData, FHitResult& OutHit) const;
-	bool ApplyWeaponDamage(AProtoPlayer* AttackingPlayer, AActor* TargetActor, const UProtoWeaponData* WeaponData, FProtoDamageResult& OutDamageResult) const;
+	bool ApplyWeaponDamage(AProtoPlayer* AttackingPlayer, const FHitResult& Hit, const UProtoWeaponData* WeaponData, FProtoDamageResult& OutDamageResult) const;
 
 	UPROPERTY(Transient)
 	float LastAttackTime = -1000000.f;

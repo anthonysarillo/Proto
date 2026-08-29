@@ -19,6 +19,7 @@
 #include "Data/Items/ProtoWeaponData.h"
 #include "Data/World/ProtoEnemyData.h"
 #include "Data/World/ProtoTribeData.h"
+#include "Engine/HitResult.h"
 #include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
 #include "HAL/IConsoleManager.h"
@@ -308,6 +309,211 @@ namespace
 			EventComponent->RecordEvent(DamageEvent, const_cast<AProtoCharacter*>(DamageSource), const_cast<AProtoCharacter*>(DamageTarget));
 		}
 	}
+
+	FVector GetDamageDirection(AActor* DamageSource, AActor* DamageTarget, const FHitResult* HitResult)
+	{
+		if (HitResult && !HitResult->TraceStart.Equals(HitResult->TraceEnd))
+		{
+			return (HitResult->TraceEnd - HitResult->TraceStart).GetSafeNormal();
+		}
+
+		if (IsValid(DamageSource) && IsValid(DamageTarget))
+		{
+			return (DamageTarget->GetActorLocation() - DamageSource->GetActorLocation()).GetSafeNormal();
+		}
+
+		return FVector::ForwardVector;
+	}
+
+	FVector GetDamageImpactPoint(AActor* DamageTarget, const FHitResult* HitResult)
+	{
+		if (HitResult)
+		{
+			if (!HitResult->ImpactPoint.IsNearlyZero())
+			{
+				return HitResult->ImpactPoint;
+			}
+
+			if (!HitResult->Location.IsNearlyZero())
+			{
+				return HitResult->Location;
+			}
+		}
+
+		return IsValid(DamageTarget) ? DamageTarget->GetActorLocation() : FVector::ZeroVector;
+	}
+
+	bool ApplyWeaponDamageInternal(
+		AActor* DamageSource,
+		AActor* DamageTarget,
+		const UProtoWeaponData* WeaponData,
+		const FProtoDamageModifiers& DamageModifiers,
+		const FHitResult* HitResult,
+		FProtoDamageResult& OutDamageResult)
+	{
+		OutDamageResult = FProtoDamageResult();
+
+		if (!IsValid(DamageSource) || !IsValid(DamageTarget) || !IsValid(WeaponData))
+		{
+			return false;
+		}
+
+		AProtoCharacter* TargetCharacter = Cast<AProtoCharacter>(DamageTarget);
+		const AProtoCharacter* SourceCharacter = Cast<AProtoCharacter>(DamageSource);
+		if (IsValid(TargetCharacter) && TargetCharacter->IsDead())
+		{
+			return false;
+		}
+
+		const float AttackDistance = FVector::Dist(DamageSource->GetActorLocation(), DamageTarget->GetActorLocation());
+		OutDamageResult = UProtoDamageFunctionLibrary::CalculateWeaponDamage(SourceCharacter, TargetCharacter, WeaponData, DamageModifiers, AttackDistance);
+		OutDamageResult.DamageSource = DamageSource;
+		OutDamageResult.SourceCharacter = const_cast<AProtoCharacter*>(SourceCharacter);
+		OutDamageResult.TargetCharacter = TargetCharacter;
+		OutDamageResult.WeaponData = const_cast<UProtoWeaponData*>(WeaponData);
+		OutDamageResult.ImpactPoint = GetDamageImpactPoint(DamageTarget, HitResult);
+		OutDamageResult.DeathImpulseDirection = GetDamageDirection(DamageSource, DamageTarget, HitResult);
+		OutDamageResult.HitBoneName = HitResult ? HitResult->BoneName : NAME_None;
+		OutDamageResult.DeathImpulseStrength = FMath::Max(0.f, WeaponData->DeathImpulseStrength);
+		if (OutDamageResult.FinalDamage <= 0.f)
+		{
+			UE_LOG(LogTemp, Log, TEXT("Weapon damage negated. Source=%s Target=%s Weapon=%s Distance=%.2f EffectiveRange=%.2f MaxRange=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s."),
+				*GetNameSafe(DamageSource),
+				*GetNameSafe(DamageTarget),
+				*GetNameSafe(WeaponData),
+				OutDamageResult.AttackDistance,
+				WeaponData->EffectiveRange,
+				WeaponData->GetMaxRange(),
+				OutDamageResult.RangeDamageMultiplier,
+				OutDamageResult.BaseDamage,
+				OutDamageResult.PreDefenseDamage,
+				OutDamageResult.DamageResistance,
+				OutDamageResult.DamageThreshold,
+				OutDamageResult.CriticalChance,
+				OutDamageResult.bCriticalHit ? TEXT("true") : TEXT("false"));
+			return false;
+		}
+
+		UAbilitySystemComponent* TargetAbilitySystem = DamageTarget->FindComponentByClass<UAbilitySystemComponent>();
+		if (!IsValid(TargetAbilitySystem))
+		{
+			return false;
+		}
+
+		if (IsValid(TargetCharacter))
+		{
+			TargetCharacter->RecordLastDamageSource(DamageSource, const_cast<UProtoWeaponData*>(WeaponData));
+			TargetCharacter->RecordLastDamageImpact(
+				OutDamageResult.ImpactPoint,
+				OutDamageResult.DeathImpulseDirection,
+				OutDamageResult.HitBoneName,
+				OutDamageResult.DeathImpulseStrength);
+
+			if (AProtoNonPlayerController* TargetNonPlayerController = Cast<AProtoNonPlayerController>(TargetCharacter->GetController()))
+			{
+				TargetNonPlayerController->NotifyDamagedByActor(DamageSource);
+			}
+		}
+
+		TargetAbilitySystem->ApplyModToAttribute(
+			UProtoAttributeSet::GetHealthAttribute(),
+			EGameplayModOp::Additive,
+			-OutDamageResult.FinalDamage);
+
+		if (const UProtoAttributeSet* TargetAttributeSet = IsValid(TargetCharacter) ? TargetCharacter->GetAttributeSet() : nullptr)
+		{
+			OutDamageResult.bKilledTarget = TargetAttributeSet->GetHealth() <= 0.f;
+		}
+
+		if (IsValid(TargetCharacter))
+		{
+			TargetCharacter->NotifyDamageTaken(DamageSource, const_cast<UProtoWeaponData*>(WeaponData), OutDamageResult);
+
+			if (UProtoEquipmentComponent* TargetEquipmentComponent = TargetCharacter->GetEquipmentComponent())
+			{
+				TargetEquipmentComponent->DamageEquippedArmorCondition(OutDamageResult.FinalDamage);
+			}
+		}
+
+		ReportPlayerDamageChallengeCredit(SourceCharacter, OutDamageResult);
+		if (!OutDamageResult.bKilledTarget)
+		{
+			RecordPlayerDamageEvent(SourceCharacter, TargetCharacter);
+		}
+
+		if (OutDamageResult.bCriticalHit && IsValid(SourceCharacter))
+		{
+			if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(SourceCharacter->GetController()))
+			{
+				ProtoPlayerController->QueueGameplayPopupMessage(NSLOCTEXT("ProtoDamage", "CriticalHitPopup", "Critical Hit"));
+			}
+		}
+
+		if (IsValid(SourceCharacter) && IsValid(TargetCharacter))
+		{
+			if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(SourceCharacter->GetController()))
+			{
+				ProtoPlayerController->SetCombatTarget(TargetCharacter);
+			}
+		}
+
+		UE_LOG(LogTemp, Log, TEXT("Weapon damage applied. Source=%s Target=%s Weapon=%s Distance=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f Final=%.2f Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f CritChanceBonus=%.2f CritHitBonus=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s Bone=%s Impulse=%.2f."),
+			*GetNameSafe(DamageSource),
+			*GetNameSafe(DamageTarget),
+			*GetNameSafe(WeaponData),
+			OutDamageResult.AttackDistance,
+			OutDamageResult.RangeDamageMultiplier,
+			OutDamageResult.BaseDamage,
+			OutDamageResult.PreDefenseDamage,
+			OutDamageResult.FinalDamage,
+			OutDamageResult.PerkModifier,
+			OutDamageResult.DamageMultiplier,
+			OutDamageResult.ConditionPenalty,
+			OutDamageResult.SkillBonus,
+			OutDamageResult.AmmoModifier,
+			OutDamageResult.CriticalChanceBonus,
+			OutDamageResult.CriticalHitMultiplierBonus,
+			OutDamageResult.DamageResistance,
+			OutDamageResult.DamageThreshold,
+			OutDamageResult.CriticalChance,
+			OutDamageResult.bCriticalHit ? TEXT("true") : TEXT("false"),
+			*OutDamageResult.HitBoneName.ToString(),
+			OutDamageResult.DeathImpulseStrength);
+
+		if (CVarProtoDamageDebug.GetValueOnGameThread() != 0)
+		{
+			const UProtoEquipmentComponent* SourceEquipmentComponent = IsValid(SourceCharacter) ? SourceCharacter->GetEquipmentComponent() : nullptr;
+			const UProtoEquipmentComponent* TargetEquipmentComponent = IsValid(TargetCharacter) ? TargetCharacter->GetEquipmentComponent() : nullptr;
+			const float SourceWeaponConditionPercent = IsValid(SourceEquipmentComponent) ? SourceEquipmentComponent->GetEquippedWeaponConditionPercent() : 1.f;
+			const float TargetArmorConditionPercent = IsValid(TargetEquipmentComponent) ? TargetEquipmentComponent->GetLowestEquippedArmorConditionPercent() : 1.f;
+
+			UE_LOG(LogTemp, Log, TEXT("Damage debug: Weapon=%s Type=%d Source=%s Target=%s Distance=%.2f EffectiveRange=%.2f MaxRange=%.2f RangeMultiplier=%.2f WeaponCondition=%.2f ArmorCondition=%.2f Base=%.2f PreDefense=%.2f Final=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f."),
+				*GetNameSafe(WeaponData),
+				static_cast<int32>(WeaponData->WeaponItemType),
+				*GetNameSafe(DamageSource),
+				*GetNameSafe(DamageTarget),
+				OutDamageResult.AttackDistance,
+				WeaponData->EffectiveRange,
+				WeaponData->GetMaxRange(),
+				OutDamageResult.RangeDamageMultiplier,
+				SourceWeaponConditionPercent,
+				TargetArmorConditionPercent,
+				OutDamageResult.BaseDamage,
+				OutDamageResult.PreDefenseDamage,
+				OutDamageResult.FinalDamage,
+				OutDamageResult.DamageResistance,
+				OutDamageResult.DamageThreshold,
+				OutDamageResult.CriticalChance,
+				OutDamageResult.bCriticalHit ? TEXT("true") : TEXT("false"),
+				OutDamageResult.PerkModifier,
+				OutDamageResult.DamageMultiplier,
+				OutDamageResult.ConditionPenalty,
+				OutDamageResult.SkillBonus,
+				OutDamageResult.AmmoModifier);
+		}
+
+		return true;
+	}
 }
 
 bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
@@ -317,157 +523,18 @@ bool UProtoDamageFunctionLibrary::ApplyWeaponDamage(
 	const FProtoDamageModifiers& DamageModifiers,
 	FProtoDamageResult& OutDamageResult)
 {
-	OutDamageResult = FProtoDamageResult();
+	return ApplyWeaponDamageInternal(DamageSource, DamageTarget, WeaponData, DamageModifiers, nullptr, OutDamageResult);
+}
 
-	if (!IsValid(DamageSource) || !IsValid(DamageTarget) || !IsValid(WeaponData))
-	{
-		return false;
-	}
-
-	AProtoCharacter* TargetCharacter = Cast<AProtoCharacter>(DamageTarget);
-	const AProtoCharacter* SourceCharacter = Cast<AProtoCharacter>(DamageSource);
-	if (IsValid(TargetCharacter) && TargetCharacter->IsDead())
-	{
-		return false;
-	}
-
-	const float AttackDistance = FVector::Dist(DamageSource->GetActorLocation(), DamageTarget->GetActorLocation());
-	OutDamageResult = CalculateWeaponDamage(SourceCharacter, TargetCharacter, WeaponData, DamageModifiers, AttackDistance);
-	OutDamageResult.DamageSource = DamageSource;
-	OutDamageResult.SourceCharacter = const_cast<AProtoCharacter*>(SourceCharacter);
-	OutDamageResult.TargetCharacter = TargetCharacter;
-	OutDamageResult.WeaponData = const_cast<UProtoWeaponData*>(WeaponData);
-	if (OutDamageResult.FinalDamage <= 0.f)
-	{
-		UE_LOG(LogTemp, Log, TEXT("Weapon damage negated. Source=%s Target=%s Weapon=%s Distance=%.2f EffectiveRange=%.2f MaxRange=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s."),
-			*GetNameSafe(DamageSource),
-			*GetNameSafe(DamageTarget),
-			*GetNameSafe(WeaponData),
-			OutDamageResult.AttackDistance,
-			WeaponData->EffectiveRange,
-			WeaponData->GetMaxRange(),
-			OutDamageResult.RangeDamageMultiplier,
-			OutDamageResult.BaseDamage,
-			OutDamageResult.PreDefenseDamage,
-			OutDamageResult.DamageResistance,
-			OutDamageResult.DamageThreshold,
-			OutDamageResult.CriticalChance,
-			OutDamageResult.bCriticalHit ? TEXT("true") : TEXT("false"));
-		return false;
-	}
-
-	UAbilitySystemComponent* TargetAbilitySystem = DamageTarget->FindComponentByClass<UAbilitySystemComponent>();
-	if (!IsValid(TargetAbilitySystem))
-	{
-		return false;
-	}
-
-	if (IsValid(TargetCharacter))
-	{
-		TargetCharacter->RecordLastDamageSource(DamageSource, const_cast<UProtoWeaponData*>(WeaponData));
-
-		if (AProtoNonPlayerController* TargetNonPlayerController = Cast<AProtoNonPlayerController>(TargetCharacter->GetController()))
-		{
-			TargetNonPlayerController->NotifyDamagedByActor(DamageSource);
-		}
-	}
-
-	TargetAbilitySystem->ApplyModToAttribute(
-		UProtoAttributeSet::GetHealthAttribute(),
-		EGameplayModOp::Additive,
-		-OutDamageResult.FinalDamage);
-
-	if (const UProtoAttributeSet* TargetAttributeSet = IsValid(TargetCharacter) ? TargetCharacter->GetAttributeSet() : nullptr)
-	{
-		OutDamageResult.bKilledTarget = TargetAttributeSet->GetHealth() <= 0.f;
-	}
-
-	if (IsValid(TargetCharacter))
-	{
-		TargetCharacter->NotifyDamageTaken(DamageSource, const_cast<UProtoWeaponData*>(WeaponData), OutDamageResult);
-
-		if (UProtoEquipmentComponent* TargetEquipmentComponent = TargetCharacter->GetEquipmentComponent())
-		{
-			TargetEquipmentComponent->DamageEquippedArmorCondition(OutDamageResult.FinalDamage);
-		}
-	}
-
-	ReportPlayerDamageChallengeCredit(SourceCharacter, OutDamageResult);
-	if (!OutDamageResult.bKilledTarget)
-	{
-		RecordPlayerDamageEvent(SourceCharacter, TargetCharacter);
-	}
-
-	if (OutDamageResult.bCriticalHit && IsValid(SourceCharacter))
-	{
-		if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(SourceCharacter->GetController()))
-		{
-			ProtoPlayerController->QueueGameplayPopupMessage(NSLOCTEXT("ProtoDamage", "CriticalHitPopup", "Critical Hit"));
-		}
-	}
-
-	if (IsValid(SourceCharacter) && IsValid(TargetCharacter))
-	{
-		if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(SourceCharacter->GetController()))
-		{
-			ProtoPlayerController->SetCombatTarget(TargetCharacter);
-		}
-	}
-
-	UE_LOG(LogTemp, Log, TEXT("Weapon damage applied. Source=%s Target=%s Weapon=%s Distance=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f Final=%.2f Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f CritChanceBonus=%.2f CritHitBonus=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s."),
-		*GetNameSafe(DamageSource),
-		*GetNameSafe(DamageTarget),
-		*GetNameSafe(WeaponData),
-		OutDamageResult.AttackDistance,
-		OutDamageResult.RangeDamageMultiplier,
-		OutDamageResult.BaseDamage,
-		OutDamageResult.PreDefenseDamage,
-		OutDamageResult.FinalDamage,
-		OutDamageResult.PerkModifier,
-		OutDamageResult.DamageMultiplier,
-		OutDamageResult.ConditionPenalty,
-		OutDamageResult.SkillBonus,
-		OutDamageResult.AmmoModifier,
-		OutDamageResult.CriticalChanceBonus,
-		OutDamageResult.CriticalHitMultiplierBonus,
-		OutDamageResult.DamageResistance,
-		OutDamageResult.DamageThreshold,
-		OutDamageResult.CriticalChance,
-		OutDamageResult.bCriticalHit ? TEXT("true") : TEXT("false"));
-
-	if (CVarProtoDamageDebug.GetValueOnGameThread() != 0)
-	{
-		const UProtoEquipmentComponent* SourceEquipmentComponent = IsValid(SourceCharacter) ? SourceCharacter->GetEquipmentComponent() : nullptr;
-		const UProtoEquipmentComponent* TargetEquipmentComponent = IsValid(TargetCharacter) ? TargetCharacter->GetEquipmentComponent() : nullptr;
-		const float SourceWeaponConditionPercent = IsValid(SourceEquipmentComponent) ? SourceEquipmentComponent->GetEquippedWeaponConditionPercent() : 1.f;
-		const float TargetArmorConditionPercent = IsValid(TargetEquipmentComponent) ? TargetEquipmentComponent->GetLowestEquippedArmorConditionPercent() : 1.f;
-
-		UE_LOG(LogTemp, Log, TEXT("Damage debug: Weapon=%s Type=%d Source=%s Target=%s Distance=%.2f EffectiveRange=%.2f MaxRange=%.2f RangeMultiplier=%.2f WeaponCondition=%.2f ArmorCondition=%.2f Base=%.2f PreDefense=%.2f Final=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f."),
-			*GetNameSafe(WeaponData),
-			static_cast<int32>(WeaponData->WeaponItemType),
-			*GetNameSafe(DamageSource),
-			*GetNameSafe(DamageTarget),
-			OutDamageResult.AttackDistance,
-			WeaponData->EffectiveRange,
-			WeaponData->GetMaxRange(),
-			OutDamageResult.RangeDamageMultiplier,
-			SourceWeaponConditionPercent,
-			TargetArmorConditionPercent,
-			OutDamageResult.BaseDamage,
-			OutDamageResult.PreDefenseDamage,
-			OutDamageResult.FinalDamage,
-			OutDamageResult.DamageResistance,
-			OutDamageResult.DamageThreshold,
-			OutDamageResult.CriticalChance,
-			OutDamageResult.bCriticalHit ? TEXT("true") : TEXT("false"),
-			OutDamageResult.PerkModifier,
-			OutDamageResult.DamageMultiplier,
-			OutDamageResult.ConditionPenalty,
-			OutDamageResult.SkillBonus,
-			OutDamageResult.AmmoModifier);
-	}
-
-	return true;
+bool UProtoDamageFunctionLibrary::ApplyWeaponDamageFromHit(
+	AActor* DamageSource,
+	AActor* DamageTarget,
+	const UProtoWeaponData* WeaponData,
+	const FProtoDamageModifiers& DamageModifiers,
+	const FHitResult& HitResult,
+	FProtoDamageResult& OutDamageResult)
+{
+	return ApplyWeaponDamageInternal(DamageSource, DamageTarget, WeaponData, DamageModifiers, &HitResult, OutDamageResult);
 }
 
 FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(

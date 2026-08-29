@@ -126,6 +126,18 @@ struct FProtoDamageResult
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
 	float CriticalChance = 0.f;
 
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage|Impact")
+	FVector ImpactPoint = FVector::ZeroVector;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage|Impact")
+	FVector DeathImpulseDirection = FVector::ZeroVector;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage|Impact")
+	FName HitBoneName = NAME_None;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage|Impact")
+	float DeathImpulseStrength = 0.f;
+
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
 	bool bCriticalHit = false;
 

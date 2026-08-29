@@ -9,6 +9,7 @@
 
 class AProtoCharacter;
 class UProtoWeaponData;
+struct FHitResult;
 
 UCLASS()
 class PROTO_API UProtoDamageFunctionLibrary : public UBlueprintFunctionLibrary
@@ -22,6 +23,14 @@ public:
 		AActor* DamageTarget,
 		const UProtoWeaponData* WeaponData,
 		const FProtoDamageModifiers& DamageModifiers,
+		FProtoDamageResult& OutDamageResult);
+
+	static bool ApplyWeaponDamageFromHit(
+		AActor* DamageSource,
+		AActor* DamageTarget,
+		const UProtoWeaponData* WeaponData,
+		const FProtoDamageModifiers& DamageModifiers,
+		const FHitResult& HitResult,
 		FProtoDamageResult& OutDamageResult);
 
 	UFUNCTION(BlueprintPure, Category="Proto|Damage")

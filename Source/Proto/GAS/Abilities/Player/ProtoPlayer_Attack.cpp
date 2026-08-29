@@ -157,7 +157,7 @@ void UProtoPlayer_Attack::ActivateAbility(
 	}
 
 	FProtoDamageResult DamageResult;
-	if (ApplyWeaponDamage(AttackingPlayer, Hit.GetActor(), WeaponData, DamageResult))
+	if (ApplyWeaponDamage(AttackingPlayer, Hit, WeaponData, DamageResult))
 	{
 		K2_OnAttackHit(AttackingPlayer, Hit.GetActor(), WeaponData, DamageResult.FinalDamage);
 		if (bLogAttack)
@@ -374,9 +374,10 @@ bool UProtoPlayer_Attack::FindAttackHit(AProtoPlayer* AttackingPlayer, const UPr
 	return bHit && IsValid(OutHit.GetActor());
 }
 
-bool UProtoPlayer_Attack::ApplyWeaponDamage(AProtoPlayer* AttackingPlayer, AActor* TargetActor, const UProtoWeaponData* WeaponData, FProtoDamageResult& OutDamageResult) const
+bool UProtoPlayer_Attack::ApplyWeaponDamage(AProtoPlayer* AttackingPlayer, const FHitResult& Hit, const UProtoWeaponData* WeaponData, FProtoDamageResult& OutDamageResult) const
 {
 	OutDamageResult = FProtoDamageResult();
+	AActor* TargetActor = Hit.GetActor();
 	if (!IsValid(AttackingPlayer) || !IsValid(TargetActor) || !IsValid(WeaponData))
 	{
 		return false;
@@ -398,10 +399,11 @@ bool UProtoPlayer_Attack::ApplyWeaponDamage(AProtoPlayer* AttackingPlayer, AActo
 		DamageModifiers.ConditionPenalty = EquipmentComponent->GetEquippedWeaponConditionPerformanceMultiplier();
 	}
 
-	return UProtoDamageFunctionLibrary::ApplyWeaponDamage(
+	return UProtoDamageFunctionLibrary::ApplyWeaponDamageFromHit(
 		AttackingPlayer,
 		TargetActor,
 		WeaponData,
 		DamageModifiers,
+		Hit,
 		OutDamageResult);
 }

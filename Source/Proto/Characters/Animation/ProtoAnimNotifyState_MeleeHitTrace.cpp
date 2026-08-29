@@ -87,7 +87,7 @@ void UProtoAnimNotifyState_MeleeHitTrace::NotifyTick(
 			continue;
 		}
 
-		ApplyHit(MeshComp, TraceState, HitActor);
+		ApplyHit(MeshComp, TraceState, Hit);
 	}
 }
 
@@ -134,8 +134,9 @@ bool UProtoAnimNotifyState_MeleeHitTrace::HasAlreadyHitActor(const FProtoMeleeHi
 	return false;
 }
 
-void UProtoAnimNotifyState_MeleeHitTrace::ApplyHit(USkeletalMeshComponent* MeshComp, FProtoMeleeHitTraceState& TraceState, AActor* HitActor) const
+void UProtoAnimNotifyState_MeleeHitTrace::ApplyHit(USkeletalMeshComponent* MeshComp, FProtoMeleeHitTraceState& TraceState, const FHitResult& Hit) const
 {
+	AActor* HitActor = Hit.GetActor();
 	if (!IsValid(MeshComp) || !IsValid(HitActor))
 	{
 		return;
@@ -193,7 +194,7 @@ void UProtoAnimNotifyState_MeleeHitTrace::ApplyHit(USkeletalMeshComponent* MeshC
 	}
 
 	FProtoDamageResult DamageResult;
-	if (!UProtoDamageFunctionLibrary::ApplyWeaponDamage(MeshComp->GetOwner(), HitActor, WeaponData, DamageModifiers, DamageResult))
+	if (!UProtoDamageFunctionLibrary::ApplyWeaponDamageFromHit(MeshComp->GetOwner(), HitActor, WeaponData, DamageModifiers, Hit, DamageResult))
 	{
 		return;
 	}

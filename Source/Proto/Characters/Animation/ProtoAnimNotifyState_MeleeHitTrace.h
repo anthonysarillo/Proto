@@ -63,6 +63,6 @@ private:
 
 	FVector GetTraceLocation(const USkeletalMeshComponent* MeshComp) const;
 	bool HasAlreadyHitActor(const FProtoMeleeHitTraceState& TraceState, const AActor* Actor) const;
-	void ApplyHit(USkeletalMeshComponent* MeshComp, FProtoMeleeHitTraceState& TraceState, AActor* HitActor) const;
+	void ApplyHit(USkeletalMeshComponent* MeshComp, FProtoMeleeHitTraceState& TraceState, const FHitResult& Hit) const;
 	UProtoWeaponData* GetWeaponData(const AActor* AttackingActor) const;
 };

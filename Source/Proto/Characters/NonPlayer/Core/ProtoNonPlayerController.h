@@ -149,6 +149,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Combat", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
 	float WeaponConditionLossPerAttack = 1.f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|NonPlayer|Combat", meta=(AllowPrivateAccess="true", ClampMin="0.0"))
+	float CombatFacingRotationSpeed = 720.f;
+
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Behavior", meta=(AllowPrivateAccess="true"))
 	EProtoNonPlayerBehaviorState BehaviorState = EProtoNonPlayerBehaviorState::Idle;
 
@@ -198,6 +201,7 @@ private:
 	bool ShouldApproachTarget(AProtoCharacter* TargetCharacter, const UProtoWeaponData* WeaponData) const;
 	float GetAttackRateMultiplier() const;
 	bool IsTargetInAttackRange(AProtoCharacter* TargetCharacter) const;
+	void FaceBehaviorTarget(AProtoCharacter* TargetCharacter) const;
 	bool IsRangedWeapon(const UProtoWeaponData* WeaponData) const;
 	UAnimMontage* GetAttackMontage(const UProtoWeaponData* WeaponData) const;
 	float GetAttackMontagePlayRate(const UProtoWeaponData* WeaponData, const UAnimMontage* AttackMontage) const;
