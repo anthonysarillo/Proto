@@ -11,6 +11,7 @@
 class UProtoEventData;
 class UProtoItemData;
 class UProtoTalentData;
+class UProtoCrimeData;
 
 UENUM(BlueprintType)
 enum class EProtoLockDifficulty : uint8
@@ -93,6 +94,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Events")
 	TObjectPtr<UProtoEventData> EventToRecordOnIllegalAccess = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Crime", meta=(EditCondition="bOwned"))
+	TObjectPtr<UProtoCrimeData> CrimeData = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Access|Crime", meta=(EditCondition="bOwned"))
 	TObjectPtr<UProtoEventData> WitnessedCrimeEvent = nullptr;

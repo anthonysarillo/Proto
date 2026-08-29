@@ -9,6 +9,7 @@
 #include "ProtoEnemyData.generated.h"
 
 class UProtoAppearanceData;
+class UProtoCrimeData;
 class UProtoEventData;
 
 UCLASS(BlueprintType)
@@ -58,6 +59,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Events")
 	TObjectPtr<UProtoEventData> EventToRecordWhenKilledByPlayer = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Crime")
+	TObjectPtr<UProtoCrimeData> CrimeData = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy|Crime")
 	bool bPlayerDamageIsCrime = false;

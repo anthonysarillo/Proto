@@ -8,6 +8,7 @@
 #include "ProtoCurrencyPickup.generated.h"
 
 class UProtoContactableComponent;
+class UProtoCrimeData;
 class UProtoEventData;
 class USphereComponent;
 class UStaticMeshComponent;
@@ -61,6 +62,9 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Ownership", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
 	FText IllegalPromptDetailText = NSLOCTEXT("ProtoCurrencyPickup", "DefaultIllegalPromptDetailText", "Owned");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Crime", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
+	TObjectPtr<UProtoCrimeData> CrimeData = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Crime", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
 	TObjectPtr<UProtoEventData> EventToRecordOnIllegalPickup = nullptr;

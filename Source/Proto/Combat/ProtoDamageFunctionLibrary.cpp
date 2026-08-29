@@ -13,6 +13,7 @@
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
 #include "Data/Attributes/ProtoPerkData.h"
+#include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoWeaponData.h"
@@ -33,6 +34,56 @@ namespace
 	const FName Talent_Bomber(TEXT("Bomber"));
 	const FName Talent_Fisticuffs(TEXT("Fisticuffs"));
 	const FName Talent_CloseQuarters(TEXT("CloseQuarters"));
+
+	FGameplayTag ResolveEnemyCrimeOwnerTribe(const UProtoEnemyData* EnemyData)
+	{
+		if (!IsValid(EnemyData))
+		{
+			return FGameplayTag();
+		}
+
+		if (EnemyData->TribeTag.IsValid())
+		{
+			return EnemyData->TribeTag;
+		}
+
+		return IsValid(EnemyData->CrimeData) ? EnemyData->CrimeData->OwnerTribe : FGameplayTag();
+	}
+
+	UProtoEventData* ResolveWitnessedAssaultEvent(const UProtoEnemyData* EnemyData)
+	{
+		if (!IsValid(EnemyData))
+		{
+			return nullptr;
+		}
+
+		if (IsValid(EnemyData->WitnessedAssaultEvent.Get()))
+		{
+			return EnemyData->WitnessedAssaultEvent.Get();
+		}
+
+		if (IsValid(EnemyData->CrimeData) && IsValid(EnemyData->CrimeData->WitnessedAssaultEvent))
+		{
+			return EnemyData->CrimeData->WitnessedAssaultEvent.Get();
+		}
+
+		return EnemyData->EventToRecordWhenDamagedByPlayer.Get();
+	}
+
+	UProtoEventData* ResolveUnwitnessedAssaultEvent(const UProtoEnemyData* EnemyData)
+	{
+		if (!IsValid(EnemyData))
+		{
+			return nullptr;
+		}
+
+		if (IsValid(EnemyData->UnwitnessedAssaultEvent.Get()))
+		{
+			return EnemyData->UnwitnessedAssaultEvent.Get();
+		}
+
+		return IsValid(EnemyData->CrimeData) ? EnemyData->CrimeData->UnwitnessedAssaultEvent.Get() : nullptr;
+	}
 
 	bool DoesModifierAffectWeapon(const FProtoDamageModifierData& ModifierData, const UProtoWeaponData* WeaponData)
 	{
@@ -209,19 +260,17 @@ namespace
 
 		if (EnemyData->bPlayerDamageIsCrime)
 		{
-			UProtoEventData* WitnessedEvent = IsValid(EnemyData->WitnessedAssaultEvent.Get())
-				? EnemyData->WitnessedAssaultEvent.Get()
-				: EnemyData->EventToRecordWhenDamagedByPlayer.Get();
+			const UProtoCrimeData* CrimeData = EnemyData->CrimeData;
 			UProtoCrimeFunctionLibrary::ReportCrime(
 				const_cast<AProtoCharacter*>(DamageSource),
 				const_cast<AProtoCharacter*>(DamageSource),
 				const_cast<AProtoCharacter*>(DamageTarget),
-				EnemyData->TribeTag,
-				WitnessedEvent,
-				EnemyData->UnwitnessedAssaultEvent.Get(),
-				EnemyData->CrimeWitnessRadius,
-				EnemyData->bCrimeRequiresLineOfSight,
-				EnemyData->bAlertWitnessesOnCrime);
+				ResolveEnemyCrimeOwnerTribe(EnemyData),
+				ResolveWitnessedAssaultEvent(EnemyData),
+				ResolveUnwitnessedAssaultEvent(EnemyData),
+				IsValid(CrimeData) ? CrimeData->WitnessRadius : EnemyData->CrimeWitnessRadius,
+				IsValid(CrimeData) ? CrimeData->bRequiresLineOfSight : EnemyData->bCrimeRequiresLineOfSight,
+				IsValid(CrimeData) ? CrimeData->bAlertWitnesses : EnemyData->bAlertWitnessesOnCrime);
 			return;
 		}
 

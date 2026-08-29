@@ -10,8 +10,47 @@
 #include "Components/StaticMeshComponent.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactTypes.h"
+#include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
+
+namespace
+{
+FGameplayTag ResolveCurrencyCrimeOwnerTribe(FGameplayTag OwnerTribe, const UProtoCrimeData* CrimeData)
+{
+	if (OwnerTribe.IsValid())
+	{
+		return OwnerTribe;
+	}
+
+	return IsValid(CrimeData) ? CrimeData->OwnerTribe : FGameplayTag();
+}
+
+UProtoEventData* ResolveWitnessedTheftEvent(const UProtoEventData* OverrideEvent, const UProtoEventData* LegacyEvent, const UProtoCrimeData* CrimeData)
+{
+	if (IsValid(OverrideEvent))
+	{
+		return const_cast<UProtoEventData*>(OverrideEvent);
+	}
+
+	if (IsValid(CrimeData) && IsValid(CrimeData->WitnessedTheftEvent))
+	{
+		return CrimeData->WitnessedTheftEvent.Get();
+	}
+
+	return const_cast<UProtoEventData*>(LegacyEvent);
+}
+
+UProtoEventData* ResolveUnwitnessedTheftEvent(const UProtoEventData* OverrideEvent, const UProtoCrimeData* CrimeData)
+{
+	if (IsValid(OverrideEvent))
+	{
+		return const_cast<UProtoEventData*>(OverrideEvent);
+	}
+
+	return IsValid(CrimeData) ? CrimeData->UnwitnessedTheftEvent.Get() : nullptr;
+}
+}
 
 AProtoCurrencyPickup::AProtoCurrencyPickup()
 {
@@ -111,19 +150,17 @@ void AProtoCurrencyPickup::HandleContacted(UProtoContactableComponent* Contacted
 
 	if (bOwned)
 	{
-		UProtoEventData* ResolvedWitnessedCrimeEvent = IsValid(WitnessedCrimeEvent.Get())
-			? WitnessedCrimeEvent.Get()
-			: EventToRecordOnIllegalPickup.Get();
+		const UProtoCrimeData* SourceCrimeData = CrimeData;
 		UProtoCrimeFunctionLibrary::ReportCrime(
 			this,
 			ContactingActor,
 			this,
-			OwnerTribe,
-			ResolvedWitnessedCrimeEvent,
-			UnwitnessedCrimeEvent.Get(),
-			CrimeWitnessRadius,
-			bCrimeRequiresLineOfSight,
-			bAlertWitnessesOnCrime);
+			ResolveCurrencyCrimeOwnerTribe(OwnerTribe, SourceCrimeData),
+			ResolveWitnessedTheftEvent(WitnessedCrimeEvent.Get(), EventToRecordOnIllegalPickup.Get(), SourceCrimeData),
+			ResolveUnwitnessedTheftEvent(UnwitnessedCrimeEvent.Get(), SourceCrimeData),
+			IsValid(SourceCrimeData) ? SourceCrimeData->WitnessRadius : CrimeWitnessRadius,
+			IsValid(SourceCrimeData) ? SourceCrimeData->bRequiresLineOfSight : bCrimeRequiresLineOfSight,
+			IsValid(SourceCrimeData) ? SourceCrimeData->bAlertWitnesses : bAlertWitnessesOnCrime);
 	}
 
 	if (IsValid(EventToRecordOnPickup))

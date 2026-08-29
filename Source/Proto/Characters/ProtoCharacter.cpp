@@ -8,6 +8,7 @@
 #include "Components/ProtoInventoryComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Data/World/ProtoEnemyData.h"
+#include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
 #include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
@@ -20,6 +21,58 @@
 #include "Player/Core/ProtoPlayerState.h"
 #include "Subsystems/ProtoWorldRegistrySubsystem.h"
 
+namespace
+{
+FGameplayTag ResolveEnemyCrimeOwnerTribe(const UProtoEnemyData* EnemyData)
+{
+	if (!IsValid(EnemyData))
+	{
+		return FGameplayTag();
+	}
+
+	if (EnemyData->TribeTag.IsValid())
+	{
+		return EnemyData->TribeTag;
+	}
+
+	return IsValid(EnemyData->CrimeData) ? EnemyData->CrimeData->OwnerTribe : FGameplayTag();
+}
+
+UProtoEventData* ResolveWitnessedMurderEvent(const UProtoEnemyData* EnemyData)
+{
+	if (!IsValid(EnemyData))
+	{
+		return nullptr;
+	}
+
+	if (IsValid(EnemyData->WitnessedMurderEvent.Get()))
+	{
+		return EnemyData->WitnessedMurderEvent.Get();
+	}
+
+	if (IsValid(EnemyData->CrimeData) && IsValid(EnemyData->CrimeData->WitnessedMurderEvent))
+	{
+		return EnemyData->CrimeData->WitnessedMurderEvent.Get();
+	}
+
+	return EnemyData->EventToRecordWhenKilledByPlayer.Get();
+}
+
+UProtoEventData* ResolveUnwitnessedMurderEvent(const UProtoEnemyData* EnemyData)
+{
+	if (!IsValid(EnemyData))
+	{
+		return nullptr;
+	}
+
+	if (IsValid(EnemyData->UnwitnessedMurderEvent.Get()))
+	{
+		return EnemyData->UnwitnessedMurderEvent.Get();
+	}
+
+	return IsValid(EnemyData->CrimeData) ? EnemyData->CrimeData->UnwitnessedMurderEvent.Get() : nullptr;
+}
+}
 
 AProtoCharacter::AProtoCharacter()
 {
@@ -368,19 +421,17 @@ void AProtoCharacter::RecordPlayerEnemyDeathEvent(AActor* EventInstigator, const
 
 	if (EnemyData->bPlayerKillIsCrime)
 	{
-		UProtoEventData* WitnessedEvent = IsValid(EnemyData->WitnessedMurderEvent.Get())
-			? EnemyData->WitnessedMurderEvent.Get()
-			: EnemyData->EventToRecordWhenKilledByPlayer.Get();
+		const UProtoCrimeData* CrimeData = EnemyData->CrimeData;
 		UProtoCrimeFunctionLibrary::ReportCrime(
 			InstigatorCharacter,
 			InstigatorCharacter,
 			const_cast<AProtoCharacter*>(this),
-			EnemyData->TribeTag,
-			WitnessedEvent,
-			EnemyData->UnwitnessedMurderEvent.Get(),
-			EnemyData->CrimeWitnessRadius,
-			EnemyData->bCrimeRequiresLineOfSight,
-			EnemyData->bAlertWitnessesOnCrime);
+			ResolveEnemyCrimeOwnerTribe(EnemyData),
+			ResolveWitnessedMurderEvent(EnemyData),
+			ResolveUnwitnessedMurderEvent(EnemyData),
+			IsValid(CrimeData) ? CrimeData->WitnessRadius : EnemyData->CrimeWitnessRadius,
+			IsValid(CrimeData) ? CrimeData->bRequiresLineOfSight : EnemyData->bCrimeRequiresLineOfSight,
+			IsValid(CrimeData) ? CrimeData->bAlertWitnesses : EnemyData->bAlertWitnessesOnCrime);
 		return;
 	}
 

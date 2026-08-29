@@ -3,6 +3,7 @@
 #include "Data/World/ProtoEnemyData.h"
 
 #include "Data/Appearance/ProtoAppearanceData.h"
+#include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
 
 TArray<FText> UProtoEnemyData::ValidateData() const
@@ -49,22 +50,30 @@ TArray<FText> UProtoEnemyData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "KillEventMissingTag", "EventToRecordWhenKilledByPlayer has no valid EventTag."));
 	}
 
-	if ((bPlayerDamageIsCrime || bPlayerKillIsCrime) && !TribeTag.IsValid())
+	if ((bPlayerDamageIsCrime || bPlayerKillIsCrime) && !TribeTag.IsValid() && (!IsValid(CrimeData) || !CrimeData->OwnerTribe.IsValid()))
 	{
 		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "CrimeMissingTribe", "Crime events are enabled but TribeTag is not set."));
 	}
 
-	if ((bPlayerDamageIsCrime || bPlayerKillIsCrime) && CrimeWitnessRadius <= 0.f)
+	if ((bPlayerDamageIsCrime || bPlayerKillIsCrime) && !IsValid(CrimeData) && CrimeWitnessRadius <= 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "CrimeInvalidWitnessRadius", "Crime events are enabled but CrimeWitnessRadius is 0."));
 	}
 
-	if (bPlayerDamageIsCrime && !IsValid(WitnessedAssaultEvent.Get()) && !IsValid(UnwitnessedAssaultEvent.Get()) && !IsValid(EventToRecordWhenDamagedByPlayer.Get()))
+	if (bPlayerDamageIsCrime
+		&& !IsValid(CrimeData)
+		&& !IsValid(WitnessedAssaultEvent.Get())
+		&& !IsValid(UnwitnessedAssaultEvent.Get())
+		&& !IsValid(EventToRecordWhenDamagedByPlayer.Get()))
 	{
 		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "CrimeMissingAssaultEvent", "Player damage is a crime but no assault event is set."));
 	}
 
-	if (bPlayerKillIsCrime && !IsValid(WitnessedMurderEvent.Get()) && !IsValid(UnwitnessedMurderEvent.Get()) && !IsValid(EventToRecordWhenKilledByPlayer.Get()))
+	if (bPlayerKillIsCrime
+		&& !IsValid(CrimeData)
+		&& !IsValid(WitnessedMurderEvent.Get())
+		&& !IsValid(UnwitnessedMurderEvent.Get())
+		&& !IsValid(EventToRecordWhenKilledByPlayer.Get()))
 	{
 		Warnings.Add(NSLOCTEXT("ProtoEnemyData", "CrimeMissingMurderEvent", "Player kill is a crime but no murder event is set."));
 	}

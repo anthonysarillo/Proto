@@ -10,6 +10,7 @@
 
 class UProtoContactableComponent;
 class UProtoCompassMarkerComponent;
+class UProtoCrimeData;
 class UProtoEventData;
 class UProtoItemData;
 class USphereComponent;
@@ -119,6 +120,9 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Ownership", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
 	FText IllegalPromptDetailText = NSLOCTEXT("ProtoWorldItem", "DefaultIllegalPromptDetailText", "Owned");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Crime", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
+	TObjectPtr<UProtoCrimeData> CrimeData = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Crime", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
 	TObjectPtr<UProtoEventData> EventToRecordOnIllegalPickup = nullptr;

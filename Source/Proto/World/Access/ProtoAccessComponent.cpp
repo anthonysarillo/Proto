@@ -11,9 +11,63 @@
 #include "Characters/Player/ProtoPlayer.h"
 #include "Data/Access/ProtoAccessData.h"
 #include "Data/Attributes/ProtoTalentData.h"
+#include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Data/Items/ProtoItemData.h"
 #include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
+
+namespace
+{
+FGameplayTag ResolveAccessCrimeOwnerTribe(const UProtoAccessData* AccessData)
+{
+	if (!IsValid(AccessData))
+	{
+		return FGameplayTag();
+	}
+
+	if (AccessData->OwnerTribe.IsValid())
+	{
+		return AccessData->OwnerTribe;
+	}
+
+	return IsValid(AccessData->CrimeData) ? AccessData->CrimeData->OwnerTribe : FGameplayTag();
+}
+
+UProtoEventData* ResolveWitnessedIllegalAccessEvent(const UProtoAccessData* AccessData)
+{
+	if (!IsValid(AccessData))
+	{
+		return nullptr;
+	}
+
+	if (IsValid(AccessData->WitnessedCrimeEvent.Get()))
+	{
+		return AccessData->WitnessedCrimeEvent.Get();
+	}
+
+	if (IsValid(AccessData->CrimeData) && IsValid(AccessData->CrimeData->WitnessedIllegalAccessEvent))
+	{
+		return AccessData->CrimeData->WitnessedIllegalAccessEvent.Get();
+	}
+
+	return AccessData->EventToRecordOnIllegalAccess.Get();
+}
+
+UProtoEventData* ResolveUnwitnessedIllegalAccessEvent(const UProtoAccessData* AccessData)
+{
+	if (!IsValid(AccessData))
+	{
+		return nullptr;
+	}
+
+	if (IsValid(AccessData->UnwitnessedCrimeEvent.Get()))
+	{
+		return AccessData->UnwitnessedCrimeEvent.Get();
+	}
+
+	return IsValid(AccessData->CrimeData) ? AccessData->CrimeData->UnwitnessedIllegalAccessEvent.Get() : nullptr;
+}
+}
 
 UProtoAccessComponent::UProtoAccessComponent()
 {
@@ -319,19 +373,17 @@ void UProtoAccessComponent::RecordAccessEvent(AActor* AccessingActor, UProtoAcce
 
 	if (bIllegalEvent)
 	{
-		UProtoEventData* WitnessedCrimeEvent = IsValid(SourceAccessData->WitnessedCrimeEvent.Get())
-			? SourceAccessData->WitnessedCrimeEvent.Get()
-			: SourceAccessData->EventToRecordOnIllegalAccess.Get();
+		const UProtoCrimeData* CrimeData = SourceAccessData->CrimeData;
 		UProtoCrimeFunctionLibrary::ReportCrime(
 			GetOwner(),
 			AccessingActor,
 			GetOwner(),
-			SourceAccessData->OwnerTribe,
-			WitnessedCrimeEvent,
-			SourceAccessData->UnwitnessedCrimeEvent.Get(),
-			SourceAccessData->CrimeWitnessRadius,
-			SourceAccessData->bCrimeRequiresLineOfSight,
-			SourceAccessData->bAlertWitnessesOnCrime);
+			ResolveAccessCrimeOwnerTribe(SourceAccessData),
+			ResolveWitnessedIllegalAccessEvent(SourceAccessData),
+			ResolveUnwitnessedIllegalAccessEvent(SourceAccessData),
+			IsValid(CrimeData) ? CrimeData->WitnessRadius : SourceAccessData->CrimeWitnessRadius,
+			IsValid(CrimeData) ? CrimeData->bRequiresLineOfSight : SourceAccessData->bCrimeRequiresLineOfSight,
+			IsValid(CrimeData) ? CrimeData->bAlertWitnesses : SourceAccessData->bAlertWitnessesOnCrime);
 		return;
 	}
 

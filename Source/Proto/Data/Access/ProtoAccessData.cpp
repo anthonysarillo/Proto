@@ -3,6 +3,7 @@
 #include "Data/Access/ProtoAccessData.h"
 
 #include "Data/Attributes/ProtoTalentData.h"
+#include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
 
 TArray<FText> UProtoAccessData::ValidateData() const
@@ -50,17 +51,21 @@ TArray<FText> UProtoAccessData::ValidateData() const
 		}
 	}
 
-	if (bOwned && !OwnerTribe.IsValid())
+	if (bOwned && !OwnerTribe.IsValid() && (!IsValid(CrimeData) || !CrimeData->OwnerTribe.IsValid()))
 	{
 		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingOwnerTribe", "Owned access has no OwnerTribe."));
 	}
 
-	if (bOwned && CrimeWitnessRadius <= 0.f)
+	if (bOwned && !IsValid(CrimeData) && CrimeWitnessRadius <= 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "InvalidCrimeWitnessRadius", "Owned access has CrimeWitnessRadius at 0, so the crime can never be witnessed."));
 	}
 
-	if (bOwned && !IsValid(EventToRecordOnIllegalAccess.Get()) && !IsValid(WitnessedCrimeEvent.Get()) && !IsValid(UnwitnessedCrimeEvent.Get()))
+	if (bOwned
+		&& !IsValid(CrimeData)
+		&& !IsValid(EventToRecordOnIllegalAccess.Get())
+		&& !IsValid(WitnessedCrimeEvent.Get())
+		&& !IsValid(UnwitnessedCrimeEvent.Get()))
 	{
 		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingIllegalAccessEvent", "Owned access has no crime event. Witnesses can still react, but Honor/Respect will not change."));
 	}
