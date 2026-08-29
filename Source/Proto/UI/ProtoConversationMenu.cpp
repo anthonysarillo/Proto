@@ -249,6 +249,12 @@ void UProtoConversationMenu::EndConversation()
 	OnConversationClosed.Broadcast();
 }
 
+void UProtoConversationMenu::ResumeConversationAfterVendor()
+{
+	bPendingOpenVendorAfterSpeakerLine = false;
+	ShowResponsesForCurrentTopic();
+}
+
 void UProtoConversationMenu::ShowTopic(const FProtoConversationTopic& Topic)
 {
 	CurrentTopicId = Topic.TopicId;
@@ -351,7 +357,7 @@ void UProtoConversationMenu::ShowResponsesForCurrentTopic()
 		AActor* VendorActor = SpeakerActor;
 		if (AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController())
 		{
-			EndConversation();
+			bPendingOpenVendorAfterSpeakerLine = false;
 			ProtoPlayerController->ShowVendorMenu(VendorActor);
 			return;
 		}

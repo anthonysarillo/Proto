@@ -1833,7 +1833,16 @@ void AProtoPlayerController::ShowVendorMenu(AActor* InVendorActor)
 
 	if (bIsConversationMenuVisible)
 	{
-		HideConversationMenu();
+		if (IsValid(ConversationMenu))
+		{
+			ConversationMenu->SetVisibility(ESlateVisibility::Collapsed);
+		}
+		bIsConversationMenuVisible = false;
+		bResumeConversationAfterVendor = true;
+	}
+	else
+	{
+		bResumeConversationAfterVendor = false;
 	}
 
 	if (!IsValid(VendorMenu))
@@ -1844,6 +1853,12 @@ void AProtoPlayerController::ShowVendorMenu(AActor* InVendorActor)
 	if (!IsValid(VendorMenu))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("ShowVendorMenu failed: VendorMenu widget could not be created."));
+		if (bResumeConversationAfterVendor && IsValid(ConversationMenu))
+		{
+			bResumeConversationAfterVendor = false;
+			ConversationMenu->SetVisibility(ESlateVisibility::Visible);
+			bIsConversationMenuVisible = true;
+		}
 		return;
 	}
 
@@ -1879,6 +1894,24 @@ void AProtoPlayerController::HideVendorMenu()
 
 	VendorMenu->SetVisibility(ESlateVisibility::Collapsed);
 	bIsVendorMenuVisible = false;
+
+	if (bResumeConversationAfterVendor && IsValid(ConversationMenu))
+	{
+		bResumeConversationAfterVendor = false;
+		ConversationMenu->SetVisibility(ESlateVisibility::Visible);
+		ConversationMenu->ResumeConversationAfterVendor();
+		bIsConversationMenuVisible = true;
+
+		FInputModeGameAndUI InputMode;
+		InputMode.SetWidgetToFocus(ConversationMenu->TakeWidget());
+		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		InputMode.SetHideCursorDuringCapture(false);
+		SetInputMode(InputMode);
+		bShowMouseCursor = true;
+		return;
+	}
+
+	bResumeConversationAfterVendor = false;
 	ShowPlayerDisplay();
 
 	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
@@ -2003,6 +2036,7 @@ void AProtoPlayerController::HideConversationMenu()
 		}
 	}
 	ConversationSpeakerActor = nullptr;
+	ShowPlayerDisplay();
 	if (IsValid(PlayerDisplay))
 	{
 		PlayerDisplay->SetCoreGameplayWidgetsHiddenForConversation(false);
@@ -2075,4 +2109,3 @@ void AProtoPlayerController::UpdateConversationSpeakerFacing(float DeltaSeconds)
 
 	SpeakerActor->SetActorRotation(FRotator(CurrentRotation.Pitch, NewRotation.Yaw, CurrentRotation.Roll));
 }
-

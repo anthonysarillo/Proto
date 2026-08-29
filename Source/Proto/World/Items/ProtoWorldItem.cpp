@@ -75,6 +75,21 @@ UProtoEventData* ResolveWorldItemUnwitnessedTheftEvent(const UProtoEventData* Ov
 
 	return IsValid(CrimeData) ? CrimeData->UnwitnessedTheftEvent.Get() : nullptr;
 }
+
+FText MakeWorldItemContactDetailText(const UProtoItemData* ItemData, int32 Quantity)
+{
+	if (!IsValid(ItemData))
+	{
+		return FText::GetEmpty();
+	}
+
+	const int32 SafeQuantity = FMath::Max(1, Quantity);
+	return FText::Format(
+		NSLOCTEXT("ProtoWorldItem", "StackedItemContactDetailFormat", "QTY {0}|WG {1}|VAL {2}"),
+		FText::AsNumber(SafeQuantity),
+		FText::AsNumber(ItemData->Weight * static_cast<float>(SafeQuantity)),
+		FText::AsNumber(ItemData->Value * SafeQuantity));
+}
 }
 
 AProtoWorldItem::AProtoWorldItem()
@@ -161,7 +176,7 @@ void AProtoWorldItem::ApplyItemData()
 			: PickupActionText;
 		const FText ResolvedDetailText = bOwned
 			? IllegalPromptDetailText
-			: ItemData->MakeContactDetailText();
+			: MakeWorldItemContactDetailText(ItemData, Quantity);
 		ContactableComponent->SetRuntimeContactInfo(
 			EProtoContactableType::Pickup,
 			ItemData->DisplayName,

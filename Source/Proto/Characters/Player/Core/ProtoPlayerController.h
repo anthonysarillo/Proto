@@ -370,6 +370,7 @@ private:
 	void HandleVendorMenuCloseRequested();
 
 	bool bIsVendorMenuVisible = false;
+	bool bResumeConversationAfterVendor = false;
 
 	// Proto | UI | Conversation
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Conversation", meta=(AllowPrivateAccess="true"))

@@ -112,7 +112,8 @@ void UProtoPlayerDisplay::ShowContactPrompt(const FText& ActionText, const FText
 	}
 
 	if (!IsValid(ContactSwitcher) || !IsValid(ContactPromptWidget) || !IsValid(ContactActionText) ||
-		!IsValid(ContactDisplayNameText) || !IsValid(ContactDetailLeftBorder) || !IsValid(ContactDetailLeftText) ||
+		!IsValid(ContactDisplayNameText) || !IsValid(ContactQuantityBorder) || !IsValid(ContactQuantityText) ||
+		!IsValid(ContactDetailLeftBorder) || !IsValid(ContactDetailLeftText) ||
 		!IsValid(ContactDetailRightBorder) || !IsValid(ContactDetailRightText))
 	{
 		return;
@@ -214,6 +215,7 @@ void UProtoPlayerDisplay::HideContactSwitcher()
 
 	SetContactDetailVisibility(ContactDetailLeftBorder, ContactDetailLeftText, FText::GetEmpty());
 	SetContactDetailVisibility(ContactDetailRightBorder, ContactDetailRightText, FText::GetEmpty());
+	SetContactDetailVisibility(ContactQuantityBorder, ContactQuantityText, FText::GetEmpty());
 
 	if (IsValid(EnemyHealthWidget))
 	{
@@ -274,6 +276,7 @@ void UProtoPlayerDisplay::ApplyDisplaySettings()
 
 	ApplyTextBlockStyle(ContactActionText, HudColor, TextSize);
 	ApplyTextBlockStyle(ContactDisplayNameText, HudColor, TextSize);
+	ApplyTextBlockStyle(ContactQuantityText, HudColor, TextSize);
 	ApplyTextBlockStyle(ContactDetailLeftText, HudColor, TextSize);
 	ApplyTextBlockStyle(ContactDetailRightText, HudColor, TextSize);
 
@@ -393,16 +396,19 @@ void UProtoPlayerDisplay::ApplyTextBlockStyle(UTextBlock* TextBlock, FLinearColo
 
 void UProtoPlayerDisplay::SetContactDetailTexts(const FText& DetailText)
 {
+	FText QuantityText;
 	FText LeftText;
 	FText RightText;
-	SplitContactDetailText(DetailText, LeftText, RightText);
+	SplitContactDetailText(DetailText, QuantityText, LeftText, RightText);
 
+	SetContactDetailVisibility(ContactQuantityBorder, ContactQuantityText, QuantityText);
 	SetContactDetailVisibility(ContactDetailLeftBorder, ContactDetailLeftText, LeftText);
 	SetContactDetailVisibility(ContactDetailRightBorder, ContactDetailRightText, RightText);
 }
 
-void UProtoPlayerDisplay::SplitContactDetailText(const FText& DetailText, FText& OutLeftText, FText& OutRightText)
+void UProtoPlayerDisplay::SplitContactDetailText(const FText& DetailText, FText& OutQuantityText, FText& OutLeftText, FText& OutRightText)
 {
+	OutQuantityText = FText::GetEmpty();
 	OutLeftText = FText::GetEmpty();
 	OutRightText = FText::GetEmpty();
 
@@ -416,6 +422,16 @@ void UProtoPlayerDisplay::SplitContactDetailText(const FText& DetailText, FText&
 	FString RightString;
 	if (DetailString.Split(TEXT("|"), &LeftString, &RightString))
 	{
+		FString MiddleString;
+		FString LastString;
+		if (RightString.Split(TEXT("|"), &MiddleString, &LastString))
+		{
+			OutQuantityText = FText::FromString(LeftString.TrimStartAndEnd());
+			OutLeftText = FText::FromString(MiddleString.TrimStartAndEnd());
+			OutRightText = FText::FromString(LastString.TrimStartAndEnd());
+			return;
+		}
+
 		OutLeftText = FText::FromString(LeftString.TrimStartAndEnd());
 		OutRightText = FText::FromString(RightString.TrimStartAndEnd());
 		return;

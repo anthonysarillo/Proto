@@ -14,6 +14,7 @@
 #include "Data/Items/ProtoWeaponData.h"
 #include "UI/PlayerMenu/InventoryMenu/ProtoInventoryEntry.h"
 #include "UI/Popups/ProtoConfirmationPopup.h"
+#include "UI/Popups/ProtoQuantityPopup.h"
 
 void UProtoInventoryMenu::NativeOnInitialized()
 {
@@ -125,7 +126,9 @@ void UProtoInventoryMenu::RefreshInventory()
 
 	for (const FProtoInventoryEntry& InventoryEntry : InventoryComponent->GetItems())
 	{
-		if (!IsValid(InventoryEntry.ItemData) || InventoryEntry.ItemData->ItemCategory != ActiveCategory)
+		if (!IsValid(InventoryEntry.ItemData)
+			|| !InventoryEntry.ItemData->bShowInInventoryMenu
+			|| InventoryEntry.ItemData->ItemCategory != ActiveCategory)
 		{
 			continue;
 		}
@@ -267,6 +270,7 @@ bool UProtoInventoryMenu::TryGetEquippedInventoryEntry(FProtoInventoryEntry& Out
 	for (const FProtoInventoryEntry& InventoryEntry : InventoryComponent->GetItems())
 	{
 		if (IsValid(InventoryEntry.ItemData)
+			&& InventoryEntry.ItemData->bShowInInventoryMenu
 			&& InventoryEntry.ItemData->ItemCategory == ActiveCategory
 			&& EquipmentComponent->IsItemEquipped(InventoryEntry.ItemData))
 		{
@@ -291,10 +295,12 @@ void UProtoInventoryMenu::ShowDropConfirmation(FProtoInventoryEntry InventoryEnt
 	}
 
 	PendingDropInventoryEntry = InventoryEntry;
+	PendingDropQuantity = FMath::Clamp(PendingDropQuantity, 1, InventoryEntry.Quantity);
 	ActiveDropConfirmationPopup = CreateWidget<UProtoConfirmationPopup>(GetOwningPlayer(), DropConfirmationPopupClass);
 	if (!IsValid(ActiveDropConfirmationPopup))
 	{
 		PendingDropInventoryEntry = FProtoInventoryEntry();
+		PendingDropQuantity = 1;
 		return;
 	}
 
@@ -331,8 +337,44 @@ void UProtoInventoryMenu::DropPendingInventoryEntry()
 		}
 	}
 
-	InventoryComponent->DropItem(PendingDropInventoryEntry.ItemData, 1);
+	InventoryComponent->DropItem(PendingDropInventoryEntry.ItemData, PendingDropQuantity);
 	PendingDropInventoryEntry = FProtoInventoryEntry();
+	PendingDropQuantity = 1;
+}
+
+void UProtoInventoryMenu::ShowDropQuantityPopup(FProtoInventoryEntry InventoryEntry)
+{
+	if (!IsValid(InventoryEntry.ItemData) || InventoryEntry.Quantity <= 1 || !DropQuantityPopupClass)
+	{
+		PendingDropQuantity = 1;
+		ShowDropConfirmation(InventoryEntry);
+		return;
+	}
+
+	if (IsValid(ActiveDropQuantityPopup))
+	{
+		ActiveDropQuantityPopup->RemoveFromParent();
+	}
+
+	PendingDropInventoryEntry = InventoryEntry;
+	ActiveDropQuantityPopup = CreateWidget<UProtoQuantityPopup>(GetOwningPlayer(), DropQuantityPopupClass);
+	if (!IsValid(ActiveDropQuantityPopup))
+	{
+		PendingDropQuantity = InventoryEntry.Quantity;
+		ShowDropConfirmation(InventoryEntry);
+		return;
+	}
+
+	ActiveDropQuantityPopup->ConfigurePopup(
+		FText::Format(
+			NSLOCTEXT("ProtoInventoryMenu", "DropQuantityTitle", "Drop how many {0}?"),
+			InventoryEntry.ItemData->DisplayName),
+		1,
+		InventoryEntry.Quantity,
+		InventoryEntry.Quantity);
+	ActiveDropQuantityPopup->OnConfirmed.AddUniqueDynamic(this, &ThisClass::HandleDropQuantityConfirmed);
+	ActiveDropQuantityPopup->OnCanceled.AddUniqueDynamic(this, &ThisClass::HandleDropQuantityCanceled);
+	ActiveDropQuantityPopup->AddToViewport(100);
 }
 
 void UProtoInventoryMenu::HandleWeaponsButtonClicked()
@@ -416,7 +458,7 @@ void UProtoInventoryMenu::HandleInventoryEntryClicked(FProtoInventoryEntry Inven
 
 void UProtoInventoryMenu::HandleInventoryEntryRightClicked(FProtoInventoryEntry InventoryEntry)
 {
-	ShowDropConfirmation(InventoryEntry);
+	ShowDropQuantityPopup(InventoryEntry);
 }
 
 void UProtoInventoryMenu::HandleInventoryEntryHovered(FProtoInventoryEntry InventoryEntry)
@@ -441,5 +483,20 @@ void UProtoInventoryMenu::HandleDropConfirmed()
 void UProtoInventoryMenu::HandleDropCanceled()
 {
 	PendingDropInventoryEntry = FProtoInventoryEntry();
+	PendingDropQuantity = 1;
 	ActiveDropConfirmationPopup = nullptr;
+}
+
+void UProtoInventoryMenu::HandleDropQuantityConfirmed(int32 Quantity)
+{
+	PendingDropQuantity = FMath::Max(1, Quantity);
+	ActiveDropQuantityPopup = nullptr;
+	ShowDropConfirmation(PendingDropInventoryEntry);
+}
+
+void UProtoInventoryMenu::HandleDropQuantityCanceled()
+{
+	PendingDropInventoryEntry = FProtoInventoryEntry();
+	PendingDropQuantity = 1;
+	ActiveDropQuantityPopup = nullptr;
 }

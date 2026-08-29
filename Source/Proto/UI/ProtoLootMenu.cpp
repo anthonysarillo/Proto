@@ -15,6 +15,7 @@
 #include "Data/World/ProtoTribeData.h"
 #include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
 #include "World/Access/ProtoAccessComponent.h"
+#include "UI/Popups/ProtoQuantityPopup.h"
 
 namespace
 {
@@ -322,6 +323,55 @@ void UProtoLootMenu::HandleCloseButtonClicked()
 
 void UProtoLootMenu::HandleLootEntryClicked(FProtoLootEntry LootEntry)
 {
+	const int32 MaximumQuantity = LootEntry.EntryType == EProtoLootEntryType::Currency
+		? LootEntry.CurrencyAmount
+		: LootEntry.InventoryEntry.Quantity;
+	if (MaximumQuantity > 1 && QuantityPopupClass)
+	{
+		ShowLootQuantityPopup(LootEntry, MaximumQuantity);
+		return;
+	}
+
+	TakeLootEntryQuantity(LootEntry, 1);
+}
+
+void UProtoLootMenu::ShowLootQuantityPopup(FProtoLootEntry LootEntry, int32 MaximumQuantity)
+{
+	if (MaximumQuantity <= 1 || !QuantityPopupClass)
+	{
+		TakeLootEntryQuantity(LootEntry, 1);
+		return;
+	}
+
+	if (IsValid(ActiveQuantityPopup))
+	{
+		ActiveQuantityPopup->RemoveFromParent();
+	}
+
+	PendingLootEntry = LootEntry;
+	ActiveQuantityPopup = CreateWidget<UProtoQuantityPopup>(GetOwningPlayer(), QuantityPopupClass);
+	if (!IsValid(ActiveQuantityPopup))
+	{
+		TakeLootEntryQuantity(LootEntry, MaximumQuantity);
+		return;
+	}
+
+	const FText EntryName = LootEntry.EntryType == EProtoLootEntryType::Currency
+		? NSLOCTEXT("ProtoLootMenu", "CurrencyName", "Currency")
+		: IsValid(LootEntry.InventoryEntry.ItemData) ? LootEntry.InventoryEntry.ItemData->DisplayName : NSLOCTEXT("ProtoLootMenu", "ItemNameFallback", "Item");
+
+	ActiveQuantityPopup->ConfigurePopup(
+		FText::Format(NSLOCTEXT("ProtoLootMenu", "TakeQuantityTitle", "Take how many {0}?"), EntryName),
+		1,
+		MaximumQuantity,
+		MaximumQuantity);
+	ActiveQuantityPopup->OnConfirmed.AddUniqueDynamic(this, &ThisClass::HandleLootQuantityConfirmed);
+	ActiveQuantityPopup->OnCanceled.AddUniqueDynamic(this, &ThisClass::HandleLootQuantityCanceled);
+	ActiveQuantityPopup->AddToViewport(100);
+}
+
+void UProtoLootMenu::TakeLootEntryQuantity(const FProtoLootEntry& LootEntry, int32 Quantity)
+{
 	UProtoInventoryComponent* SourceInventory = GetLootSourceInventory();
 	UProtoInventoryComponent* TargetInventory = GetLootingInventory();
 	if (!IsValid(SourceInventory) || !IsValid(TargetInventory))
@@ -331,7 +381,7 @@ void UProtoLootMenu::HandleLootEntryClicked(FProtoLootEntry LootEntry)
 
 	if (LootEntry.EntryType == EProtoLootEntryType::Currency)
 	{
-		const int32 CurrencyToTransfer = FMath::Min(SourceInventory->GetCurrency(), LootEntry.CurrencyAmount);
+		const int32 CurrencyToTransfer = FMath::Min(SourceInventory->GetCurrency(), FMath::Clamp(Quantity, 1, LootEntry.CurrencyAmount));
 		if (CurrencyToTransfer > 0 && TargetInventory->AddCurrency(CurrencyToTransfer))
 		{
 			SourceInventory->RemoveCurrency(CurrencyToTransfer);
@@ -340,7 +390,8 @@ void UProtoLootMenu::HandleLootEntryClicked(FProtoLootEntry LootEntry)
 	}
 	else
 	{
-		if (SourceInventory->TransferItemTo(TargetInventory, LootEntry.InventoryEntry, LootEntry.InventoryEntry.Quantity))
+		const int32 QuantityToTransfer = FMath::Clamp(Quantity, 1, LootEntry.InventoryEntry.Quantity);
+		if (SourceInventory->TransferItemTo(TargetInventory, LootEntry.InventoryEntry, QuantityToTransfer))
 		{
 			ReportLootTheftIfNeeded();
 		}
@@ -352,6 +403,19 @@ void UProtoLootMenu::HandleLootEntryClicked(FProtoLootEntry LootEntry)
 void UProtoLootMenu::HandleLootSourceInventoryChanged()
 {
 	RefreshLoot();
+}
+
+void UProtoLootMenu::HandleLootQuantityConfirmed(int32 Quantity)
+{
+	ActiveQuantityPopup = nullptr;
+	TakeLootEntryQuantity(PendingLootEntry, Quantity);
+	PendingLootEntry = FProtoLootEntry();
+}
+
+void UProtoLootMenu::HandleLootQuantityCanceled()
+{
+	PendingLootEntry = FProtoLootEntry();
+	ActiveQuantityPopup = nullptr;
 }
 
 void UProtoLootMenu::ReportLootTheftIfNeeded() const

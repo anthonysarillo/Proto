@@ -121,7 +121,9 @@ void AProtoCurrencyPickup::ApplyCurrencyContactInfo()
 		EProtoContactableType::Pickup,
 		DisplayName,
 		bOwned && !IllegalPickupActionText.IsEmpty() ? IllegalPickupActionText : PickupActionText,
-		bOwned ? IllegalPromptDetailText : FText::AsNumber(CurrencyAmount),
+		bOwned
+			? IllegalPromptDetailText
+			: FText::Format(NSLOCTEXT("ProtoCurrencyPickup", "CurrencyPromptDetailFormat", "${0}"), FText::AsNumber(CurrencyAmount)),
 		CurrencyAmount > 0);
 }
 

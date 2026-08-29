@@ -11,6 +11,7 @@ class AActor;
 class AProtoCharacter;
 class UButton;
 class UProtoConfirmationPopup;
+class UProtoQuantityPopup;
 class UProtoVendorData;
 class UScrollBox;
 class UTextBlock;
@@ -83,6 +84,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Vendor")
 	TSubclassOf<UProtoConfirmationPopup> ConfirmationPopupClass;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Vendor")
+	TSubclassOf<UProtoQuantityPopup> QuantityPopupClass;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Vendor|Pricing", meta=(ClampMin="0"))
 	float BuyPriceMultiplier = 1.f;
 
@@ -153,6 +157,18 @@ private:
 	UPROPERTY(Transient)
 	TArray<FProtoInventoryEntry> PendingSellEntries;
 
+	UPROPERTY(Transient)
+	FProtoInventoryEntry PendingQuantityVendorEntry;
+
+	UPROPERTY(Transient)
+	bool bPendingQuantityIsPlayerItem = false;
+
+	UPROPERTY(Transient)
+	int32 PendingQuantityPrice = 0;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoQuantityPopup> ActiveQuantityPopup;
+
 	bool bCommittingTransaction = false;
 
 	UProtoInventoryComponent* GetVendorInventory() const;
@@ -165,15 +181,20 @@ private:
 	int32 CalculatePendingSellTotal() const;
 	int32 GetPendingQuantityForItem(const TArray<FProtoInventoryEntry>& PendingEntries, const FProtoInventoryEntry& InventoryEntry) const;
 	bool RemovePendingItem(TArray<FProtoInventoryEntry>& PendingEntries, const FProtoInventoryEntry& InventoryEntry);
+	bool RemovePendingQuantity(TArray<FProtoInventoryEntry>& PendingEntries, const FProtoInventoryEntry& InventoryEntry, int32 Quantity);
 	void AddPendingItem(TArray<FProtoInventoryEntry>& PendingEntries, const FProtoInventoryEntry& InventoryEntry);
+	void AddPendingQuantity(TArray<FProtoInventoryEntry>& PendingEntries, const FProtoInventoryEntry& InventoryEntry, int32 Quantity);
 	static void AddOrMergeDisplayEntry(TArray<FProtoInventoryEntry>& DisplayEntries, const FProtoInventoryEntry& InventoryEntry);
 	static void RemoveDisplayQuantity(TArray<FProtoInventoryEntry>& DisplayEntries, const FProtoInventoryEntry& InventoryEntry, int32 Quantity);
 	void AddEntryToScrollBox(UScrollBox* ScrollBox, const FProtoInventoryEntry& InventoryEntry, bool bIsPlayerItem, int32 Price);
 	void QueueVendorMessage(const FText& Message) const;
 	bool TryStageBuyItem(const FProtoInventoryEntry& InventoryEntry, int32 Price);
 	bool TryStageSellItem(const FProtoInventoryEntry& InventoryEntry, int32 Price);
+	bool TryStageBuyQuantity(const FProtoInventoryEntry& InventoryEntry, int32 Price, int32 Quantity);
+	bool TryStageSellQuantity(const FProtoInventoryEntry& InventoryEntry, int32 Price, int32 Quantity);
 	bool CommitTransaction();
 	void ShowAcceptConfirmationPopup();
+	void ShowVendorQuantityPopup(FProtoInventoryEntry InventoryEntry, bool bIsPlayerItem, int32 Price);
 
 	UFUNCTION()
 	void HandleVendorInventoryChanged();
@@ -201,4 +222,10 @@ private:
 
 	UFUNCTION()
 	void HandleCloseButtonClicked();
+
+	UFUNCTION()
+	void HandleVendorQuantityConfirmed(int32 Quantity);
+
+	UFUNCTION()
+	void HandleVendorQuantityCanceled();
 };

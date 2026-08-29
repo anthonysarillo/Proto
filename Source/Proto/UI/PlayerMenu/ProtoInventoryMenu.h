@@ -16,6 +16,7 @@ class UProtoConfirmationPopup;
 class UProtoInventoryComponent;
 class UProtoEquipmentComponent;
 class UProtoInventoryEntryWidget;
+class UProtoQuantityPopup;
 class UProtoWeaponData;
 class UScrollBox;
 class UTextBlock;
@@ -55,6 +56,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Drop")
 	TSubclassOf<UProtoConfirmationPopup> DropConfirmationPopupClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Drop")
+	TSubclassOf<UProtoQuantityPopup> DropQuantityPopupClass;
 
 private:
 	UPROPERTY(meta=(BindWidget))
@@ -103,7 +107,13 @@ private:
 	FProtoInventoryEntry PendingDropInventoryEntry;
 
 	UPROPERTY(Transient)
+	int32 PendingDropQuantity = 1;
+
+	UPROPERTY(Transient)
 	TObjectPtr<UProtoConfirmationPopup> ActiveDropConfirmationPopup;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoQuantityPopup> ActiveDropQuantityPopup;
 
 	void SetActiveCategory(EProtoItemCategory NewActiveCategory);
 	void SetSelectedInventoryEntry(const FProtoInventoryEntry& NewSelectedInventoryEntry);
@@ -111,6 +121,7 @@ private:
 	void RefreshSelectedItemInfo();
 	bool TryGetEquippedInventoryEntry(FProtoInventoryEntry& OutInventoryEntry) const;
 	void ShowDropConfirmation(FProtoInventoryEntry InventoryEntry);
+	void ShowDropQuantityPopup(FProtoInventoryEntry InventoryEntry);
 	void DropPendingInventoryEntry();
 
 	UFUNCTION()
@@ -151,4 +162,10 @@ private:
 
 	UFUNCTION()
 	void HandleDropCanceled();
+
+	UFUNCTION()
+	void HandleDropQuantityConfirmed(int32 Quantity);
+
+	UFUNCTION()
+	void HandleDropQuantityCanceled();
 };

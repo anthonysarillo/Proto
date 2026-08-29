@@ -81,6 +81,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Conversation")
 	void EndConversation();
 
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Conversation")
+	void ResumeConversationAfterVendor();
+
 	UPROPERTY(BlueprintAssignable, Category="Proto|UI|Conversation")
 	FOnProtoConversationClosed OnConversationClosed;
 

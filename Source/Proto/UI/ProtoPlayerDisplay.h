@@ -108,6 +108,12 @@ private:
 	TObjectPtr<UTextBlock> ContactDisplayNameText;
 
 	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UBorder> ContactQuantityBorder;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> ContactQuantityText;
+
+	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UBorder> ContactDetailLeftBorder;
 
 	UPROPERTY(meta=(BindWidget))
@@ -169,7 +175,7 @@ private:
 	int32 GetTextSize(EProtoTextSize TextSizeSetting) const;
 	void ApplyTextBlockStyle(UTextBlock* TextBlock, FLinearColor HudColor, int32 TextSize) const;
 	void SetContactDetailTexts(const FText& DetailText);
-	static void SplitContactDetailText(const FText& DetailText, FText& OutLeftText, FText& OutRightText);
+	static void SplitContactDetailText(const FText& DetailText, FText& OutQuantityText, FText& OutLeftText, FText& OutRightText);
 	static void SetContactDetailVisibility(UBorder* DetailBorder, UTextBlock* DetailTextBlock, const FText& DetailText);
 	void RefreshGameplayHud();
 	void ClearEnemyHealthDisplay();

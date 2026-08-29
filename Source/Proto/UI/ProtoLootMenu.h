@@ -11,6 +11,7 @@ class AProtoCharacter;
 class AActor;
 class UProtoEnemyData;
 class UButton;
+class UProtoQuantityPopup;
 class UScrollBox;
 class UTextBlock;
 
@@ -101,6 +102,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot|Entries")
 	TEnumAsByte<EVerticalAlignment> LootEntryVerticalAlignment = VAlign_Fill;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot")
+	TSubclassOf<UProtoQuantityPopup> QuantityPopupClass;
+
 private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> LootTitleText;
@@ -120,8 +124,16 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<AProtoCharacter> LootingCharacter;
 
+	UPROPERTY(Transient)
+	FProtoLootEntry PendingLootEntry;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoQuantityPopup> ActiveQuantityPopup;
+
 	UProtoInventoryComponent* GetLootSourceInventory() const;
 	UProtoInventoryComponent* GetLootingInventory() const;
+	void ShowLootQuantityPopup(FProtoLootEntry LootEntry, int32 MaximumQuantity);
+	void TakeLootEntryQuantity(const FProtoLootEntry& LootEntry, int32 Quantity);
 	void ReportLootTheftIfNeeded() const;
 	void ReportCorpseLootTheftIfNeeded(const UProtoEnemyData* EnemyData) const;
 	void CloseIfEmpty();
@@ -138,4 +150,10 @@ private:
 
 	UFUNCTION()
 	void HandleLootSourceInventoryChanged();
+
+	UFUNCTION()
+	void HandleLootQuantityConfirmed(int32 Quantity);
+
+	UFUNCTION()
+	void HandleLootQuantityCanceled();
 };
