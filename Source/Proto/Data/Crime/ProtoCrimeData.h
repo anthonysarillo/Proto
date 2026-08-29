@@ -10,6 +10,15 @@
 class UProtoEventData;
 class UProtoTribeData;
 
+UENUM(BlueprintType)
+enum class EProtoCrimeWitnessReaction : uint8
+{
+	Ignore,
+	Warn,
+	Attack,
+	Flee
+};
+
 UCLASS(BlueprintType)
 class PROTO_API UProtoCrimeData : public UDataAsset
 {
@@ -46,11 +55,17 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime|Theft")
 	TObjectPtr<UProtoEventData> UnwitnessedTheftEvent = nullptr;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime|Theft")
+	EProtoCrimeWitnessReaction TheftWitnessReaction = EProtoCrimeWitnessReaction::Warn;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime|IllegalAccess")
 	TObjectPtr<UProtoEventData> WitnessedIllegalAccessEvent = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime|IllegalAccess")
 	TObjectPtr<UProtoEventData> UnwitnessedIllegalAccessEvent = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime|IllegalAccess")
+	EProtoCrimeWitnessReaction IllegalAccessWitnessReaction = EProtoCrimeWitnessReaction::Warn;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime|Assault")
 	TObjectPtr<UProtoEventData> WitnessedAssaultEvent = nullptr;
@@ -58,9 +73,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime|Assault")
 	TObjectPtr<UProtoEventData> UnwitnessedAssaultEvent = nullptr;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime|Assault")
+	EProtoCrimeWitnessReaction AssaultWitnessReaction = EProtoCrimeWitnessReaction::Attack;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime|Murder")
 	TObjectPtr<UProtoEventData> WitnessedMurderEvent = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime|Murder")
 	TObjectPtr<UProtoEventData> UnwitnessedMurderEvent = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crime|Murder")
+	EProtoCrimeWitnessReaction MurderWitnessReaction = EProtoCrimeWitnessReaction::Attack;
 };

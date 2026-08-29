@@ -126,6 +126,10 @@ FProtoSavedContainerActorState AProtoContainer::MakeContainerSaveData() const
 	{
 		SaveData.AccessState = AccessComponent->MakeSaveData();
 	}
+	if (IsValid(VendorComponent))
+	{
+		SaveData.VendorState = VendorComponent->MakeSaveData();
+	}
 	return SaveData;
 }
 
@@ -138,6 +142,10 @@ void AProtoContainer::ApplyContainerSaveData(const FProtoSavedContainerActorStat
 	if (IsValid(AccessComponent))
 	{
 		AccessComponent->ApplySaveData(SaveData.AccessState);
+	}
+	if (IsValid(VendorComponent))
+	{
+		VendorComponent->ApplySaveData(SaveData.VendorState);
 	}
 	RefreshContactState();
 }

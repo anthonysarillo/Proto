@@ -26,7 +26,8 @@ FProtoCrimeReportResult UProtoCrimeFunctionLibrary::ReportCrime(
 	UProtoEventData* UnwitnessedEvent,
 	float WitnessRadius,
 	bool bRequireLineOfSight,
-	bool bAlertWitnesses)
+	bool bAlertWitnesses,
+	EProtoCrimeWitnessReaction WitnessReaction)
 {
 	FProtoCrimeReportResult Result;
 	if (!IsValid(WorldContextObject) || !IsValid(CriminalActor))
@@ -58,6 +59,11 @@ FProtoCrimeReportResult UProtoCrimeFunctionLibrary::ReportCrime(
 
 	Result.WitnessCount = Witnesses.Num();
 	Result.bWasWitnessed = Result.WitnessCount > 0;
+	Result.Witnesses.Reset();
+	for (AActor* WitnessActor : Witnesses)
+	{
+		Result.Witnesses.Add(WitnessActor);
+	}
 
 	UProtoEventData* EventToRecord = Result.bWasWitnessed ? WitnessedEvent : UnwitnessedEvent;
 	if (IsValid(EventToRecord))
@@ -70,16 +76,17 @@ FProtoCrimeReportResult UProtoCrimeFunctionLibrary::ReportCrime(
 	{
 		for (AActor* WitnessActor : Witnesses)
 		{
-			AlertWitness(WitnessActor, CriminalActor);
+			AlertWitness(WitnessActor, CriminalActor, WitnessReaction);
 		}
 	}
 
-	UE_LOG(LogTemp, Log, TEXT("Crime reported: Criminal=%s Target=%s OwnerTribe=%s Witnessed=%s Witnesses=%d Event=%s."),
+	UE_LOG(LogTemp, Log, TEXT("Crime reported: Criminal=%s Target=%s OwnerTribe=%s Witnessed=%s Witnesses=%d Reaction=%d Event=%s."),
 		*GetNameSafe(CriminalActor),
 		*GetNameSafe(CrimeTargetActor),
 		*OwnerTribe.ToString(),
 		Result.bWasWitnessed ? TEXT("true") : TEXT("false"),
 		Result.WitnessCount,
+		static_cast<int32>(WitnessReaction),
 		*GetNameSafe(EventToRecord));
 
 	return Result;
@@ -171,14 +178,35 @@ void UProtoCrimeFunctionLibrary::RecordCrimeEvent(AActor* CriminalActor, AActor*
 	}
 }
 
-void UProtoCrimeFunctionLibrary::AlertWitness(AActor* WitnessActor, AActor* CriminalActor)
+void UProtoCrimeFunctionLibrary::AlertWitness(AActor* WitnessActor, AActor* CriminalActor, EProtoCrimeWitnessReaction WitnessReaction)
 {
+	if (WitnessReaction == EProtoCrimeWitnessReaction::Ignore)
+	{
+		return;
+	}
+
 	APawn* WitnessPawn = Cast<APawn>(WitnessActor);
 	AProtoNonPlayerController* NonPlayerController = IsValid(WitnessPawn)
 		? Cast<AProtoNonPlayerController>(WitnessPawn->GetController())
 		: nullptr;
-	if (IsValid(NonPlayerController))
+	if (!IsValid(NonPlayerController))
 	{
-		NonPlayerController->NotifyDamagedByActor(CriminalActor);
+		return;
+	}
+
+	switch (WitnessReaction)
+	{
+	case EProtoCrimeWitnessReaction::Warn:
+		NonPlayerController->NotifyCrimeWarningTarget(CriminalActor);
+		break;
+	case EProtoCrimeWitnessReaction::Flee:
+		NonPlayerController->NotifyCrimeFleeTarget(CriminalActor);
+		break;
+	case EProtoCrimeWitnessReaction::Attack:
+		NonPlayerController->NotifyCrimeAttackTarget(CriminalActor);
+		break;
+	case EProtoCrimeWitnessReaction::Ignore:
+	default:
+		break;
 	}
 }

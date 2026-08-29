@@ -460,6 +460,65 @@ void AProtoNonPlayerController::NotifyDamagedByActor(AActor* DamageSourceActor)
 		*GetNameSafe(DamageSourceCharacter));
 }
 
+void AProtoNonPlayerController::NotifyCrimeAttackTarget(AActor* CriminalActor)
+{
+	AProtoCharacter* CriminalCharacter = Cast<AProtoCharacter>(CriminalActor);
+	if (!IsValidBehaviorTarget(CriminalCharacter))
+	{
+		return;
+	}
+
+	CurrentBehaviorTarget = CriminalCharacter;
+	LastDamagedThreatTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	MarkTargetSeen(CriminalCharacter);
+	TimeUntilNextBehaviorThink = 0.f;
+
+	HandleBehaviorTarget(CriminalCharacter);
+	AlertNearbyAllies(CriminalCharacter);
+
+	UE_LOG(LogTemp, Log, TEXT("NonPlayer %s attacking crime suspect %s."),
+		*GetNameSafe(GetPawn()),
+		*GetNameSafe(CriminalCharacter));
+}
+
+void AProtoNonPlayerController::NotifyCrimeWarningTarget(AActor* CriminalActor)
+{
+	AProtoCharacter* CriminalCharacter = Cast<AProtoCharacter>(CriminalActor);
+	if (!IsValidBehaviorTarget(CriminalCharacter))
+	{
+		return;
+	}
+
+	CurrentBehaviorTarget = CriminalCharacter;
+	MarkTargetSeen(CriminalCharacter);
+	TimeUntilNextBehaviorThink = 0.f;
+	HandleWarningTarget(CriminalCharacter);
+
+	UE_LOG(LogTemp, Log, TEXT("NonPlayer %s warning crime suspect %s."),
+		*GetNameSafe(GetPawn()),
+		*GetNameSafe(CriminalCharacter));
+}
+
+void AProtoNonPlayerController::NotifyCrimeFleeTarget(AActor* CriminalActor)
+{
+	AProtoCharacter* CriminalCharacter = Cast<AProtoCharacter>(CriminalActor);
+	if (!IsValidBehaviorTarget(CriminalCharacter))
+	{
+		return;
+	}
+
+	CurrentBehaviorTarget = CriminalCharacter;
+	LastDamagedThreatTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	MarkTargetSeen(CriminalCharacter);
+	TimeUntilNextBehaviorThink = 0.f;
+	SetBehaviorState(EProtoNonPlayerBehaviorState::Fleeing);
+	MoveAwayFromActor(CriminalCharacter);
+
+	UE_LOG(LogTemp, Log, TEXT("NonPlayer %s fleeing from crime suspect %s."),
+		*GetNameSafe(GetPawn()),
+		*GetNameSafe(CriminalCharacter));
+}
+
 void AProtoNonPlayerController::NotifyAllyTarget(AProtoCharacter* AllyCharacter, AActor* ThreatActor)
 {
 	AProtoCharacter* ThreatCharacter = Cast<AProtoCharacter>(ThreatActor);

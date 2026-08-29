@@ -325,7 +325,8 @@ void AProtoWorldItem::HandleContacted(UProtoContactableComponent* ContactedCompo
 			ResolveWorldItemUnwitnessedTheftEvent(UnwitnessedCrimeEvent.Get(), SourceCrimeData),
 			IsValid(SourceCrimeData) ? SourceCrimeData->WitnessRadius : CrimeWitnessRadius,
 			IsValid(SourceCrimeData) ? SourceCrimeData->bRequiresLineOfSight : bCrimeRequiresLineOfSight,
-			IsValid(SourceCrimeData) ? SourceCrimeData->bAlertWitnesses : bAlertWitnessesOnCrime);
+			IsValid(SourceCrimeData) ? SourceCrimeData->bAlertWitnesses : bAlertWitnessesOnCrime,
+			IsValid(SourceCrimeData) ? SourceCrimeData->TheftWitnessReaction : EProtoCrimeWitnessReaction::Attack);
 	}
 
 	if (IsValid(EventToRecordOnPickup))

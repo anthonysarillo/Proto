@@ -101,6 +101,18 @@ void UProtoVendorMenu::NativeOnInitialized()
 
 void UProtoVendorMenu::NativeDestruct()
 {
+	if (IsValid(ActiveQuantityPopup))
+	{
+		ActiveQuantityPopup->RemoveFromParent();
+		ActiveQuantityPopup = nullptr;
+	}
+
+	if (IsValid(ActiveConfirmationPopup))
+	{
+		ActiveConfirmationPopup->RemoveFromParent();
+		ActiveConfirmationPopup = nullptr;
+	}
+
 	if (UProtoInventoryComponent* VendorInventory = GetVendorInventory())
 	{
 		VendorInventory->OnInventoryChanged.RemoveDynamic(this, &ThisClass::HandleVendorInventoryChanged);
@@ -231,6 +243,11 @@ void UProtoVendorMenu::RefreshVendor()
 				AddEntryToScrollBox(PlayerItemScrollBox, InventoryEntry, true, CalculateSellPrice(InventoryEntry));
 			}
 		}
+	}
+
+	if (IsValid(AcceptTransactionButton))
+	{
+		AcceptTransactionButton->SetIsEnabled(PendingBuyEntries.Num() > 0 || PendingSellEntries.Num() > 0);
 	}
 }
 
@@ -623,15 +640,21 @@ void UProtoVendorMenu::ShowAcceptConfirmationPopup()
 		return;
 	}
 
-	UProtoConfirmationPopup* ConfirmationPopup = CreateWidget<UProtoConfirmationPopup>(GetOwningPlayer(), ConfirmationPopupClass);
-	if (!IsValid(ConfirmationPopup))
+	if (IsValid(ActiveConfirmationPopup))
+	{
+		ActiveConfirmationPopup->RemoveFromParent();
+	}
+
+	ActiveConfirmationPopup = CreateWidget<UProtoConfirmationPopup>(GetOwningPlayer(), ConfirmationPopupClass);
+	if (!IsValid(ActiveConfirmationPopup))
 	{
 		return;
 	}
 
-	ConfirmationPopup->ConfigurePopup(AcceptTransactionMessage, ConfirmText, CancelText);
-	ConfirmationPopup->OnConfirmed.AddUniqueDynamic(this, &ThisClass::HandleAcceptTransactionConfirmed);
-	ConfirmationPopup->AddToViewport(100);
+	ActiveConfirmationPopup->ConfigurePopup(AcceptTransactionMessage, ConfirmText, CancelText);
+	ActiveConfirmationPopup->OnConfirmed.AddUniqueDynamic(this, &ThisClass::HandleAcceptTransactionConfirmed);
+	ActiveConfirmationPopup->OnCanceled.AddUniqueDynamic(this, &ThisClass::HandleAcceptTransactionCanceled);
+	ActiveConfirmationPopup->AddToViewport(100);
 }
 
 void UProtoVendorMenu::ShowVendorQuantityPopup(FProtoInventoryEntry InventoryEntry, bool bIsPlayerItem, int32 Price)
@@ -731,6 +754,21 @@ void UProtoVendorMenu::HandleVendorEntryClicked(FProtoInventoryEntry InventoryEn
 
 void UProtoVendorMenu::HandleResetTransactionButtonClicked()
 {
+	if (IsValid(ActiveQuantityPopup))
+	{
+		ActiveQuantityPopup->RemoveFromParent();
+		ActiveQuantityPopup = nullptr;
+	}
+
+	if (IsValid(ActiveConfirmationPopup))
+	{
+		ActiveConfirmationPopup->RemoveFromParent();
+		ActiveConfirmationPopup = nullptr;
+	}
+
+	PendingQuantityVendorEntry = FProtoInventoryEntry();
+	PendingQuantityPrice = 0;
+	bPendingQuantityIsPlayerItem = false;
 	PendingBuyEntries.Reset();
 	PendingSellEntries.Reset();
 	RefreshVendor();
@@ -749,11 +787,32 @@ void UProtoVendorMenu::HandleAcceptTransactionButtonClicked()
 
 void UProtoVendorMenu::HandleAcceptTransactionConfirmed()
 {
+	ActiveConfirmationPopup = nullptr;
 	CommitTransaction();
+}
+
+void UProtoVendorMenu::HandleAcceptTransactionCanceled()
+{
+	ActiveConfirmationPopup = nullptr;
 }
 
 void UProtoVendorMenu::HandleCloseButtonClicked()
 {
+	if (IsValid(ActiveQuantityPopup))
+	{
+		ActiveQuantityPopup->RemoveFromParent();
+		ActiveQuantityPopup = nullptr;
+	}
+
+	if (IsValid(ActiveConfirmationPopup))
+	{
+		ActiveConfirmationPopup->RemoveFromParent();
+		ActiveConfirmationPopup = nullptr;
+	}
+
+	PendingQuantityVendorEntry = FProtoInventoryEntry();
+	PendingQuantityPrice = 0;
+	bPendingQuantityIsPlayerItem = false;
 	PendingBuyEntries.Reset();
 	PendingSellEntries.Reset();
 	OnCloseRequested.Broadcast();

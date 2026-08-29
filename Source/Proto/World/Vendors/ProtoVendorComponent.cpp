@@ -48,6 +48,7 @@ void UProtoVendorComponent::ApplyVendorData()
 
 	AddVendorEntriesToInventory(VendorData->StartingInventory);
 	bStartingStockApplied = true;
+	LastRestockTimeSeconds = GetCurrentGameSeconds();
 
 	UE_LOG(LogTemp, Log, TEXT("Vendor %s applied starting stock from %s."),
 		*GetNameSafe(GetOwner()),
@@ -76,15 +77,7 @@ bool UProtoVendorComponent::RestockVendor(bool bForce)
 		return false;
 	}
 
-	UWorld* World = GetWorld();
-	float CurrentTimeSeconds = IsValid(World) ? World->GetTimeSeconds() : 0.f;
-	if (IsValid(World))
-	{
-		if (const UProtoTimeSubsystem* TimeSubsystem = World->GetSubsystem<UProtoTimeSubsystem>())
-		{
-			CurrentTimeSeconds = TimeSubsystem->GetTotalGameSeconds();
-		}
-	}
+	const float CurrentTimeSeconds = GetCurrentGameSeconds();
 	if (!bForce && LastRestockTimeSeconds >= 0.f)
 	{
 		const float ElapsedSeconds = CurrentTimeSeconds - LastRestockTimeSeconds;
@@ -100,12 +93,12 @@ bool UProtoVendorComponent::RestockVendor(bool bForce)
 		return false;
 	}
 
-	if (VendorData->RestockCurrency > 0)
+	if (VendorData->RestockCurrency > InventoryComponent->GetCurrency())
 	{
-		InventoryComponent->AddCurrency(VendorData->RestockCurrency);
+		InventoryComponent->AddCurrency(VendorData->RestockCurrency - InventoryComponent->GetCurrency());
 	}
 
-	AddVendorEntriesToInventory(VendorData->RestockInventory);
+	TopUpVendorEntriesInInventory(VendorData->RestockInventory);
 	LastRestockTimeSeconds = CurrentTimeSeconds;
 	OnVendorRestocked.Broadcast();
 
@@ -113,6 +106,20 @@ bool UProtoVendorComponent::RestockVendor(bool bForce)
 		*GetNameSafe(GetOwner()),
 		*GetNameSafe(VendorData));
 	return true;
+}
+
+FProtoSavedVendorState UProtoVendorComponent::MakeSaveData() const
+{
+	FProtoSavedVendorState SaveData;
+	SaveData.bStartingStockApplied = bStartingStockApplied;
+	SaveData.LastRestockTimeSeconds = LastRestockTimeSeconds;
+	return SaveData;
+}
+
+void UProtoVendorComponent::ApplySaveData(const FProtoSavedVendorState& SaveData)
+{
+	bStartingStockApplied = SaveData.bStartingStockApplied;
+	LastRestockTimeSeconds = SaveData.LastRestockTimeSeconds;
 }
 
 bool UProtoVendorComponent::IsVendorEnabled() const
@@ -140,4 +147,63 @@ void UProtoVendorComponent::AddVendorEntriesToInventory(const TArray<FProtoVendo
 			InventoryComponent->AddItem(Entry.ItemData, Entry.Quantity);
 		}
 	}
+}
+
+void UProtoVendorComponent::TopUpVendorEntriesInInventory(const TArray<FProtoVendorInventoryEntry>& Entries) const
+{
+	UProtoInventoryComponent* InventoryComponent = GetOwnerInventory();
+	if (!IsValid(InventoryComponent))
+	{
+		return;
+	}
+
+	for (const FProtoVendorInventoryEntry& Entry : Entries)
+	{
+		if (!IsValid(Entry.ItemData) || Entry.Quantity <= 0)
+		{
+			continue;
+		}
+
+		const int32 ExistingQuantity = CountInventoryQuantity(Entry.ItemData);
+		if (ExistingQuantity < Entry.Quantity)
+		{
+			InventoryComponent->AddItem(Entry.ItemData, Entry.Quantity - ExistingQuantity);
+		}
+	}
+}
+
+int32 UProtoVendorComponent::CountInventoryQuantity(UProtoItemData* ItemData) const
+{
+	const UProtoInventoryComponent* InventoryComponent = GetOwnerInventory();
+	if (!IsValid(InventoryComponent) || !IsValid(ItemData))
+	{
+		return 0;
+	}
+
+	int32 Quantity = 0;
+	for (const FProtoInventoryEntry& InventoryEntry : InventoryComponent->GetItems())
+	{
+		if (InventoryEntry.ItemData == ItemData && InventoryEntry.Quantity > 0)
+		{
+			Quantity += InventoryEntry.Quantity;
+		}
+	}
+
+	return Quantity;
+}
+
+float UProtoVendorComponent::GetCurrentGameSeconds() const
+{
+	const UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return 0.f;
+	}
+
+	if (const UProtoTimeSubsystem* TimeSubsystem = World->GetSubsystem<UProtoTimeSubsystem>())
+	{
+		return TimeSubsystem->GetTotalGameSeconds();
+	}
+
+	return World->GetTimeSeconds();
 }

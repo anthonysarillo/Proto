@@ -125,6 +125,10 @@ FProtoSavedCharacterActorState AProtoNonPlayer::MakeNonPlayerSaveData() const
 		SaveData.LastKnownTargetLocation = NonPlayerController->GetLastKnownTargetLocation();
 		SaveData.SavedBehaviorState = static_cast<uint8>(NonPlayerController->GetBehaviorState());
 	}
+	if (IsValid(VendorComponent))
+	{
+		SaveData.VendorState = VendorComponent->MakeSaveData();
+	}
 
 	return SaveData;
 }
@@ -136,6 +140,11 @@ void AProtoNonPlayer::ApplyNonPlayerSaveData(const FProtoSavedCharacterActorStat
 	{
 		RefreshDeadContactState();
 		return;
+	}
+
+	if (IsValid(VendorComponent))
+	{
+		VendorComponent->ApplySaveData(SaveData.VendorState);
 	}
 
 	if (SaveData.bHasHostilePlayerMemory)

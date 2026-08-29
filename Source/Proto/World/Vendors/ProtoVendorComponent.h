@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "Data/Vendors/ProtoVendorData.h"
+#include "Save/ProtoSaveTypes.h"
 #include "ProtoVendorComponent.generated.h"
 
 class UProtoInventoryComponent;
@@ -30,6 +31,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Vendor")
 	bool RestockVendor(bool bForce = false);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Vendor|Save")
+	FProtoSavedVendorState MakeSaveData() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Vendor|Save")
+	void ApplySaveData(const FProtoSavedVendorState& SaveData);
 
 	UFUNCTION(BlueprintPure, Category="Proto|Vendor")
 	bool IsVendorEnabled() const;
@@ -58,4 +65,7 @@ private:
 
 	UProtoInventoryComponent* GetOwnerInventory() const;
 	void AddVendorEntriesToInventory(const TArray<FProtoVendorInventoryEntry>& Entries) const;
+	void TopUpVendorEntriesInInventory(const TArray<FProtoVendorInventoryEntry>& Entries) const;
+	int32 CountInventoryQuantity(UProtoItemData* ItemData) const;
+	float GetCurrentGameSeconds() const;
 };

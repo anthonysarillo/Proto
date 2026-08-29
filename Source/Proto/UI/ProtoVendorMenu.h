@@ -169,6 +169,9 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoQuantityPopup> ActiveQuantityPopup;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoConfirmationPopup> ActiveConfirmationPopup;
+
 	bool bCommittingTransaction = false;
 
 	UProtoInventoryComponent* GetVendorInventory() const;
@@ -219,6 +222,9 @@ private:
 
 	UFUNCTION()
 	void HandleAcceptTransactionConfirmed();
+
+	UFUNCTION()
+	void HandleAcceptTransactionCanceled();
 
 	UFUNCTION()
 	void HandleCloseButtonClicked();

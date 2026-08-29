@@ -355,7 +355,8 @@ void UProtoAccessComponent::ReportTheft(AActor* StealingActor, AActor* TheftTarg
 		ResolveUnwitnessedTheftEvent(AccessData),
 		IsValid(SourceCrimeData) ? SourceCrimeData->WitnessRadius : AccessData->CrimeWitnessRadius,
 		IsValid(SourceCrimeData) ? SourceCrimeData->bRequiresLineOfSight : AccessData->bCrimeRequiresLineOfSight,
-		IsValid(SourceCrimeData) ? SourceCrimeData->bAlertWitnesses : AccessData->bAlertWitnessesOnCrime);
+		IsValid(SourceCrimeData) ? SourceCrimeData->bAlertWitnesses : AccessData->bAlertWitnessesOnCrime,
+		IsValid(SourceCrimeData) ? SourceCrimeData->TheftWitnessReaction : EProtoCrimeWitnessReaction::Attack);
 }
 
 FProtoSavedAccessState UProtoAccessComponent::MakeSaveData() const
@@ -457,7 +458,8 @@ void UProtoAccessComponent::RecordAccessEvent(AActor* AccessingActor, UProtoAcce
 			ResolveUnwitnessedIllegalAccessEvent(SourceAccessData),
 			IsValid(CrimeData) ? CrimeData->WitnessRadius : SourceAccessData->CrimeWitnessRadius,
 			IsValid(CrimeData) ? CrimeData->bRequiresLineOfSight : SourceAccessData->bCrimeRequiresLineOfSight,
-			IsValid(CrimeData) ? CrimeData->bAlertWitnesses : SourceAccessData->bAlertWitnessesOnCrime);
+			IsValid(CrimeData) ? CrimeData->bAlertWitnesses : SourceAccessData->bAlertWitnessesOnCrime,
+			IsValid(CrimeData) ? CrimeData->IllegalAccessWitnessReaction : EProtoCrimeWitnessReaction::Attack);
 		return;
 	}
 

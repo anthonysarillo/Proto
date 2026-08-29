@@ -113,6 +113,18 @@ struct FProtoSavedWorldItemActorState
 };
 
 USTRUCT(BlueprintType)
+struct FProtoSavedVendorState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Vendor")
+	bool bStartingStockApplied = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Vendor")
+	float LastRestockTimeSeconds = -1.f;
+};
+
+USTRUCT(BlueprintType)
 struct FProtoSavedContainerActorState
 {
 	GENERATED_BODY()
@@ -125,6 +137,9 @@ struct FProtoSavedContainerActorState
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
 	FProtoSavedAccessState AccessState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FProtoSavedVendorState VendorState;
 };
 
 USTRUCT(BlueprintType)
@@ -188,6 +203,9 @@ struct FProtoSavedCharacterActorState
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
 	FProtoSavedEquipmentState EquipmentState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	FProtoSavedVendorState VendorState;
 };
 
 USTRUCT(BlueprintType)

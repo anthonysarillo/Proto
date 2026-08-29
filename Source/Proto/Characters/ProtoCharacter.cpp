@@ -530,7 +530,8 @@ void AProtoCharacter::RecordPlayerEnemyDeathEvent(AActor* EventInstigator, const
 			ResolveDeathUnwitnessedMurderEvent(EnemyData),
 			IsValid(CrimeData) ? CrimeData->WitnessRadius : EnemyData->CrimeWitnessRadius,
 			IsValid(CrimeData) ? CrimeData->bRequiresLineOfSight : EnemyData->bCrimeRequiresLineOfSight,
-			IsValid(CrimeData) ? CrimeData->bAlertWitnesses : EnemyData->bAlertWitnessesOnCrime);
+			IsValid(CrimeData) ? CrimeData->bAlertWitnesses : EnemyData->bAlertWitnessesOnCrime,
+			IsValid(CrimeData) ? CrimeData->MurderWitnessReaction : EProtoCrimeWitnessReaction::Attack);
 		return;
 	}
 
@@ -661,7 +662,7 @@ void AProtoCharacter::AddEquippedItemsToCorpseLoot()
 	if (UProtoWeaponData* EquippedWeaponData = CorpseEquipment->GetEquippedWeaponData())
 	{
 		FProtoInventoryEntry ExistingEntry;
-		if (!CorpseInventory->GetInventoryEntry(EquippedWeaponData, ExistingEntry))
+		if (EquippedWeaponData->bCanDrop && !CorpseInventory->GetInventoryEntry(EquippedWeaponData, ExistingEntry))
 		{
 			CorpseInventory->AddItemWithInstanceData(
 				EquippedWeaponData,
@@ -674,7 +675,7 @@ void AProtoCharacter::AddEquippedItemsToCorpseLoot()
 	if (UProtoArmorData* FullBodyArmorData = CorpseEquipment->GetEquippedFullBodyArmorData())
 	{
 		FProtoInventoryEntry ExistingEntry;
-		if (!CorpseInventory->GetInventoryEntry(FullBodyArmorData, ExistingEntry))
+		if (FullBodyArmorData->bCanDrop && !CorpseInventory->GetInventoryEntry(FullBodyArmorData, ExistingEntry))
 		{
 			CorpseInventory->AddItemWithInstanceData(
 				FullBodyArmorData,
@@ -688,7 +689,7 @@ void AProtoCharacter::AddEquippedItemsToCorpseLoot()
 	if (UProtoArmorData* BodyArmorData = CorpseEquipment->GetEquippedBodyArmorData())
 	{
 		FProtoInventoryEntry ExistingEntry;
-		if (!CorpseInventory->GetInventoryEntry(BodyArmorData, ExistingEntry))
+		if (BodyArmorData->bCanDrop && !CorpseInventory->GetInventoryEntry(BodyArmorData, ExistingEntry))
 		{
 			CorpseInventory->AddItemWithInstanceData(
 				BodyArmorData,
@@ -701,7 +702,7 @@ void AProtoCharacter::AddEquippedItemsToCorpseLoot()
 	if (UProtoArmorData* HeadwearData = CorpseEquipment->GetEquippedHeadwearData())
 	{
 		FProtoInventoryEntry ExistingEntry;
-		if (!CorpseInventory->GetInventoryEntry(HeadwearData, ExistingEntry))
+		if (HeadwearData->bCanDrop && !CorpseInventory->GetInventoryEntry(HeadwearData, ExistingEntry))
 		{
 			CorpseInventory->AddItemWithInstanceData(
 				HeadwearData,

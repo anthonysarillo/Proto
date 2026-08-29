@@ -81,6 +81,15 @@ public:
 	void NotifyDamagedByActor(AActor* DamageSourceActor);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")
+	void NotifyCrimeAttackTarget(AActor* CriminalActor);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")
+	void NotifyCrimeWarningTarget(AActor* CriminalActor);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")
+	void NotifyCrimeFleeTarget(AActor* CriminalActor);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")
 	void NotifyAllyTarget(AProtoCharacter* AllyCharacter, AActor* ThreatActor);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")

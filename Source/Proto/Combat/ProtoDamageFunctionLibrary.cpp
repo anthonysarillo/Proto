@@ -290,7 +290,8 @@ namespace
 				ResolveDamageUnwitnessedAssaultEvent(EnemyData),
 				IsValid(CrimeData) ? CrimeData->WitnessRadius : EnemyData->CrimeWitnessRadius,
 				IsValid(CrimeData) ? CrimeData->bRequiresLineOfSight : EnemyData->bCrimeRequiresLineOfSight,
-				IsValid(CrimeData) ? CrimeData->bAlertWitnesses : EnemyData->bAlertWitnessesOnCrime);
+				IsValid(CrimeData) ? CrimeData->bAlertWitnesses : EnemyData->bAlertWitnessesOnCrime,
+				IsValid(CrimeData) ? CrimeData->AssaultWitnessReaction : EProtoCrimeWitnessReaction::Attack);
 			return;
 		}
 

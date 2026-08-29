@@ -1802,7 +1802,7 @@ void AProtoPlayerController::ShowVendorMenu(AActor* InVendorActor)
 		return;
 	}
 
-	const UProtoVendorComponent* VendorComponent = InVendorActor->FindComponentByClass<UProtoVendorComponent>();
+	UProtoVendorComponent* VendorComponent = InVendorActor->FindComponentByClass<UProtoVendorComponent>();
 	if (!IsValid(VendorComponent) || !VendorComponent->IsVendorEnabled())
 	{
 		UE_LOG(LogTemp, Warning, TEXT("ShowVendorMenu failed: %s has no enabled vendor component."), *GetNameSafe(InVendorActor));
@@ -1815,6 +1815,8 @@ void AProtoPlayerController::ShowVendorMenu(AActor* InVendorActor)
 		UE_LOG(LogTemp, Warning, TEXT("ShowVendorMenu failed: %s has no inventory component."), *GetNameSafe(InVendorActor));
 		return;
 	}
+
+	VendorComponent->RestockVendor(false);
 
 	if (bIsPlayerMenuVisible)
 	{

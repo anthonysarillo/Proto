@@ -456,5 +456,6 @@ void UProtoLootMenu::ReportCorpseLootTheftIfNeeded(const UProtoEnemyData* EnemyD
 		ResolveUnwitnessedCorpseLootEvent(EnemyData),
 		IsValid(SourceCrimeData) ? SourceCrimeData->WitnessRadius : EnemyData->CrimeWitnessRadius,
 		IsValid(SourceCrimeData) ? SourceCrimeData->bRequiresLineOfSight : EnemyData->bCrimeRequiresLineOfSight,
-		IsValid(SourceCrimeData) ? SourceCrimeData->bAlertWitnesses : EnemyData->bAlertWitnessesOnCrime);
+		IsValid(SourceCrimeData) ? SourceCrimeData->bAlertWitnesses : EnemyData->bAlertWitnessesOnCrime,
+		IsValid(SourceCrimeData) ? SourceCrimeData->TheftWitnessReaction : EProtoCrimeWitnessReaction::Attack);
 }
