@@ -202,7 +202,12 @@ void AProtoPlayerController::Tick(float DeltaSeconds)
 		return;
 	}
 
-	UpdateCombatTarget();
+	const float CurrentTime = World->GetTimeSeconds();
+	if (CurrentTime - LastCombatTargetRefreshTime >= CombatTargetRefreshRate)
+	{
+		LastCombatTargetRefreshTime = CurrentTime;
+		UpdateCombatTarget();
+	}
 
 	if (bIsConversationMenuVisible)
 	{
@@ -210,7 +215,6 @@ void AProtoPlayerController::Tick(float DeltaSeconds)
 		return;
 	}
 
-	const float CurrentTime = World->GetTimeSeconds();
 	if (CurrentTime - LastContactTraceTime >= ContactTraceRate)
 	{
 		LastContactTraceTime = CurrentTime;

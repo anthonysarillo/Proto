@@ -406,6 +406,10 @@ private:
 
 	TWeakObjectPtr<AProtoCharacter> CombatTarget;
 	float LastCombatTargetTime = -1000.f;
+	float LastCombatTargetRefreshTime = -1000.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Combat", meta=(AllowPrivateAccess="true", ClampMin="0.01"))
+	float CombatTargetRefreshRate = 0.1f;
 
 	void UpdateCombatTarget();
 

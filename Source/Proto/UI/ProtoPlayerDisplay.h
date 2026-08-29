@@ -29,6 +29,9 @@ class PROTO_API UProtoPlayerDisplay : public UUserWidget
 public:
 	virtual void NativeOnInitialized() override;
 
+	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
+
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerDisplay")
 	void SetOwningProtoPlayer(AProtoPlayer* NewOwningProtoPlayer);
 
@@ -85,8 +88,6 @@ public:
 	void SetCoreGameplayWidgetsHiddenForConversation(bool bHiddenForConversation);
 
 protected:
-	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
-
 	UFUNCTION(BlueprintImplementableEvent, Category="Proto|UI|PlayerDisplay")
 	void K2_OnDisplaySettingsApplied(const FProtoDisplaySettings& DisplaySettings, FLinearColor HudColor);
 
@@ -154,6 +155,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Combat", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float EnemyHealthDisplayTime = 4.f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Performance", meta=(AllowPrivateAccess="true", ClampMin="0.01"))
+	float HudRefreshRate = 0.1f;
+
 	UPROPERTY(Transient)
 	TObjectPtr<AProtoPlayer> OwningProtoPlayer = nullptr;
 
@@ -167,10 +171,13 @@ private:
 	void SetContactDetailTexts(const FText& DetailText);
 	static void SplitContactDetailText(const FText& DetailText, FText& OutLeftText, FText& OutRightText);
 	static void SetContactDetailVisibility(UBorder* DetailBorder, UTextBlock* DetailTextBlock, const FText& DetailText);
+	void RefreshGameplayHud();
 	void ClearEnemyHealthDisplay();
 	void ApplyCoreGameplayWidgetVisibility();
 
 	bool bShowingEnemyHealth = false;
 	bool bCoreGameplayWidgetsHiddenForConversation = false;
 	float LastEnemyHealthDisplayTime = -1000.f;
+	FTimerHandle HudRefreshTimerHandle;
+	FTimerHandle EnemyHealthTimerHandle;
 };

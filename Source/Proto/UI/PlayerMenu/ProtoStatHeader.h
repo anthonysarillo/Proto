@@ -26,7 +26,7 @@ class PROTO_API UProtoStatHeader : public UUserWidget
 
 public:
 	virtual void NativeConstruct() override;
-	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+	virtual void NativeDestruct() override;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Stats")
 	void SetOwningProtoCharacter(AProtoCharacter* NewOwningCharacter);
@@ -91,6 +91,11 @@ private:
 
 	UPROPERTY(Transient)
 	EProtoStatHeaderMode HeaderMode = EProtoStatHeaderMode::Inventory;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Stats|Performance", meta=(AllowPrivateAccess="true", ClampMin="0.01"))
+	float RefreshRate = 0.25f;
+
+	FTimerHandle RefreshTimerHandle;
 
 	void RefreshStats();
 	void RefreshAttributeStats();

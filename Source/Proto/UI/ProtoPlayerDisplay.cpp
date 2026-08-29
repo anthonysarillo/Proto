@@ -17,6 +17,7 @@
 #include "UI/PlayerDisplay/ProtoWorldCompass.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Kismet/GameplayStatics.h"
+#include "TimerManager.h"
 
 void UProtoPlayerDisplay::NativeOnInitialized()
 {
@@ -32,6 +33,33 @@ void UProtoPlayerDisplay::NativeOnInitialized()
 	ApplyDisplaySettings();
 }
 
+void UProtoPlayerDisplay::NativeConstruct()
+{
+	Super::NativeConstruct();
+
+	RefreshGameplayHud();
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(
+			HudRefreshTimerHandle,
+			this,
+			&ThisClass::RefreshGameplayHud,
+			FMath::Max(0.01f, HudRefreshRate),
+			true);
+	}
+}
+
+void UProtoPlayerDisplay::NativeDestruct()
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(HudRefreshTimerHandle);
+		World->GetTimerManager().ClearTimer(EnemyHealthTimerHandle);
+	}
+
+	Super::NativeDestruct();
+}
+
 void UProtoPlayerDisplay::SetOwningProtoPlayer(AProtoPlayer* NewOwningProtoPlayer)
 {
 	OwningProtoPlayer = NewOwningProtoPlayer;
@@ -45,12 +73,12 @@ void UProtoPlayerDisplay::SetOwningProtoPlayer(AProtoPlayer* NewOwningProtoPlaye
 	{
 		PlayerHealth->SetOwningProtoPlayer(NewOwningProtoPlayer);
 	}
+
+	RefreshGameplayHud();
 }
 
-void UProtoPlayerDisplay::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+void UProtoPlayerDisplay::RefreshGameplayHud()
 {
-	Super::NativeTick(MyGeometry, InDeltaTime);
-
 	if (IsValid(EquippedWeaponDisplay))
 	{
 		EquippedWeaponDisplay->RefreshEquippedWeaponDisplay();
@@ -68,15 +96,6 @@ void UProtoPlayerDisplay::NativeTick(const FGeometry& MyGeometry, float InDeltaT
 		}
 
 		WorldCompass->RefreshCompass(IsValid(OwningProtoPlayer) ? OwningProtoPlayer->GetCompassComponent() : nullptr);
-	}
-
-	if (bShowingEnemyHealth && EnemyHealthDisplayTime > 0.f && GetWorld())
-	{
-		const float CurrentTime = GetWorld()->GetTimeSeconds();
-		if (CurrentTime - LastEnemyHealthDisplayTime >= EnemyHealthDisplayTime)
-		{
-			ClearEnemyHealthDisplay();
-		}
 	}
 }
 
@@ -163,6 +182,20 @@ void UProtoPlayerDisplay::ShowEnemyHealth(AProtoCharacter* EnemyCharacter)
 	LastEnemyHealthDisplayTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
 	ContactSwitcher->SetActiveWidget(CombatPromptWidget);
 	ContactSwitcher->SetVisibility(ESlateVisibility::HitTestInvisible);
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(EnemyHealthTimerHandle);
+		if (EnemyHealthDisplayTime > 0.f)
+		{
+			World->GetTimerManager().SetTimer(
+				EnemyHealthTimerHandle,
+				this,
+				&ThisClass::ClearEnemyHealthDisplay,
+				EnemyHealthDisplayTime,
+				false);
+		}
+	}
 }
 
 void UProtoPlayerDisplay::HideContactSwitcher()
@@ -196,6 +229,11 @@ void UProtoPlayerDisplay::HideContactSwitcher()
 void UProtoPlayerDisplay::ClearEnemyHealthDisplay()
 {
 	bShowingEnemyHealth = false;
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(EnemyHealthTimerHandle);
+	}
 
 	if (IsValid(EnemyHealthWidget))
 	{

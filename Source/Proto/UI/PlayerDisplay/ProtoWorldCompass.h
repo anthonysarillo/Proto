@@ -40,9 +40,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Compass")
 	void ClearCompass();
 
-protected:
-	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
-
 private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UCanvasPanel> MarkerCanvas;
@@ -94,8 +91,6 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UProtoWorldCompassMarker>> MarkerWidgets;
-
-	float RunningTime = 0.f;
 
 	bool IsBlinkVisible() const;
 	float GetEffectiveCompassWidth() const;

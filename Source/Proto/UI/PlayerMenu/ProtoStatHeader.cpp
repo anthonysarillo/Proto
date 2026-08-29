@@ -9,17 +9,32 @@
 #include "Components/Border.h"
 #include "Components/TextBlock.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
+#include "TimerManager.h"
 
 void UProtoStatHeader::NativeConstruct()
 {
 	Super::NativeConstruct();
 	RefreshStats();
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(
+			RefreshTimerHandle,
+			this,
+			&ThisClass::RefreshStats,
+			FMath::Max(0.01f, RefreshRate),
+			true);
+	}
 }
 
-void UProtoStatHeader::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+void UProtoStatHeader::NativeDestruct()
 {
-	Super::NativeTick(MyGeometry, InDeltaTime);
-	RefreshStats();
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(RefreshTimerHandle);
+	}
+
+	Super::NativeDestruct();
 }
 
 void UProtoStatHeader::SetOwningProtoCharacter(AProtoCharacter* NewOwningCharacter)

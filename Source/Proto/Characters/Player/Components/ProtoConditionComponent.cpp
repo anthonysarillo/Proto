@@ -7,10 +7,11 @@
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
 #include "GameFramework/PlayerState.h"
+#include "TimerManager.h"
 
 UProtoConditionComponent::UProtoConditionComponent()
 {
-	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bCanEverTick = false;
 }
 
 void UProtoConditionComponent::BeginPlay()
@@ -19,11 +20,31 @@ void UProtoConditionComponent::BeginPlay()
 	ClampValues();
 	BroadcastConditionChanged();
 	EvaluateConditionConsequences();
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(
+			ConditionTickTimerHandle,
+			this,
+			&ThisClass::HandleConditionTick,
+			FMath::Max(0.05f, ConditionTickInterval),
+			true);
+	}
 }
 
-void UProtoConditionComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+void UProtoConditionComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(ConditionTickTimerHandle);
+	}
+
+	Super::EndPlay(EndPlayReason);
+}
+
+void UProtoConditionComponent::HandleConditionTick()
+{
+	const float DeltaTime = FMath::Max(0.05f, ConditionTickInterval);
 
 	if (DeltaTime <= 0.f)
 	{

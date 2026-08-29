@@ -31,7 +31,7 @@ class PROTO_API UProtoConditionComponent : public UActorComponent
 public:
 	UProtoConditionComponent();
 	virtual void BeginPlay() override;
-	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|Condition")
 	FOnProtoConditionChanged OnConditionChanged;
@@ -94,6 +94,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Condition|Tick", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float ExhaustionPerSecond = 0.035f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Condition|Tick", meta=(AllowPrivateAccess="true", ClampMin="0.05"))
+	float ConditionTickInterval = 1.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Condition|Time", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float HungerPerWaitHour = 10.f;
 
@@ -143,7 +146,9 @@ private:
 	float LastThirstPopupTime = -1000.f;
 	float LastExhaustionPopupTime = -1000.f;
 	float LastHealthDamageTime = -1000.f;
+	FTimerHandle ConditionTickTimerHandle;
 
+	void HandleConditionTick();
 	void ClampValues();
 	void BroadcastConditionChanged();
 	void EvaluateConditionConsequences();

@@ -18,20 +18,39 @@
 #include "CollisionQueryParams.h"
 #include "Subsystems/ProtoWorldRegistrySubsystem.h"
 #include "Templates/UnrealTemplate.h"
+#include "TimerManager.h"
 
 
 // Sets default values
 AProtoNonPlayerController::AProtoNonPlayerController()
 {
-	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bCanEverTick = false;
 }
 
 // Called when the game starts or when spawned
 void AProtoNonPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
-	
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(
+			BehaviorBrainTimerHandle,
+			this,
+			&ThisClass::HandleBehaviorBrainTimer,
+			FMath::Max(0.05f, FMath::Min(BehaviorThinkInterval, 0.25f)),
+			true);
+	}
+}
+
+void AProtoNonPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(BehaviorBrainTimerHandle);
+	}
+
+	Super::EndPlay(EndPlayReason);
 }
 
 AProtoCharacter* AProtoNonPlayerController::GetControlledProtoCharacter() const
@@ -366,12 +385,9 @@ void AProtoNonPlayerController::SetBehaviorBrainPaused(bool bPaused)
 	}
 }
 
-// Called every frame
-void AProtoNonPlayerController::Tick(float DeltaTime)
+void AProtoNonPlayerController::HandleBehaviorBrainTimer()
 {
-	Super::Tick(DeltaTime);
-
-	UpdateBehaviorBrain(DeltaTime);
+	UpdateBehaviorBrain(FMath::Max(0.05f, FMath::Min(BehaviorThinkInterval, 0.25f)));
 }
 
 void AProtoNonPlayerController::UpdateBehaviorBrain(float DeltaTime)

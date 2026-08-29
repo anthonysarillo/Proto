@@ -40,13 +40,6 @@ void UProtoWorldCompassMarker::SetMarkerViewData(const FProtoCompassMarkerViewDa
 	SetVisibility(ESlateVisibility::HitTestInvisible);
 }
 
-void UProtoWorldCompass::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
-{
-	Super::NativeTick(MyGeometry, InDeltaTime);
-
-	RunningTime += InDeltaTime;
-}
-
 void UProtoWorldCompass::RefreshCompass(UProtoCompassComponent* CompassComponent)
 {
 	if (!IsValid(CompassComponent))
@@ -109,7 +102,9 @@ bool UProtoWorldCompass::IsBlinkVisible() const
 		return true;
 	}
 
-	const int32 BlinkStep = FMath::FloorToInt(RunningTime / BlinkPeriod);
+	const UWorld* World = GetWorld();
+	const float CurrentTime = IsValid(World) ? World->GetTimeSeconds() : 0.f;
+	const int32 BlinkStep = FMath::FloorToInt(CurrentTime / BlinkPeriod);
 	return BlinkStep % 2 == 0;
 }
 
