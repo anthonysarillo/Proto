@@ -11,6 +11,7 @@
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactTypes.h"
 #include "Data/Events/ProtoEventData.h"
+#include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
 
 AProtoCurrencyPickup::AProtoCurrencyPickup()
 {
@@ -61,8 +62,8 @@ void AProtoCurrencyPickup::ApplyCurrencyContactInfo()
 	ContactableComponent->SetRuntimeContactInfo(
 		EProtoContactableType::Pickup,
 		DisplayName,
-		PickupActionText,
-		FText::AsNumber(CurrencyAmount),
+		bOwned && !IllegalPickupActionText.IsEmpty() ? IllegalPickupActionText : PickupActionText,
+		bOwned ? IllegalPromptDetailText : FText::AsNumber(CurrencyAmount),
 		CurrencyAmount > 0);
 }
 
@@ -107,6 +108,20 @@ void AProtoCurrencyPickup::HandleContacted(UProtoContactableComponent* Contacted
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("Currency pickup succeeded: %s picked up %d currency."), *GetNameSafe(ContactingActor), CurrencyAmount);
+
+	if (bOwned)
+	{
+		UProtoCrimeFunctionLibrary::ReportCrime(
+			this,
+			ContactingActor,
+			this,
+			OwnerTribe,
+			EventToRecordOnIllegalPickup.Get(),
+			nullptr,
+			CrimeWitnessRadius,
+			bCrimeRequiresLineOfSight,
+			bAlertWitnessesOnCrime);
+	}
 
 	if (IsValid(EventToRecordOnPickup))
 	{

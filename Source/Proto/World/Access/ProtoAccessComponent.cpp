@@ -13,6 +13,7 @@
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Data/Items/ProtoItemData.h"
+#include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
 
 UProtoAccessComponent::UProtoAccessComponent()
 {
@@ -316,9 +317,22 @@ void UProtoAccessComponent::RecordAccessEvent(AActor* AccessingActor, UProtoAcce
 		return;
 	}
 
-	UProtoEventData* EventData = bIllegalEvent
-		? SourceAccessData->EventToRecordOnIllegalAccess.Get()
-		: SourceAccessData->EventToRecordOnUnlock.Get();
+	if (bIllegalEvent)
+	{
+		UProtoCrimeFunctionLibrary::ReportCrime(
+			GetOwner(),
+			AccessingActor,
+			GetOwner(),
+			SourceAccessData->OwnerTribe,
+			SourceAccessData->EventToRecordOnIllegalAccess.Get(),
+			nullptr,
+			SourceAccessData->CrimeWitnessRadius,
+			SourceAccessData->bCrimeRequiresLineOfSight,
+			SourceAccessData->bAlertWitnessesOnCrime);
+		return;
+	}
+
+	UProtoEventData* EventData = SourceAccessData->EventToRecordOnUnlock.Get();
 	if (!IsValid(EventData))
 	{
 		return;

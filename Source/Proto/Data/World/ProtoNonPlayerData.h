@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "GameplayTagContainer.h"
 #include "ProtoNonPlayerData.generated.h"
 
 class UProtoAppearanceData;
@@ -58,6 +59,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|NonPlayer")
 	FText DisplayName;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Core")
+	FGameplayTag TribeTag;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Core")
 	TObjectPtr<UProtoEnemyData> EnemyData = nullptr;

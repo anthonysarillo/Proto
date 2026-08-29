@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "GameplayTagContainer.h"
 #include "Types/ProtoEnemyTypes.h"
 #include "ProtoEnemyData.generated.h"
 
@@ -30,6 +31,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy")
 	FText Description;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy")
+	FGameplayTag TribeTag;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Enemy")
 	int32 SortOrder = 0;

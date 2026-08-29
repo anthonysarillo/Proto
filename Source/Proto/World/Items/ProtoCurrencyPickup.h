@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "GameplayTagContainer.h"
 #include "ProtoCurrencyPickup.generated.h"
 
 class UProtoContactableComponent;
@@ -48,6 +49,30 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Events", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoEventData> EventToRecordOnPickup = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Ownership", meta=(AllowPrivateAccess="true"))
+	bool bOwned = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Ownership", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
+	FGameplayTag OwnerTribe;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Ownership", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
+	FText IllegalPickupActionText = NSLOCTEXT("ProtoCurrencyPickup", "DefaultIllegalPickupActionText", "E) Steal");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Ownership", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
+	FText IllegalPromptDetailText = NSLOCTEXT("ProtoCurrencyPickup", "DefaultIllegalPromptDetailText", "Owned");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Crime", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
+	TObjectPtr<UProtoEventData> EventToRecordOnIllegalPickup = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Crime", meta=(AllowPrivateAccess="true", EditCondition="bOwned", ClampMin="0"))
+	float CrimeWitnessRadius = 1600.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Crime", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
+	bool bCrimeRequiresLineOfSight = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Crime", meta=(AllowPrivateAccess="true", EditCondition="bOwned"))
+	bool bAlertWitnessesOnCrime = true;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|CurrencyPickup|Physics", meta=(AllowPrivateAccess="true"))
 	bool bSimulatePhysics = true;

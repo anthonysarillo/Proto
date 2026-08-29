@@ -13,6 +13,7 @@
 #include "Data/Events/ProtoEventData.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Engine/StaticMesh.h"
+#include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "Subsystems/ProtoSaveSubsystem.h"
 #include "Subsystems/ProtoWorldRegistrySubsystem.h"
@@ -97,11 +98,17 @@ void AProtoWorldItem::ApplyItemData()
 
 	if (IsValid(ContactableComponent))
 	{
+		const FText ResolvedActionText = bOwned && !IllegalPickupActionText.IsEmpty()
+			? IllegalPickupActionText
+			: PickupActionText;
+		const FText ResolvedDetailText = bOwned
+			? IllegalPromptDetailText
+			: ItemData->MakeContactDetailText();
 		ContactableComponent->SetRuntimeContactInfo(
 			EProtoContactableType::Pickup,
 			ItemData->DisplayName,
-			PickupActionText,
-			ItemData->MakeContactDetailText(),
+			ResolvedActionText,
+			ResolvedDetailText,
 			true);
 	}
 }
@@ -232,6 +239,20 @@ void AProtoWorldItem::HandleContacted(UProtoContactableComponent* ContactedCompo
 		*ItemData->DisplayName.ToString(),
 		Quantity,
 		*GetNameSafe(ContactingActor));
+
+	if (bOwned)
+	{
+		UProtoCrimeFunctionLibrary::ReportCrime(
+			this,
+			ContactingActor,
+			this,
+			OwnerTribe,
+			EventToRecordOnIllegalPickup.Get(),
+			nullptr,
+			CrimeWitnessRadius,
+			bCrimeRequiresLineOfSight,
+			bAlertWitnessesOnCrime);
+	}
 
 	if (IsValid(EventToRecordOnPickup))
 	{

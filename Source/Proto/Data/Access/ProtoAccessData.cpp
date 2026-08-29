@@ -3,6 +3,7 @@
 #include "Data/Access/ProtoAccessData.h"
 
 #include "Data/Attributes/ProtoTalentData.h"
+#include "Data/Events/ProtoEventData.h"
 
 TArray<FText> UProtoAccessData::ValidateData() const
 {
@@ -52,6 +53,16 @@ TArray<FText> UProtoAccessData::ValidateData() const
 	if (bOwned && !OwnerTribe.IsValid())
 	{
 		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingOwnerTribe", "Owned access has no OwnerTribe."));
+	}
+
+	if (bOwned && CrimeWitnessRadius <= 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "InvalidCrimeWitnessRadius", "Owned access has CrimeWitnessRadius at 0, so the crime can never be witnessed."));
+	}
+
+	if (bOwned && !IsValid(EventToRecordOnIllegalAccess.Get()))
+	{
+		Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingIllegalAccessEvent", "Owned access has no EventToRecordOnIllegalAccess. Witnesses can still react, but Honor/Respect will not change."));
 	}
 
 	return Warnings;
