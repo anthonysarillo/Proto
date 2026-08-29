@@ -3,6 +3,7 @@
 #include "Characters/Creature/ProtoCreature.h"
 
 #include "Characters/Components/ProtoBehaviorComponent.h"
+#include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactableData.h"
@@ -10,12 +11,17 @@
 #include "Components/CapsuleComponent.h"
 #include "Data/World/ProtoCreatureData.h"
 #include "Data/World/ProtoEnemyData.h"
+#include "Engine/EngineTypes.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
+#include "Data/Items/ProtoWeaponData.h"
 
 AProtoCreature::AProtoCreature()
 {
 	PrimaryActorTick.bCanEverTick = false;
+
+	AIControllerClass = AProtoNonPlayerController::StaticClass();
+	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 
 	GetCharacterMovement()->GetNavMovementProperties()->bUseAccelerationForPaths = true;
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
@@ -101,6 +107,14 @@ void AProtoCreature::ApplyCreatureData()
 	{
 		MovementComponent->MaxWalkSpeed = FMath::Max(0.f, CreatureData->WalkSpeed);
 		MovementComponent->MaxAcceleration = FMath::Max(0.f, CreatureData->Acceleration);
+	}
+
+	if (IsValid(CreatureData->NaturalWeaponData))
+	{
+		if (UProtoEquipmentComponent* CreatureEquipment = GetEquipmentComponent())
+		{
+			CreatureEquipment->EquipWeapon(CreatureData->NaturalWeaponData);
+		}
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("ProtoCreature %s applied creature data: %s."),

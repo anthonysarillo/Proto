@@ -10,6 +10,7 @@ class UProtoBehaviorData;
 class UProtoContactableData;
 class UProtoEnemyData;
 class UProtoItemData;
+class UProtoWeaponData;
 
 USTRUCT(BlueprintType)
 struct FProtoCreatureLootItem
@@ -46,6 +47,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Creature|Core")
 	TObjectPtr<UProtoBehaviorData> BehaviorData = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Creature|Combat")
+	TObjectPtr<UProtoWeaponData> NaturalWeaponData = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Creature|Contact")
 	TObjectPtr<UProtoContactableData> ContactableData = nullptr;

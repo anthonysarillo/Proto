@@ -4,6 +4,7 @@
 
 #include "Contact/ProtoContactableData.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/Items/ProtoWeaponData.h"
 #include "Data/World/ProtoBehaviorData.h"
 #include "Data/World/ProtoEnemyData.h"
 
@@ -29,6 +30,11 @@ TArray<FText> UProtoCreatureData::ValidateData() const
 	if (!IsValid(BehaviorData))
 	{
 		Warnings.Add(NSLOCTEXT("ProtoCreatureData", "MissingBehaviorData", "BehaviorData is not set."));
+	}
+
+	if (!IsValid(NaturalWeaponData))
+	{
+		Warnings.Add(NSLOCTEXT("ProtoCreatureData", "MissingNaturalWeaponData", "NaturalWeaponData is not set."));
 	}
 
 	if (bAllowContact && !IsValid(ContactableData))
