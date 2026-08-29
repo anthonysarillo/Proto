@@ -26,7 +26,7 @@ FGameplayTag ResolveCurrencyCrimeOwnerTribe(FGameplayTag OwnerTribe, const UProt
 	return IsValid(CrimeData) ? CrimeData->OwnerTribe : FGameplayTag();
 }
 
-UProtoEventData* ResolveWitnessedTheftEvent(const UProtoEventData* OverrideEvent, const UProtoEventData* LegacyEvent, const UProtoCrimeData* CrimeData)
+UProtoEventData* ResolveCurrencyWitnessedTheftEvent(const UProtoEventData* OverrideEvent, const UProtoEventData* LegacyEvent, const UProtoCrimeData* CrimeData)
 {
 	if (IsValid(OverrideEvent))
 	{
@@ -41,7 +41,7 @@ UProtoEventData* ResolveWitnessedTheftEvent(const UProtoEventData* OverrideEvent
 	return const_cast<UProtoEventData*>(LegacyEvent);
 }
 
-UProtoEventData* ResolveUnwitnessedTheftEvent(const UProtoEventData* OverrideEvent, const UProtoCrimeData* CrimeData)
+UProtoEventData* ResolveCurrencyUnwitnessedTheftEvent(const UProtoEventData* OverrideEvent, const UProtoCrimeData* CrimeData)
 {
 	if (IsValid(OverrideEvent))
 	{
@@ -156,8 +156,8 @@ void AProtoCurrencyPickup::HandleContacted(UProtoContactableComponent* Contacted
 			ContactingActor,
 			this,
 			ResolveCurrencyCrimeOwnerTribe(OwnerTribe, SourceCrimeData),
-			ResolveWitnessedTheftEvent(WitnessedCrimeEvent.Get(), EventToRecordOnIllegalPickup.Get(), SourceCrimeData),
-			ResolveUnwitnessedTheftEvent(UnwitnessedCrimeEvent.Get(), SourceCrimeData),
+			ResolveCurrencyWitnessedTheftEvent(WitnessedCrimeEvent.Get(), EventToRecordOnIllegalPickup.Get(), SourceCrimeData),
+			ResolveCurrencyUnwitnessedTheftEvent(UnwitnessedCrimeEvent.Get(), SourceCrimeData),
 			IsValid(SourceCrimeData) ? SourceCrimeData->WitnessRadius : CrimeWitnessRadius,
 			IsValid(SourceCrimeData) ? SourceCrimeData->bRequiresLineOfSight : bCrimeRequiresLineOfSight,
 			IsValid(SourceCrimeData) ? SourceCrimeData->bAlertWitnesses : bAlertWitnessesOnCrime);

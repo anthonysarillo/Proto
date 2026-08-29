@@ -32,7 +32,7 @@ FGameplayTag ResolveWorldItemCrimeOwnerTribe(FGameplayTag OwnerTribe, const UPro
 	return IsValid(CrimeData) ? CrimeData->OwnerTribe : FGameplayTag();
 }
 
-UProtoEventData* ResolveWitnessedTheftEvent(const UProtoEventData* OverrideEvent, const UProtoEventData* LegacyEvent, const UProtoCrimeData* CrimeData)
+UProtoEventData* ResolveWorldItemWitnessedTheftEvent(const UProtoEventData* OverrideEvent, const UProtoEventData* LegacyEvent, const UProtoCrimeData* CrimeData)
 {
 	if (IsValid(OverrideEvent))
 	{
@@ -47,7 +47,7 @@ UProtoEventData* ResolveWitnessedTheftEvent(const UProtoEventData* OverrideEvent
 	return const_cast<UProtoEventData*>(LegacyEvent);
 }
 
-UProtoEventData* ResolveUnwitnessedTheftEvent(const UProtoEventData* OverrideEvent, const UProtoCrimeData* CrimeData)
+UProtoEventData* ResolveWorldItemUnwitnessedTheftEvent(const UProtoEventData* OverrideEvent, const UProtoCrimeData* CrimeData)
 {
 	if (IsValid(OverrideEvent))
 	{
@@ -287,8 +287,8 @@ void AProtoWorldItem::HandleContacted(UProtoContactableComponent* ContactedCompo
 			ContactingActor,
 			this,
 			ResolveWorldItemCrimeOwnerTribe(OwnerTribe, SourceCrimeData),
-			ResolveWitnessedTheftEvent(WitnessedCrimeEvent.Get(), EventToRecordOnIllegalPickup.Get(), SourceCrimeData),
-			ResolveUnwitnessedTheftEvent(UnwitnessedCrimeEvent.Get(), SourceCrimeData),
+			ResolveWorldItemWitnessedTheftEvent(WitnessedCrimeEvent.Get(), EventToRecordOnIllegalPickup.Get(), SourceCrimeData),
+			ResolveWorldItemUnwitnessedTheftEvent(UnwitnessedCrimeEvent.Get(), SourceCrimeData),
 			IsValid(SourceCrimeData) ? SourceCrimeData->WitnessRadius : CrimeWitnessRadius,
 			IsValid(SourceCrimeData) ? SourceCrimeData->bRequiresLineOfSight : bCrimeRequiresLineOfSight,
 			IsValid(SourceCrimeData) ? SourceCrimeData->bAlertWitnesses : bAlertWitnessesOnCrime);

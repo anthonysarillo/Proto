@@ -23,7 +23,7 @@
 
 namespace
 {
-FGameplayTag ResolveEnemyCrimeOwnerTribe(const UProtoEnemyData* EnemyData)
+FGameplayTag ResolveDeathEnemyCrimeOwnerTribe(const UProtoEnemyData* EnemyData)
 {
 	if (!IsValid(EnemyData))
 	{
@@ -38,7 +38,7 @@ FGameplayTag ResolveEnemyCrimeOwnerTribe(const UProtoEnemyData* EnemyData)
 	return IsValid(EnemyData->CrimeData) ? EnemyData->CrimeData->OwnerTribe : FGameplayTag();
 }
 
-UProtoEventData* ResolveWitnessedMurderEvent(const UProtoEnemyData* EnemyData)
+UProtoEventData* ResolveDeathWitnessedMurderEvent(const UProtoEnemyData* EnemyData)
 {
 	if (!IsValid(EnemyData))
 	{
@@ -58,7 +58,7 @@ UProtoEventData* ResolveWitnessedMurderEvent(const UProtoEnemyData* EnemyData)
 	return EnemyData->EventToRecordWhenKilledByPlayer.Get();
 }
 
-UProtoEventData* ResolveUnwitnessedMurderEvent(const UProtoEnemyData* EnemyData)
+UProtoEventData* ResolveDeathUnwitnessedMurderEvent(const UProtoEnemyData* EnemyData)
 {
 	if (!IsValid(EnemyData))
 	{
@@ -426,9 +426,9 @@ void AProtoCharacter::RecordPlayerEnemyDeathEvent(AActor* EventInstigator, const
 			InstigatorCharacter,
 			InstigatorCharacter,
 			const_cast<AProtoCharacter*>(this),
-			ResolveEnemyCrimeOwnerTribe(EnemyData),
-			ResolveWitnessedMurderEvent(EnemyData),
-			ResolveUnwitnessedMurderEvent(EnemyData),
+			ResolveDeathEnemyCrimeOwnerTribe(EnemyData),
+			ResolveDeathWitnessedMurderEvent(EnemyData),
+			ResolveDeathUnwitnessedMurderEvent(EnemyData),
 			IsValid(CrimeData) ? CrimeData->WitnessRadius : EnemyData->CrimeWitnessRadius,
 			IsValid(CrimeData) ? CrimeData->bRequiresLineOfSight : EnemyData->bCrimeRequiresLineOfSight,
 			IsValid(CrimeData) ? CrimeData->bAlertWitnesses : EnemyData->bAlertWitnessesOnCrime);

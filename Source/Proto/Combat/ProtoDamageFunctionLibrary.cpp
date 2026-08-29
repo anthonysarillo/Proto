@@ -35,7 +35,7 @@ namespace
 	const FName Talent_Fisticuffs(TEXT("Fisticuffs"));
 	const FName Talent_CloseQuarters(TEXT("CloseQuarters"));
 
-	FGameplayTag ResolveEnemyCrimeOwnerTribe(const UProtoEnemyData* EnemyData)
+	FGameplayTag ResolveDamageEnemyCrimeOwnerTribe(const UProtoEnemyData* EnemyData)
 	{
 		if (!IsValid(EnemyData))
 		{
@@ -50,7 +50,7 @@ namespace
 		return IsValid(EnemyData->CrimeData) ? EnemyData->CrimeData->OwnerTribe : FGameplayTag();
 	}
 
-	UProtoEventData* ResolveWitnessedAssaultEvent(const UProtoEnemyData* EnemyData)
+	UProtoEventData* ResolveDamageWitnessedAssaultEvent(const UProtoEnemyData* EnemyData)
 	{
 		if (!IsValid(EnemyData))
 		{
@@ -70,7 +70,7 @@ namespace
 		return EnemyData->EventToRecordWhenDamagedByPlayer.Get();
 	}
 
-	UProtoEventData* ResolveUnwitnessedAssaultEvent(const UProtoEnemyData* EnemyData)
+	UProtoEventData* ResolveDamageUnwitnessedAssaultEvent(const UProtoEnemyData* EnemyData)
 	{
 		if (!IsValid(EnemyData))
 		{
@@ -265,9 +265,9 @@ namespace
 				const_cast<AProtoCharacter*>(DamageSource),
 				const_cast<AProtoCharacter*>(DamageSource),
 				const_cast<AProtoCharacter*>(DamageTarget),
-				ResolveEnemyCrimeOwnerTribe(EnemyData),
-				ResolveWitnessedAssaultEvent(EnemyData),
-				ResolveUnwitnessedAssaultEvent(EnemyData),
+				ResolveDamageEnemyCrimeOwnerTribe(EnemyData),
+				ResolveDamageWitnessedAssaultEvent(EnemyData),
+				ResolveDamageUnwitnessedAssaultEvent(EnemyData),
 				IsValid(CrimeData) ? CrimeData->WitnessRadius : EnemyData->CrimeWitnessRadius,
 				IsValid(CrimeData) ? CrimeData->bRequiresLineOfSight : EnemyData->bCrimeRequiresLineOfSight,
 				IsValid(CrimeData) ? CrimeData->bAlertWitnesses : EnemyData->bAlertWitnessesOnCrime);
