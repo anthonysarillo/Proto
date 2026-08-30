@@ -100,6 +100,15 @@ FText UProtoProvisionData::MakeUseEffectText() const
 			FText::AsNumber(GameplayEffects.Num())));
 	}
 
+	if (MenderType == EProtoProvisionMenderType::Weapon)
+	{
+		Lines.Add(NSLOCTEXT("ProtoProvision", "WeaponMenderEffect", "Repairs selected weapon to full condition"));
+	}
+	else if (MenderType == EProtoProvisionMenderType::Armor)
+	{
+		Lines.Add(NSLOCTEXT("ProtoProvision", "ArmorMenderEffect", "Repairs selected armor to full condition"));
+	}
+
 	if (Lines.IsEmpty())
 	{
 		return FText::GetEmpty();
@@ -133,9 +142,15 @@ TArray<FText> UProtoProvisionData::ValidateData() const
 		&& FMath::IsNearlyZero(ExhaustionDelta)
 		&& HumanEffects.IsEmpty()
 		&& TalentEffects.IsEmpty()
-		&& GameplayEffects.IsEmpty())
+		&& GameplayEffects.IsEmpty()
+		&& MenderType == EProtoProvisionMenderType::None)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoProvisionValidation", "MissingUseEffect", "Provision has no immediate use effect."));
+	}
+
+	if (MenderType != EProtoProvisionMenderType::None && ProvisionItemType != EProtoProvisionItemType::Specialty)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoProvisionValidation", "MenderNotSpecialty", "Mender provisions should use ProvisionItemType Specialty."));
 	}
 
 	for (int32 Index = 0; Index < HumanEffects.Num(); ++Index)

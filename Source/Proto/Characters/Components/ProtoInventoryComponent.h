@@ -94,6 +94,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Provision")
 	bool UseProvision(UProtoProvisionData* ProvisionData);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Provision")
+	bool UseMenderProvisionOnItem(UProtoProvisionData* ProvisionData, UProtoItemData* TargetItemData);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Provision")
+	UProtoProvisionData* FindMenderProvisionForItem(UProtoItemData* TargetItemData) const;
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
 	bool TransferItemTo(UProtoInventoryComponent* TargetInventory, const FProtoInventoryEntry& InventoryEntry, int32 Quantity = 1);
 

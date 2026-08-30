@@ -84,6 +84,14 @@ enum class EProtoProvisionItemType : uint8
 	Specialty
 };
 
+UENUM(BlueprintType)
+enum class EProtoProvisionMenderType : uint8
+{
+	None,
+	Weapon,
+	Armor
+};
+
 // I want provisions to have a dependency flag - if a certain amount is consumed in a certain amount of time
 // the player will become addicted to that provision and have to consume more of it and also get penalties for being addicted/dependant
 

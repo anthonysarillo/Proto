@@ -13,6 +13,7 @@ class UButton;
 class UImage;
 class UProtoArmorData;
 class UProtoConfirmationPopup;
+class UProtoDropOrMendPopup;
 class UProtoInventoryComponent;
 class UProtoEquipmentComponent;
 class UProtoInventoryEntryWidget;
@@ -60,6 +61,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Drop")
 	TSubclassOf<UProtoQuantityPopup> DropQuantityPopupClass;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Drop")
+	TSubclassOf<UProtoDropOrMendPopup> DropOrMendPopupClass;
+
 private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UButton> WeaponsButton;
@@ -104,6 +108,9 @@ private:
 	FProtoInventoryEntry SelectedInventoryEntry;
 
 	UPROPERTY(Transient)
+	FProtoInventoryEntry SelectedMendTargetInventoryEntry;
+
+	UPROPERTY(Transient)
 	FProtoInventoryEntry PendingDropInventoryEntry;
 
 	UPROPERTY(Transient)
@@ -115,6 +122,12 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoQuantityPopup> ActiveDropQuantityPopup;
 
+	UPROPERTY(Transient)
+	FProtoInventoryEntry PendingDropOrMendInventoryEntry;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoDropOrMendPopup> ActiveDropOrMendPopup;
+
 	void SetActiveCategory(EProtoItemCategory NewActiveCategory);
 	void SetSelectedInventoryEntry(const FProtoInventoryEntry& NewSelectedInventoryEntry);
 	void ClearSelectedInventoryEntry();
@@ -122,6 +135,8 @@ private:
 	bool TryGetEquippedInventoryEntry(FProtoInventoryEntry& OutInventoryEntry) const;
 	void ShowDropConfirmation(FProtoInventoryEntry InventoryEntry);
 	void ShowDropQuantityPopup(FProtoInventoryEntry InventoryEntry);
+	void ShowDropOrMendPopup(FProtoInventoryEntry InventoryEntry);
+	bool TryMendInventoryEntry(const FProtoInventoryEntry& InventoryEntry);
 	void DropPendingInventoryEntry();
 
 	UFUNCTION()
@@ -168,4 +183,13 @@ private:
 
 	UFUNCTION()
 	void HandleDropQuantityCanceled();
+
+	UFUNCTION()
+	void HandleDropOrMendDrop();
+
+	UFUNCTION()
+	void HandleDropOrMendMend();
+
+	UFUNCTION()
+	void HandleDropOrMendCanceled();
 };

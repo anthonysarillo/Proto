@@ -490,6 +490,89 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 	return true;
 }
 
+bool UProtoInventoryComponent::UseMenderProvisionOnItem(UProtoProvisionData* ProvisionData, UProtoItemData* TargetItemData)
+{
+	if (!IsValid(ProvisionData) || !IsValid(TargetItemData) || ProvisionData->MenderType == EProtoProvisionMenderType::None)
+	{
+		return false;
+	}
+
+	const int32 MenderIndex = FindItemIndex(ProvisionData);
+	if (!Items.IsValidIndex(MenderIndex) || Items[MenderIndex].Quantity <= 0)
+	{
+		return false;
+	}
+
+	const bool bTargetIsWeapon = IsValid(Cast<UProtoWeaponData>(TargetItemData));
+	const bool bTargetIsArmor = IsValid(Cast<UProtoArmorData>(TargetItemData));
+	if ((ProvisionData->MenderType == EProtoProvisionMenderType::Weapon && !bTargetIsWeapon)
+		|| (ProvisionData->MenderType == EProtoProvisionMenderType::Armor && !bTargetIsArmor))
+	{
+		return false;
+	}
+
+	const int32 TargetIndex = FindItemIndex(TargetItemData);
+	const float MaxCondition = GetMaxCondition(TargetItemData);
+	if (!Items.IsValidIndex(TargetIndex) || MaxCondition <= 0.f)
+	{
+		return false;
+	}
+
+	if (Items[TargetIndex].Condition >= MaxCondition)
+	{
+		return false;
+	}
+
+	Items[TargetIndex].Condition = MaxCondition;
+	Items[MenderIndex].Quantity -= 1;
+	if (Items[MenderIndex].Quantity <= 0)
+	{
+		Items.RemoveAt(MenderIndex);
+	}
+
+	BroadcastInventoryChanged();
+
+	UE_LOG(LogTemp, Log, TEXT("Inventory used %s to mend %s to %.2f/%.2f."),
+		*ProvisionData->DisplayName.ToString(),
+		*TargetItemData->DisplayName.ToString(),
+		MaxCondition,
+		MaxCondition);
+
+	return true;
+}
+
+UProtoProvisionData* UProtoInventoryComponent::FindMenderProvisionForItem(UProtoItemData* TargetItemData) const
+{
+	if (!IsValid(TargetItemData))
+	{
+		return nullptr;
+	}
+
+	const bool bTargetIsWeapon = IsValid(Cast<UProtoWeaponData>(TargetItemData));
+	const bool bTargetIsArmor = IsValid(Cast<UProtoArmorData>(TargetItemData));
+	if (!bTargetIsWeapon && !bTargetIsArmor)
+	{
+		return nullptr;
+	}
+
+	for (const FProtoInventoryEntry& InventoryEntry : Items)
+	{
+		UProtoProvisionData* ProvisionData = Cast<UProtoProvisionData>(InventoryEntry.ItemData);
+		if (!IsValid(ProvisionData) || InventoryEntry.Quantity <= 0)
+		{
+			continue;
+		}
+
+		if ((bTargetIsWeapon && ProvisionData->MenderType == EProtoProvisionMenderType::Weapon)
+			|| (bTargetIsArmor && ProvisionData->MenderType == EProtoProvisionMenderType::Armor))
+		{
+			return ProvisionData;
+		}
+	}
+
+	return nullptr;
+}
+
 FProtoSavedInventoryState UProtoInventoryComponent::MakeSaveData() const
 {
 	FProtoSavedInventoryState SaveData;

@@ -14,6 +14,7 @@
 #include "Data/Items/ProtoWeaponData.h"
 #include "UI/PlayerMenu/InventoryMenu/ProtoInventoryEntry.h"
 #include "UI/Popups/ProtoConfirmationPopup.h"
+#include "UI/Popups/ProtoDropOrMendPopup.h"
 #include "UI/Popups/ProtoQuantityPopup.h"
 
 void UProtoInventoryMenu::NativeOnInitialized()
@@ -377,6 +378,80 @@ void UProtoInventoryMenu::ShowDropQuantityPopup(FProtoInventoryEntry InventoryEn
 	ActiveDropQuantityPopup->AddToViewport(100);
 }
 
+void UProtoInventoryMenu::ShowDropOrMendPopup(FProtoInventoryEntry InventoryEntry)
+{
+	if (!DropOrMendPopupClass)
+	{
+		ShowDropQuantityPopup(InventoryEntry);
+		return;
+	}
+
+	const bool bCanMend = IsValid(InventoryComponent)
+		&& IsValid(InventoryEntry.ItemData)
+		&& InventoryComponent->GetItemCondition(InventoryEntry.ItemData) >= 0.f
+		&& IsValid(InventoryComponent->FindMenderProvisionForItem(InventoryEntry.ItemData));
+	if (!bCanMend)
+	{
+		ShowDropQuantityPopup(InventoryEntry);
+		return;
+	}
+
+	if (IsValid(ActiveDropOrMendPopup))
+	{
+		ActiveDropOrMendPopup->RemoveFromParent();
+	}
+
+	PendingDropOrMendInventoryEntry = InventoryEntry;
+	ActiveDropOrMendPopup = CreateWidget<UProtoDropOrMendPopup>(GetOwningPlayer(), DropOrMendPopupClass);
+	if (!IsValid(ActiveDropOrMendPopup))
+	{
+		PendingDropOrMendInventoryEntry = FProtoInventoryEntry();
+		ShowDropQuantityPopup(InventoryEntry);
+		return;
+	}
+
+	ActiveDropOrMendPopup->OnDropSelected.AddUniqueDynamic(this, &ThisClass::HandleDropOrMendDrop);
+	ActiveDropOrMendPopup->OnMendSelected.AddUniqueDynamic(this, &ThisClass::HandleDropOrMendMend);
+	ActiveDropOrMendPopup->OnCanceledSelected.AddUniqueDynamic(this, &ThisClass::HandleDropOrMendCanceled);
+	ActiveDropOrMendPopup->AddToViewport(100);
+}
+
+bool UProtoInventoryMenu::TryMendInventoryEntry(const FProtoInventoryEntry& InventoryEntry)
+{
+	if (!IsValid(InventoryComponent) || !IsValid(EquipmentComponent) || !IsValid(InventoryEntry.ItemData))
+	{
+		return false;
+	}
+
+	UProtoProvisionData* MenderProvisionData = InventoryComponent->FindMenderProvisionForItem(InventoryEntry.ItemData);
+	if (!IsValid(MenderProvisionData) || !InventoryComponent->UseMenderProvisionOnItem(MenderProvisionData, InventoryEntry.ItemData))
+	{
+		return false;
+	}
+
+	FProtoInventoryEntry UpdatedEntry;
+	if (InventoryComponent->GetInventoryEntry(InventoryEntry.ItemData, UpdatedEntry))
+	{
+		if (UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(UpdatedEntry.ItemData))
+		{
+			if (EquipmentComponent->GetEquippedWeaponData() == WeaponData)
+			{
+				EquipmentComponent->EquipWeaponFromInventoryEntry(UpdatedEntry);
+			}
+		}
+		else if (UProtoArmorData* ArmorData = Cast<UProtoArmorData>(UpdatedEntry.ItemData))
+		{
+			if (EquipmentComponent->IsItemEquipped(ArmorData))
+			{
+				EquipmentComponent->EquipArmorFromInventoryEntry(UpdatedEntry);
+			}
+		}
+	}
+
+	RefreshInventory();
+	return true;
+}
+
 void UProtoInventoryMenu::HandleWeaponsButtonClicked()
 {
 	SetActiveCategory(EProtoItemCategory::Weapon);
@@ -446,7 +521,10 @@ void UProtoInventoryMenu::HandleInventoryEntryClicked(FProtoInventoryEntry Inven
 	{
 		if (IsValid(InventoryComponent))
 		{
-			InventoryComponent->UseProvision(ProvisionData);
+			if (ProvisionData->MenderType == EProtoProvisionMenderType::None)
+			{
+				InventoryComponent->UseProvision(ProvisionData);
+			}
 		}
 	}
 
@@ -458,6 +536,13 @@ void UProtoInventoryMenu::HandleInventoryEntryClicked(FProtoInventoryEntry Inven
 
 void UProtoInventoryMenu::HandleInventoryEntryRightClicked(FProtoInventoryEntry InventoryEntry)
 {
+	if (IsValid(InventoryEntry.ItemData)
+		&& (IsValid(Cast<UProtoWeaponData>(InventoryEntry.ItemData)) || IsValid(Cast<UProtoArmorData>(InventoryEntry.ItemData))))
+	{
+		ShowDropOrMendPopup(InventoryEntry);
+		return;
+	}
+
 	ShowDropQuantityPopup(InventoryEntry);
 }
 
@@ -499,4 +584,24 @@ void UProtoInventoryMenu::HandleDropQuantityCanceled()
 	PendingDropInventoryEntry = FProtoInventoryEntry();
 	PendingDropQuantity = 1;
 	ActiveDropQuantityPopup = nullptr;
+}
+
+void UProtoInventoryMenu::HandleDropOrMendDrop()
+{
+	ShowDropQuantityPopup(PendingDropOrMendInventoryEntry);
+	PendingDropOrMendInventoryEntry = FProtoInventoryEntry();
+	ActiveDropOrMendPopup = nullptr;
+}
+
+void UProtoInventoryMenu::HandleDropOrMendMend()
+{
+	TryMendInventoryEntry(PendingDropOrMendInventoryEntry);
+	PendingDropOrMendInventoryEntry = FProtoInventoryEntry();
+	ActiveDropOrMendPopup = nullptr;
+}
+
+void UProtoInventoryMenu::HandleDropOrMendCanceled()
+{
+	PendingDropOrMendInventoryEntry = FProtoInventoryEntry();
+	ActiveDropOrMendPopup = nullptr;
 }
