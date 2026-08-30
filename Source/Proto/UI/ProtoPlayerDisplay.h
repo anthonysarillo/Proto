@@ -40,6 +40,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Contact")
 	void ShowContactPrompt(const FText& ActionText, const FText& DisplayName, const FText& DetailText);
 
+	void ShowContactPromptWithActionColor(
+		const FText& ActionText,
+		const FText& DisplayName,
+		const FText& DetailText,
+		FLinearColor ActionTextColor);
+
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Contact")
 	void HideContactPrompt();
 
@@ -91,6 +97,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|WorldStatus")
 	void SetWorldStatus(const FText& StatusText, EProtoWorldStatusType StatusType, FLinearColor StatusColor);
+
+	void SetWorldStatusWithStyle(
+		const FText& StatusText,
+		EProtoWorldStatusType StatusType,
+		FLinearColor StatusColor,
+		const FProtoWorldStatusTextStyle& TextStyle);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|WorldStatus")
 	void ClearWorldStatus();
@@ -183,6 +195,7 @@ private:
 
 	void ApplyDisplaySettings();
 	FLinearColor GetHudColor(EProtoUIColor HudColorSetting) const;
+	FLinearColor GetCurrentHudColor() const;
 	int32 GetTextSize(EProtoTextSize TextSizeSetting) const;
 	void ApplyTextBlockStyle(UTextBlock* TextBlock, FLinearColor HudColor, int32 TextSize) const;
 	void SetContactDetailTexts(const FText& DetailText);

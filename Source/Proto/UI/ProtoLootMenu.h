@@ -105,6 +105,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot")
 	TSubclassOf<UProtoQuantityPopup> QuantityPopupClass;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot|Stealing")
+	FName StealthTalentId = TEXT("Stealth");
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot|Stealing", meta=(ClampMin="0", ClampMax="1"))
+	float MinimumStealSuccessChance = 0.05f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot|Stealing", meta=(ClampMin="0", ClampMax="1"))
+	float MaximumStealSuccessChance = 0.95f;
+
 private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> LootTitleText;
@@ -132,6 +141,10 @@ private:
 
 	UProtoInventoryComponent* GetLootSourceInventory() const;
 	UProtoInventoryComponent* GetLootingInventory() const;
+	bool IsStealingFromLivingCharacter() const;
+	bool CanTakeLootFromCurrentSource();
+	float CalculateStealSuccessChance() const;
+	void ReportLivingTheftIfNeeded() const;
 	void ShowLootQuantityPopup(FProtoLootEntry LootEntry, int32 MaximumQuantity);
 	void TakeLootEntryQuantity(const FProtoLootEntry& LootEntry, int32 Quantity);
 	void ReportLootTheftIfNeeded() const;

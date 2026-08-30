@@ -111,6 +111,18 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Perception", meta=(ClampMin="0"))
 	float LineOfSightTraceHeight = 50.f;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Perception", meta=(ClampMin="0", ClampMax="1", UIMin="0", UIMax="1"))
+	float StealthedDetectionRadiusMultiplier = 0.5f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Perception", meta=(ClampMin="0", ClampMax="0.01", UIMin="0", UIMax="0.01"))
+	float StealthTalentDetectionRadiusReductionPerPoint = 0.003f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Perception", meta=(ClampMin="0"))
+	float MinimumStealthedDetectionRadius = 150.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Perception", meta=(ClampMin="0", ClampMax="180", UIMin="0", UIMax="180"))
+	float StealthedDetectionHalfAngleDegrees = 90.f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Behavior|Combat|Attacks", meta=(ClampMin="0.05", UIMin="0.05", UIMax="1.5"))
 	float AttackRateMultiplier = 0.65f;
 

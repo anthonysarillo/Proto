@@ -33,6 +33,8 @@ struct FProtoWorldStatusEntry
 	EProtoWorldStatusType StatusType = EProtoWorldStatusType::None;
 	FLinearColor StatusColor = FLinearColor::White;
 	int32 Priority = 0;
+	FProtoWorldStatusTextStyle TextStyle;
+	float ExpirationTime = -1.f;
 };
 
 UENUM(BlueprintType)
@@ -64,7 +66,16 @@ public:
 	void QueueGameplayPopupMessage(const FText& Message, float DisplayTimeOverride = -1.f);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|WorldStatus")
-	void SetWorldStatus(AActor* SourceActor, const FText& StatusText, EProtoWorldStatusType StatusType, FLinearColor StatusColor, int32 Priority = 0);
+	void SetWorldStatus(AActor* SourceActor, const FText& StatusText, EProtoWorldStatusType StatusType, FLinearColor StatusColor, int32 Priority = 0, float StatusLifetime = -1.f);
+
+	void SetWorldStatusWithStyle(
+		AActor* SourceActor,
+		const FText& StatusText,
+		EProtoWorldStatusType StatusType,
+		FLinearColor StatusColor,
+		int32 Priority,
+		const FProtoWorldStatusTextStyle& TextStyle,
+		float StatusLifetime = -1.f);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|WorldStatus")
 	void ClearWorldStatus(AActor* SourceActor);
@@ -243,6 +254,7 @@ private:
 	
 	void CreatePlayerDisplay();
 	void RefreshWorldStatus();
+	bool IsWorldStatusExpired(const FProtoWorldStatusEntry& StatusEntry) const;
 	
 	bool IsPlayerDisplayVisible;
 	TMap<TWeakObjectPtr<AActor>, FProtoWorldStatusEntry> WorldStatusEntries;
@@ -306,6 +318,7 @@ private:
 	bool ShouldBlockInGameActions() const;
 	void ApplyGameplayInputMode();
 	bool HandleLockedContactable(UProtoContactableComponent* FocusedContactable);
+	bool CanOpenLivingCharacterLoot(const AProtoCharacter* CharacterLootSource) const;
 	void ApplyPendingCharacterCreationData();
 	bool AdvancePlayerTime(int32 Hours, bool bSleeping);
 	void RestorePlayerHealthToFull();

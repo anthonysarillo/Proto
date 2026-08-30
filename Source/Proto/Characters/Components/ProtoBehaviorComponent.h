@@ -90,6 +90,18 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Perception")
 	float GetLineOfSightTraceHeight() const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Perception")
+	float GetStealthedDetectionRadiusMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Perception")
+	float GetStealthTalentDetectionRadiusReductionPerPoint() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Perception")
+	float GetMinimumStealthedDetectionRadius() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Perception")
+	float GetStealthedDetectionHalfAngleDegrees() const;
+
 	UFUNCTION(BlueprintPure, Category="Proto|Behavior|Combat")
 	float GetAttackRateMultiplier() const;
 

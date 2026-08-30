@@ -21,6 +21,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|WorldStatus")
 	void SetWorldStatus(const FText& StatusText, EProtoWorldStatusType StatusType, FLinearColor StatusColor);
 
+	void SetWorldStatusWithStyle(
+		const FText& StatusText,
+		EProtoWorldStatusType StatusType,
+		FLinearColor StatusColor,
+		const FProtoWorldStatusTextStyle& TextStyle);
+
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|WorldStatus")
 	void ClearWorldStatus();
 
@@ -32,6 +38,16 @@ protected:
 	void K2_OnWorldStatusHidden();
 
 private:
+	void CaptureDefaultStatusTextStyle();
+	void RestoreDefaultStatusTextStyle();
+	void ApplyStatusTextStyle(const FProtoWorldStatusTextStyle& TextStyle);
+
+	bool bDefaultStatusTextStyleCaptured = false;
+	FSlateFontInfo DefaultStatusTextFont;
+	FSlateColor DefaultStatusTextColor;
+	FVector2D DefaultStatusTextShadowOffset = FVector2D::ZeroVector;
+	FLinearColor DefaultStatusTextShadowColor = FLinearColor::Transparent;
+
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UBorder> StatusBorder;
 

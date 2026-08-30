@@ -56,6 +56,26 @@ TArray<FText> UProtoBehaviorData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidLineOfSightTraceHeight", "LineOfSightTraceHeight cannot be negative."));
 	}
 
+	if (StealthedDetectionRadiusMultiplier < 0.f || StealthedDetectionRadiusMultiplier > 1.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidStealthedDetectionRadiusMultiplier", "StealthedDetectionRadiusMultiplier must be between 0 and 1."));
+	}
+
+	if (StealthTalentDetectionRadiusReductionPerPoint < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidStealthTalentDetectionRadiusReductionPerPoint", "StealthTalentDetectionRadiusReductionPerPoint cannot be negative."));
+	}
+
+	if (MinimumStealthedDetectionRadius < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidMinimumStealthedDetectionRadius", "MinimumStealthedDetectionRadius cannot be negative."));
+	}
+
+	if (StealthedDetectionHalfAngleDegrees < 0.f || StealthedDetectionHalfAngleDegrees > 180.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidStealthedDetectionHalfAngleDegrees", "StealthedDetectionHalfAngleDegrees must be between 0 and 180."));
+	}
+
 	if (AttackRateMultiplier <= 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoBehaviorData", "InvalidAttackRateMultiplier", "AttackRateMultiplier must be greater than 0."));

@@ -47,6 +47,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Zone|Status", meta=(EditCondition="bShowWorldStatusWhileInside"))
 	int32 WorldStatusPriority = 50;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Zone|Status|Style", meta=(EditCondition="bShowWorldStatusWhileInside"))
+	FProtoWorldStatusTextStyle WorldStatusTextStyle;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Zone|Access")
 	TObjectPtr<UProtoAccessData> AccessData = nullptr;
 

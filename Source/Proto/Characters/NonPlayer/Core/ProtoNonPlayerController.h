@@ -204,6 +204,11 @@ private:
 	void HandleWarningTarget(AProtoCharacter* TargetCharacter);
 	bool MoveToRangedCombatSpacing(AProtoCharacter* TargetCharacter);
 	bool IsCurrentTargetRecentDamagedThreat(AActor* CandidateActor) const;
+	float GetEffectiveDetectionRadiusForActor(AActor* CandidateActor) const;
+	int32 GetCandidateStealthTalentValue(AActor* CandidateActor) const;
+	bool IsStealthedActorInsideDetectionCone(AActor* CandidateActor) const;
+	void UpdatePlayerDetectionStatus(AProtoCharacter* TargetCharacter, bool bCanSenseTarget);
+	void UpdateObservedPlayerDetectionStatus();
 	float GetAttackRangeForTarget(AProtoCharacter* TargetCharacter) const;
 	float GetDesiredCombatDistance(AProtoCharacter* TargetCharacter, const UProtoWeaponData* WeaponData) const;
 	bool ShouldBackpedalFromTarget(AProtoCharacter* TargetCharacter, const UProtoWeaponData* WeaponData) const;

@@ -132,6 +132,26 @@ float UProtoBehaviorComponent::GetLineOfSightTraceHeight() const
 	return IsValid(BehaviorData) ? FMath::Max(0.f, BehaviorData->LineOfSightTraceHeight) : 50.f;
 }
 
+float UProtoBehaviorComponent::GetStealthedDetectionRadiusMultiplier() const
+{
+	return IsValid(BehaviorData) ? FMath::Clamp(BehaviorData->StealthedDetectionRadiusMultiplier, 0.f, 1.f) : 0.5f;
+}
+
+float UProtoBehaviorComponent::GetStealthTalentDetectionRadiusReductionPerPoint() const
+{
+	return IsValid(BehaviorData) ? FMath::Max(0.f, BehaviorData->StealthTalentDetectionRadiusReductionPerPoint) : 0.003f;
+}
+
+float UProtoBehaviorComponent::GetMinimumStealthedDetectionRadius() const
+{
+	return IsValid(BehaviorData) ? FMath::Max(0.f, BehaviorData->MinimumStealthedDetectionRadius) : 150.f;
+}
+
+float UProtoBehaviorComponent::GetStealthedDetectionHalfAngleDegrees() const
+{
+	return IsValid(BehaviorData) ? FMath::Clamp(BehaviorData->StealthedDetectionHalfAngleDegrees, 0.f, 180.f) : 90.f;
+}
+
 float UProtoBehaviorComponent::GetAttackRateMultiplier() const
 {
 	return IsValid(BehaviorData) ? FMath::Max(0.05f, BehaviorData->AttackRateMultiplier) : 0.65f;

@@ -102,7 +102,9 @@ void AProtoZoneVolume::ApplyZoneStatus(AProtoPlayer* Player)
 
 	if (AProtoPlayerController* PlayerController = Cast<AProtoPlayerController>(Player->GetController()))
 	{
-		PlayerController->SetWorldStatus(this, WorldStatusText, WorldStatusType, WorldStatusColor, WorldStatusPriority);
+		FProtoWorldStatusTextStyle ResolvedTextStyle = WorldStatusTextStyle;
+		ResolvedTextStyle.bOverrideTextColor = true;
+		PlayerController->SetWorldStatusWithStyle(this, WorldStatusText, WorldStatusType, WorldStatusColor, WorldStatusPriority, ResolvedTextStyle);
 	}
 }
 

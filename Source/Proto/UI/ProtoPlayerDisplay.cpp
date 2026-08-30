@@ -102,6 +102,15 @@ void UProtoPlayerDisplay::RefreshGameplayHud()
 
 void UProtoPlayerDisplay::ShowContactPrompt(const FText& ActionText, const FText& DisplayName, const FText& DetailText)
 {
+	ShowContactPromptWithActionColor(ActionText, DisplayName, DetailText, GetCurrentHudColor());
+}
+
+void UProtoPlayerDisplay::ShowContactPromptWithActionColor(
+	const FText& ActionText,
+	const FText& DisplayName,
+	const FText& DetailText,
+	FLinearColor ActionTextColor)
+{
 	if (bCoreGameplayWidgetsHiddenForConversation)
 	{
 		return;
@@ -127,6 +136,7 @@ void UProtoPlayerDisplay::ShowContactPrompt(const FText& ActionText, const FText
 	}
 
 	ContactActionText->SetText(ActionText);
+	ContactActionText->SetColorAndOpacity(FSlateColor(ActionTextColor));
 	ContactDisplayNameText->SetText(DisplayName);
 	SetContactDetailTexts(DetailText);
 
@@ -292,12 +302,21 @@ void UProtoPlayerDisplay::SetCoreGameplayWidgetsHiddenForConversation(bool bHidd
 
 void UProtoPlayerDisplay::SetWorldStatus(const FText& StatusText, EProtoWorldStatusType StatusType, FLinearColor StatusColor)
 {
+	SetWorldStatusWithStyle(StatusText, StatusType, StatusColor, FProtoWorldStatusTextStyle());
+}
+
+void UProtoPlayerDisplay::SetWorldStatusWithStyle(
+	const FText& StatusText,
+	EProtoWorldStatusType StatusType,
+	FLinearColor StatusColor,
+	const FProtoWorldStatusTextStyle& TextStyle)
+{
 	if (bCoreGameplayWidgetsHiddenForConversation || !IsValid(WorldStatusWidget))
 	{
 		return;
 	}
 
-	WorldStatusWidget->SetWorldStatus(StatusText, StatusType, StatusColor);
+	WorldStatusWidget->SetWorldStatusWithStyle(StatusText, StatusType, StatusColor, TextStyle);
 }
 
 void UProtoPlayerDisplay::ClearWorldStatus()
@@ -388,6 +407,17 @@ FLinearColor UProtoPlayerDisplay::GetHudColor(EProtoUIColor HudColorSetting) con
 	default:
 		return FLinearColor::White;
 	}
+}
+
+FLinearColor UProtoPlayerDisplay::GetCurrentHudColor() const
+{
+	const UProtoSettingsSubsystem* SettingsSubsystem = GetGameInstance()
+		? GetGameInstance()->GetSubsystem<UProtoSettingsSubsystem>()
+		: nullptr;
+	const FProtoDisplaySettings DisplaySettings = IsValid(SettingsSubsystem)
+		? SettingsSubsystem->GetDisplaySettings()
+		: FProtoDisplaySettings();
+	return GetHudColor(DisplaySettings.HudColor);
 }
 
 int32 UProtoPlayerDisplay::GetTextSize(EProtoTextSize TextSizeSetting) const

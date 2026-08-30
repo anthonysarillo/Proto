@@ -204,6 +204,8 @@ void AProtoPlayerController::Tick(float DeltaSeconds)
 	}
 
 	const float CurrentTime = World->GetTimeSeconds();
+	RefreshWorldStatus();
+
 	if (CurrentTime - LastCombatTargetRefreshTime >= CombatTargetRefreshRate)
 	{
 		LastCombatTargetRefreshTime = CurrentTime;
@@ -258,7 +260,25 @@ void AProtoPlayerController::QueueGameplayPopupMessage(const FText& Message, flo
 	}
 }
 
-void AProtoPlayerController::SetWorldStatus(AActor* SourceActor, const FText& StatusText, EProtoWorldStatusType StatusType, FLinearColor StatusColor, int32 Priority)
+void AProtoPlayerController::SetWorldStatus(
+	AActor* SourceActor,
+	const FText& StatusText,
+	EProtoWorldStatusType StatusType,
+	FLinearColor StatusColor,
+	int32 Priority,
+	float StatusLifetime)
+{
+	SetWorldStatusWithStyle(SourceActor, StatusText, StatusType, StatusColor, Priority, FProtoWorldStatusTextStyle(), StatusLifetime);
+}
+
+void AProtoPlayerController::SetWorldStatusWithStyle(
+	AActor* SourceActor,
+	const FText& StatusText,
+	EProtoWorldStatusType StatusType,
+	FLinearColor StatusColor,
+	int32 Priority,
+	const FProtoWorldStatusTextStyle& TextStyle,
+	float StatusLifetime)
 {
 	if (!IsValid(SourceActor) || StatusText.IsEmpty() || StatusType == EProtoWorldStatusType::None)
 	{
@@ -270,6 +290,15 @@ void AProtoPlayerController::SetWorldStatus(AActor* SourceActor, const FText& St
 	StatusEntry.StatusType = StatusType;
 	StatusEntry.StatusColor = StatusColor;
 	StatusEntry.Priority = Priority;
+	StatusEntry.TextStyle = TextStyle;
+	StatusEntry.ExpirationTime = -1.f;
+	if (StatusLifetime > 0.f)
+	{
+		if (const UWorld* World = GetWorld())
+		{
+			StatusEntry.ExpirationTime = World->GetTimeSeconds() + StatusLifetime;
+		}
+	}
 	RefreshWorldStatus();
 }
 
@@ -292,7 +321,7 @@ bool AProtoPlayerController::HasWorldStatus(EProtoWorldStatusType StatusType) co
 
 	for (const TPair<TWeakObjectPtr<AActor>, FProtoWorldStatusEntry>& StatusPair : WorldStatusEntries)
 	{
-		if (StatusPair.Key.IsValid() && StatusPair.Value.StatusType == StatusType)
+		if (StatusPair.Key.IsValid() && StatusPair.Value.StatusType == StatusType && !IsWorldStatusExpired(StatusPair.Value))
 		{
 			return true;
 		}
@@ -310,7 +339,7 @@ void AProtoPlayerController::RefreshWorldStatus()
 	for (auto StatusIterator = WorldStatusEntries.CreateIterator(); StatusIterator; ++StatusIterator)
 	{
 		AActor* SourceActor = StatusIterator.Key().Get();
-		if (!IsValid(SourceActor))
+		if (!IsValid(SourceActor) || IsWorldStatusExpired(StatusIterator.Value()))
 		{
 			StatusIterator.RemoveCurrent();
 			continue;
@@ -334,13 +363,26 @@ void AProtoPlayerController::RefreshWorldStatus()
 
 	if (!bFoundStatus)
 	{
+		if (CurrentWorldStatusType == EProtoWorldStatusType::None)
+		{
+			return;
+		}
+
 		CurrentWorldStatusType = EProtoWorldStatusType::None;
 		PlayerDisplay->ClearWorldStatus();
 		return;
 	}
 
 	CurrentWorldStatusType = BestStatusEntry.StatusType;
-	PlayerDisplay->SetWorldStatus(BestStatusEntry.StatusText, BestStatusEntry.StatusType, BestStatusEntry.StatusColor);
+	PlayerDisplay->SetWorldStatusWithStyle(BestStatusEntry.StatusText, BestStatusEntry.StatusType, BestStatusEntry.StatusColor, BestStatusEntry.TextStyle);
+}
+
+bool AProtoPlayerController::IsWorldStatusExpired(const FProtoWorldStatusEntry& StatusEntry) const
+{
+	const UWorld* World = GetWorld();
+	return IsValid(World)
+		&& StatusEntry.ExpirationTime > 0.f
+		&& World->GetTimeSeconds() >= StatusEntry.ExpirationTime;
 }
 
 void AProtoPlayerController::ShowEnemyHealth(AProtoCharacter* EnemyCharacter)
@@ -374,12 +416,16 @@ void AProtoPlayerController::SetCombatTarget(AProtoCharacter* NewCombatTarget)
 	CombatTarget = NewCombatTarget;
 	NewCombatTarget->OnDied.AddUniqueDynamic(this, &ThisClass::HandleCombatTargetDied);
 	LastCombatTargetTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
-	SetWorldStatus(
+
+	FProtoWorldStatusTextStyle CombatTextStyle;
+	CombatTextStyle.bOverrideTextColor = true;
+	SetWorldStatusWithStyle(
 		this,
 		NSLOCTEXT("ProtoPlayerController", "CombatWorldStatus", "COMBAT"),
 		EProtoWorldStatusType::Combat,
-		FLinearColor(1.f, 0.1f, 0.05f, 1.f),
-		100);
+		FLinearColor(1.f, 0.f, 0.f, 1.f),
+		100,
+		CombatTextStyle);
 	ShowEnemyHealth(NewCombatTarget);
 }
 
@@ -845,6 +891,25 @@ bool AProtoPlayerController::HandleLockedContactable(UProtoContactableComponent*
 	}
 
 	return true;
+}
+
+bool AProtoPlayerController::CanOpenLivingCharacterLoot(const AProtoCharacter* CharacterLootSource) const
+{
+	if (!IsValid(CharacterLootSource) || CharacterLootSource->IsDead())
+	{
+		return false;
+	}
+
+	const UProtoContactableComponent* ContactableComponent = CharacterLootSource->FindComponentByClass<UProtoContactableComponent>();
+	if (!IsValid(ContactableComponent) || ContactableComponent->GetContactableType() != EProtoContactableType::NonPlayer)
+	{
+		return false;
+	}
+
+	const AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn());
+	return IsValid(ProtoPlayer)
+		&& ProtoPlayer->IsStealthed()
+		&& GetCurrentWorldStatusType() == EProtoWorldStatusType::Undetected;
 }
 
 void AProtoPlayerController::UpdateCombatTarget()
@@ -1633,10 +1698,23 @@ void AProtoPlayerController::TraceForContactable()
 	{
 		if (IsValid(PlayerDisplay))
 		{
-			PlayerDisplay->ShowContactPrompt(
-				ThisContactable->GetActionText(),
-				ThisContactable->GetDisplayName(),
-				ThisContactable->GetPromptDetailText());
+			const AProtoCharacter* ContactedCharacter = Cast<AProtoCharacter>(ThisContactable->GetOwner());
+			const bool bCanStealFromLivingCharacter = CanOpenLivingCharacterLoot(ContactedCharacter);
+			if (bCanStealFromLivingCharacter)
+			{
+				PlayerDisplay->ShowContactPromptWithActionColor(
+					NSLOCTEXT("ProtoPlayerController", "StealContactAction", "E) Steal"),
+					ThisContactable->GetDisplayName(),
+					ThisContactable->GetPromptDetailText(),
+					FLinearColor(1.f, 0.f, 0.f, 1.f));
+			}
+			else
+			{
+				PlayerDisplay->ShowContactPrompt(
+					ThisContactable->GetActionText(),
+					ThisContactable->GetDisplayName(),
+					ThisContactable->GetPromptDetailText());
+			}
 		}
 		return;
 	}
@@ -1672,6 +1750,16 @@ bool AProtoPlayerController::ContactActor()
 
 		UE_LOG(LogTemp, Log, TEXT("Loot menu not opened: %s is dead but has no loot."), *GetNameSafe(ContactedCharacter));
 		return false;
+	}
+
+	if (IsValid(ContactedCharacter) && CanOpenLivingCharacterLoot(ContactedCharacter))
+	{
+		UProtoInventoryComponent* SourceInventory = ContactedCharacter->GetInventoryComponent();
+		if (IsValid(SourceInventory) && SourceInventory->HasLoot())
+		{
+			ShowLootMenu(ContactedCharacter);
+			return true;
+		}
 	}
 
 	if (HandleLockedContactable(FocusedContactable))
@@ -1797,9 +1885,9 @@ void AProtoPlayerController::ShowLootMenu(AActor* LootSource)
 
 	if (const AProtoCharacter* CharacterLootSource = Cast<AProtoCharacter>(LootSource))
 	{
-		if (!CharacterLootSource->IsDead())
+		if (!CharacterLootSource->IsDead() && !CanOpenLivingCharacterLoot(CharacterLootSource))
 		{
-			UE_LOG(LogTemp, Warning, TEXT("ShowLootMenu failed: character loot source %s is not dead."), *GetNameSafe(LootSource));
+			UE_LOG(LogTemp, Warning, TEXT("ShowLootMenu failed: living character loot source %s cannot be looted right now."), *GetNameSafe(LootSource));
 			return;
 		}
 	}

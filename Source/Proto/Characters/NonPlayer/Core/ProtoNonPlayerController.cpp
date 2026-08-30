@@ -5,7 +5,9 @@
 
 #include "Characters/Components/ProtoBehaviorComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
+#include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Components/ProtoTribeComponent.h"
+#include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/ProtoCharacter.h"
@@ -27,6 +29,8 @@
 
 namespace
 {
+const FName Talent_Stealth(TEXT("Stealth"));
+
 const UProtoTribeData* GetCharacterTribeData(const AProtoCharacter* Character)
 {
 	if (!IsValid(Character))
@@ -356,12 +360,10 @@ bool AProtoNonPlayerController::ShouldAssistAgainstActor(AActor* AllyActor, AAct
 bool AProtoNonPlayerController::IsActorInsideDetectionRadius(AActor* CandidateActor) const
 {
 	const AActor* ControlledActor = GetPawn();
-	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
 	return IsValid(ControlledActor)
 		&& IsValid(CandidateActor)
-		&& IsValid(ControlledBehavior)
 		&& FVector::DistSquared(ControlledActor->GetActorLocation(), CandidateActor->GetActorLocation())
-			<= FMath::Square(ControlledBehavior->GetDetectionRadius());
+			<= FMath::Square(GetEffectiveDetectionRadiusForActor(CandidateActor));
 }
 
 bool AProtoNonPlayerController::IsActorInsideWarningDistance(AActor* CandidateActor) const
@@ -403,6 +405,11 @@ bool AProtoNonPlayerController::CanSeeBehaviorTarget(AActor* CandidateActor) con
 	const UWorld* World = GetWorld();
 	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
 	if (!IsValid(ControlledActor) || !IsValid(CandidateActor) || !IsValid(World) || !IsValid(ControlledBehavior))
+	{
+		return false;
+	}
+
+	if (!IsStealthedActorInsideDetectionCone(CandidateActor))
 	{
 		return false;
 	}
@@ -631,9 +638,15 @@ void AProtoNonPlayerController::UpdateBehaviorBrain(float DeltaTime)
 		return;
 	}
 
+	UpdateObservedPlayerDetectionStatus();
+
 	if (!ControlledBehavior->IsAggressive() && !ControlledBehavior->CanWarn() && !ControlledBehavior->CanFlee())
 	{
-		ClearBehaviorTargetAndMovement();
+		CurrentBehaviorTarget.Reset();
+		SetBehaviorState(EProtoNonPlayerBehaviorState::Idle);
+		ClearFocus(EAIFocusPriority::Gameplay);
+		StopMovement();
+		ClearCachedMoveCommand();
 		return;
 	}
 
@@ -646,7 +659,10 @@ void AProtoNonPlayerController::UpdateBehaviorBrain(float DeltaTime)
 	TimeUntilNextBehaviorThink = BehaviorThinkInterval;
 
 	AProtoCharacter* TargetCharacter = CurrentBehaviorTarget.Get();
-	if (CanSenseBehaviorTarget(TargetCharacter))
+	const bool bCanSenseCurrentTarget = CanSenseBehaviorTarget(TargetCharacter);
+	UpdatePlayerDetectionStatus(TargetCharacter, bCanSenseCurrentTarget);
+
+	if (bCanSenseCurrentTarget)
 	{
 		MarkTargetSeen(TargetCharacter);
 	}
@@ -665,7 +681,12 @@ void AProtoNonPlayerController::UpdateBehaviorBrain(float DeltaTime)
 		CurrentBehaviorTarget = TargetCharacter;
 		if (IsValid(TargetCharacter))
 		{
+			UpdatePlayerDetectionStatus(TargetCharacter, true);
 			MarkTargetSeen(TargetCharacter);
+		}
+		else
+		{
+			UpdatePlayerDetectionStatus(nullptr, false);
 		}
 	}
 
@@ -884,6 +905,7 @@ void AProtoNonPlayerController::AlertNearbyAllies(AProtoCharacter* ThreatCharact
 
 void AProtoNonPlayerController::ClearBehaviorTargetAndMovement()
 {
+	UpdatePlayerDetectionStatus(CurrentBehaviorTarget.Get(), false);
 	CurrentBehaviorTarget.Reset();
 	LastKnownTargetLocation = FVector::ZeroVector;
 	LastSeenTargetTime = -1000.f;
@@ -1196,6 +1218,132 @@ bool AProtoNonPlayerController::IsCurrentTargetRecentDamagedThreat(AActor* Candi
 	}
 
 	return GetWorld()->GetTimeSeconds() - LastDamagedThreatTime <= DamagedThreatMemoryTime;
+}
+
+float AProtoNonPlayerController::GetEffectiveDetectionRadiusForActor(AActor* CandidateActor) const
+{
+	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
+	if (!IsValid(ControlledBehavior))
+	{
+		return 0.f;
+	}
+
+	const float BaseDetectionRadius = FMath::Max(0.f, ControlledBehavior->GetDetectionRadius());
+	const AProtoPlayer* CandidatePlayer = Cast<AProtoPlayer>(CandidateActor);
+	if (!IsValid(CandidatePlayer) || !CandidatePlayer->IsStealthed())
+	{
+		return BaseDetectionRadius;
+	}
+
+	const int32 StealthTalentValue = GetCandidateStealthTalentValue(CandidateActor);
+	const float TalentMultiplier = FMath::Clamp(
+		1.f - static_cast<float>(StealthTalentValue) * ControlledBehavior->GetStealthTalentDetectionRadiusReductionPerPoint(),
+		0.f,
+		1.f);
+	const float StealthedDetectionRadius = BaseDetectionRadius
+		* ControlledBehavior->GetStealthedDetectionRadiusMultiplier()
+		* TalentMultiplier;
+
+	return FMath::Max(ControlledBehavior->GetMinimumStealthedDetectionRadius(), StealthedDetectionRadius);
+}
+
+int32 AProtoNonPlayerController::GetCandidateStealthTalentValue(AActor* CandidateActor) const
+{
+	const AProtoPlayer* CandidatePlayer = Cast<AProtoPlayer>(CandidateActor);
+	if (!IsValid(CandidatePlayer))
+	{
+		return 0;
+	}
+
+	const AProtoPlayerState* ProtoPlayerState = CandidatePlayer->GetPlayerState<AProtoPlayerState>();
+	const UProtoTalentComponent* TalentComponent = IsValid(ProtoPlayerState) ? ProtoPlayerState->GetTalentComponent() : nullptr;
+	return IsValid(TalentComponent) ? TalentComponent->GetTalentValueById(Talent_Stealth) : 0;
+}
+
+bool AProtoNonPlayerController::IsStealthedActorInsideDetectionCone(AActor* CandidateActor) const
+{
+	const AActor* ControlledActor = GetPawn();
+	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
+	const AProtoPlayer* CandidatePlayer = Cast<AProtoPlayer>(CandidateActor);
+	if (!IsValid(ControlledActor) || !IsValid(CandidatePlayer) || !CandidatePlayer->IsStealthed() || !IsValid(ControlledBehavior))
+	{
+		return true;
+	}
+
+	const float HalfAngleDegrees = ControlledBehavior->GetStealthedDetectionHalfAngleDegrees();
+	if (HalfAngleDegrees >= 180.f)
+	{
+		return true;
+	}
+
+	FVector DirectionToCandidate = CandidatePlayer->GetActorLocation() - ControlledActor->GetActorLocation();
+	DirectionToCandidate.Z = 0.f;
+	if (DirectionToCandidate.IsNearlyZero())
+	{
+		return true;
+	}
+
+	const FVector Forward = ControlledActor->GetActorForwardVector().GetSafeNormal2D();
+	const float Dot = FVector::DotProduct(Forward, DirectionToCandidate.GetSafeNormal());
+	const float RequiredDot = FMath::Cos(FMath::DegreesToRadians(HalfAngleDegrees));
+	return Dot >= RequiredDot;
+}
+
+void AProtoNonPlayerController::UpdatePlayerDetectionStatus(AProtoCharacter* TargetCharacter, bool bCanSenseTarget)
+{
+	const AActor* ControlledActor = GetPawn();
+	AProtoPlayer* PlayerTarget = Cast<AProtoPlayer>(TargetCharacter);
+	AProtoPlayerController* PlayerController = IsValid(PlayerTarget)
+		? Cast<AProtoPlayerController>(PlayerTarget->GetController())
+		: Cast<AProtoPlayerController>(UGameplayStatics::GetPlayerController(this, 0));
+
+	if (!IsValid(ControlledActor) || !IsValid(PlayerController))
+	{
+		return;
+	}
+
+	if (!IsValid(PlayerTarget) || !bCanSenseTarget)
+	{
+		PlayerController->ClearWorldStatus(const_cast<AActor*>(ControlledActor));
+		return;
+	}
+
+	const bool bCombatThreat = ShouldAttackActor(PlayerTarget) || IsCurrentTargetRecentDamagedThreat(PlayerTarget);
+	const float DetectionStatusLifetime = FMath::Max(0.5f, BehaviorThinkInterval + 0.25f);
+
+	FProtoWorldStatusTextStyle DetectionTextStyle;
+	DetectionTextStyle.bOverrideTextColor = true;
+	PlayerController->SetWorldStatusWithStyle(
+		const_cast<AActor*>(ControlledActor),
+		bCombatThreat
+			? NSLOCTEXT("ProtoNonPlayerController", "CombatWorldStatus", "COMBAT")
+			: NSLOCTEXT("ProtoNonPlayerController", "VisibleWorldStatus", "VISIBLE"),
+		bCombatThreat ? EProtoWorldStatusType::Combat : EProtoWorldStatusType::Visible,
+		bCombatThreat ? FLinearColor(1.f, 0.f, 0.f, 1.f) : FLinearColor(1.f, 1.f, 0.f, 1.f),
+		bCombatThreat ? 100 : 20,
+		DetectionTextStyle,
+		DetectionStatusLifetime);
+}
+
+void AProtoNonPlayerController::UpdateObservedPlayerDetectionStatus()
+{
+	AProtoPlayer* PlayerTarget = Cast<AProtoPlayer>(UGameplayStatics::GetPlayerPawn(this, 0));
+	AProtoPlayerController* PlayerController = IsValid(PlayerTarget)
+		? Cast<AProtoPlayerController>(PlayerTarget->GetController())
+		: nullptr;
+	AActor* ControlledActor = GetPawn();
+	if (!IsValid(PlayerTarget) || !IsValid(PlayerController) || !IsValid(ControlledActor))
+	{
+		return;
+	}
+
+	if (!PlayerTarget->IsStealthed())
+	{
+		PlayerController->ClearWorldStatus(ControlledActor);
+		return;
+	}
+
+	UpdatePlayerDetectionStatus(PlayerTarget, CanSenseBehaviorTarget(PlayerTarget));
 }
 
 float AProtoNonPlayerController::GetAttackRangeForTarget(AProtoCharacter* TargetCharacter) const

@@ -3,6 +3,9 @@
 #include "UI/ProtoLootMenu.h"
 
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/Components/ProtoTalentComponent.h"
+#include "Characters/Player/Core/ProtoPlayerController.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Components/Button.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
@@ -269,6 +272,53 @@ UProtoInventoryComponent* UProtoLootMenu::GetLootingInventory() const
 	return IsValid(LootingCharacter) ? LootingCharacter->GetInventoryComponent() : nullptr;
 }
 
+bool UProtoLootMenu::IsStealingFromLivingCharacter() const
+{
+	const AProtoCharacter* CharacterLootSource = Cast<AProtoCharacter>(LootSource);
+	return IsValid(CharacterLootSource) && !CharacterLootSource->IsDead();
+}
+
+float UProtoLootMenu::CalculateStealSuccessChance() const
+{
+	const AProtoPlayerState* PlayerState = IsValid(LootingCharacter)
+		? LootingCharacter->GetPlayerState<AProtoPlayerState>()
+		: nullptr;
+	const UProtoTalentComponent* TalentComponent = IsValid(PlayerState) ? PlayerState->GetTalentComponent() : nullptr;
+	const int32 StealthValue = IsValid(TalentComponent) ? TalentComponent->GetTalentValueById(StealthTalentId) : 0;
+	return FMath::Clamp(
+		static_cast<float>(StealthValue) / 100.f,
+		FMath::Clamp(MinimumStealSuccessChance, 0.f, 1.f),
+		FMath::Clamp(MaximumStealSuccessChance, 0.f, 1.f));
+}
+
+bool UProtoLootMenu::CanTakeLootFromCurrentSource()
+{
+	if (!IsStealingFromLivingCharacter())
+	{
+		return true;
+	}
+
+	const float StealSuccessChance = CalculateStealSuccessChance();
+	const bool bSucceeded = FMath::FRand() <= StealSuccessChance;
+	UE_LOG(LogTemp, Log, TEXT("Steal attempt: Source=%s Looter=%s Chance=%.2f Success=%s."),
+		*GetNameSafe(LootSource),
+		*GetNameSafe(LootingCharacter),
+		StealSuccessChance,
+		bSucceeded ? TEXT("true") : TEXT("false"));
+
+	if (!bSucceeded)
+	{
+		ReportLivingTheftIfNeeded();
+		if (AProtoPlayerController* PlayerController = Cast<AProtoPlayerController>(GetOwningPlayer()))
+		{
+			PlayerController->QueueGameplayPopupMessage(NSLOCTEXT("ProtoLootMenu", "CaughtStealingMessage", "You were caught stealing."));
+		}
+		OnCloseRequested.Broadcast();
+	}
+
+	return bSucceeded;
+}
+
 void UProtoLootMenu::CloseIfEmpty()
 {
 	const UProtoInventoryComponent* SourceInventory = GetLootSourceInventory();
@@ -305,6 +355,11 @@ void UProtoLootMenu::HandleTakeAllButtonClicked()
 	UProtoInventoryComponent* SourceInventory = GetLootSourceInventory();
 	UProtoInventoryComponent* TargetInventory = GetLootingInventory();
 	if (!IsValid(SourceInventory) || !IsValid(TargetInventory))
+	{
+		return;
+	}
+
+	if (!CanTakeLootFromCurrentSource())
 	{
 		return;
 	}
@@ -379,6 +434,11 @@ void UProtoLootMenu::TakeLootEntryQuantity(const FProtoLootEntry& LootEntry, int
 		return;
 	}
 
+	if (!CanTakeLootFromCurrentSource())
+	{
+		return;
+	}
+
 	if (LootEntry.EntryType == EProtoLootEntryType::Currency)
 	{
 		const int32 CurrencyToTransfer = FMath::Min(SourceInventory->GetCurrency(), FMath::Clamp(Quantity, 1, LootEntry.CurrencyAmount));
@@ -437,6 +497,34 @@ void UProtoLootMenu::ReportLootTheftIfNeeded() const
 	{
 		ReportCorpseLootTheftIfNeeded(CorpseCharacter->GetCombatEnemyData());
 	}
+}
+
+void UProtoLootMenu::ReportLivingTheftIfNeeded() const
+{
+	const AProtoCharacter* LivingCharacter = Cast<AProtoCharacter>(LootSource);
+	if (!IsValid(LivingCharacter) || LivingCharacter->IsDead() || !IsValid(LootingCharacter))
+	{
+		return;
+	}
+
+	const UProtoEnemyData* EnemyData = LivingCharacter->GetCombatEnemyData();
+	const UProtoCrimeData* SourceCrimeData = IsValid(EnemyData) ? EnemyData->CrimeData.Get() : nullptr;
+	if (!IsValid(SourceCrimeData))
+	{
+		return;
+	}
+
+	UProtoCrimeFunctionLibrary::ReportCrime(
+		LootSource,
+		LootingCharacter,
+		LootSource,
+		ResolveCorpseLootOwnerTribe(EnemyData),
+		SourceCrimeData->WitnessedTheftEvent.Get(),
+		SourceCrimeData->UnwitnessedTheftEvent.Get(),
+		SourceCrimeData->WitnessRadius,
+		SourceCrimeData->bRequiresLineOfSight,
+		SourceCrimeData->bAlertWitnesses,
+		SourceCrimeData->TheftWitnessReaction);
 }
 
 void UProtoLootMenu::ReportCorpseLootTheftIfNeeded(const UProtoEnemyData* EnemyData) const
