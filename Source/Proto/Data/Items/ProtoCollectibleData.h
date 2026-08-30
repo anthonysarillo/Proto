@@ -7,6 +7,8 @@
 #include "Types/ProtoItemTypes.h"
 #include "ProtoCollectibleData.generated.h"
 
+class USoundBase;
+
 UCLASS(BlueprintType)
 class PROTO_API UProtoCollectibleData : public UProtoItemData
 {
@@ -19,4 +21,16 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Collectible")
 	EProtoCollectibleItemType CollectibleItemType = EProtoCollectibleItemType::None;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Collectible|Readable")
+	FText ReadableTitle;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Collectible|Readable", meta=(MultiLine="true"))
+	FText ReadableBody;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Collectible|Audio")
+	TObjectPtr<USoundBase> AudioLogSound = nullptr;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Collectible")
+	bool IsReadable() const;
 };

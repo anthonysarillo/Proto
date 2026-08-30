@@ -8,6 +8,7 @@
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Components/TextBlock.h"
+#include "Data/Items/ProtoCollectibleData.h"
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoProvisionData.h"
@@ -16,6 +17,8 @@
 #include "UI/Popups/ProtoConfirmationPopup.h"
 #include "UI/Popups/ProtoDropOrMendPopup.h"
 #include "UI/Popups/ProtoQuantityPopup.h"
+#include "UI/Popups/ProtoReadablePopup.h"
+#include "Kismet/GameplayStatics.h"
 
 void UProtoInventoryMenu::NativeOnInitialized()
 {
@@ -57,6 +60,12 @@ void UProtoInventoryMenu::NativeDestruct()
 	if (IsValid(EquipmentComponent))
 	{
 		EquipmentComponent->OnEquipmentChanged.RemoveDynamic(this, &ThisClass::HandleEquipmentChanged);
+	}
+
+	if (IsValid(ActiveReadablePopup))
+	{
+		ActiveReadablePopup->RemoveFromParent();
+		ActiveReadablePopup = nullptr;
 	}
 
 	Super::NativeDestruct();
@@ -416,6 +425,41 @@ void UProtoInventoryMenu::ShowDropOrMendPopup(FProtoInventoryEntry InventoryEntr
 	ActiveDropOrMendPopup->AddToViewport(100);
 }
 
+void UProtoInventoryMenu::ShowReadablePopup(UProtoCollectibleData* CollectibleData)
+{
+	if (!IsValid(CollectibleData) || !CollectibleData->IsReadable())
+	{
+		return;
+	}
+
+	if (IsValid(CollectibleData->AudioLogSound.Get()))
+	{
+		UGameplayStatics::PlaySound2D(this, CollectibleData->AudioLogSound.Get());
+	}
+
+	if (!ReadablePopupClass || CollectibleData->ReadableBody.IsEmpty())
+	{
+		return;
+	}
+
+	if (IsValid(ActiveReadablePopup))
+	{
+		ActiveReadablePopup->RemoveFromParent();
+	}
+
+	ActiveReadablePopup = CreateWidget<UProtoReadablePopup>(GetOwningPlayer(), ReadablePopupClass);
+	if (!IsValid(ActiveReadablePopup))
+	{
+		return;
+	}
+
+	const FText TitleText = !CollectibleData->ReadableTitle.IsEmpty()
+		? CollectibleData->ReadableTitle
+		: CollectibleData->DisplayName;
+	ActiveReadablePopup->ConfigureReadable(TitleText, CollectibleData->ReadableBody);
+	ActiveReadablePopup->AddToViewport(100);
+}
+
 bool UProtoInventoryMenu::TryMendInventoryEntry(const FProtoInventoryEntry& InventoryEntry)
 {
 	if (!IsValid(InventoryComponent) || !IsValid(EquipmentComponent) || !IsValid(InventoryEntry.ItemData))
@@ -526,6 +570,10 @@ void UProtoInventoryMenu::HandleInventoryEntryClicked(FProtoInventoryEntry Inven
 				InventoryComponent->UseProvision(ProvisionData);
 			}
 		}
+	}
+	else if (UProtoCollectibleData* CollectibleData = Cast<UProtoCollectibleData>(InventoryEntry.ItemData))
+	{
+		ShowReadablePopup(CollectibleData);
 	}
 
 	if (IsValid(InventoryEntry.ItemData))
