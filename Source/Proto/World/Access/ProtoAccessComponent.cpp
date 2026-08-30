@@ -387,7 +387,7 @@ void UProtoAccessComponent::ApplySaveData(const FProtoSavedAccessState& SaveData
 	bUnlocked = SaveData.bUnlocked;
 }
 
-bool UProtoAccessComponent::HasKey(AActor* AccessingActor, const UProtoItemData* KeyItem) const
+bool UProtoAccessComponent::HasKey(AActor* AccessingActor, UProtoItemData* KeyItem) const
 {
 	const AProtoCharacter* Character = Cast<AProtoCharacter>(AccessingActor);
 	const UProtoInventoryComponent* InventoryComponent = IsValid(Character) ? Character->GetInventoryComponent() : nullptr;
@@ -396,8 +396,7 @@ bool UProtoAccessComponent::HasKey(AActor* AccessingActor, const UProtoItemData*
 		return false;
 	}
 
-	FProtoInventoryEntry InventoryEntry;
-	return InventoryComponent->GetInventoryEntry(const_cast<UProtoItemData*>(KeyItem), InventoryEntry) && InventoryEntry.Quantity > 0;
+	return InventoryComponent->HasItem(KeyItem, 1);
 }
 
 int32 UProtoAccessComponent::GetHumanValue(AActor* AccessingActor, EProtoHumanAttribute HumanAttribute) const

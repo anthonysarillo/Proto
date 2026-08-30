@@ -258,6 +258,91 @@ void AProtoPlayerController::QueueGameplayPopupMessage(const FText& Message, flo
 	}
 }
 
+void AProtoPlayerController::SetWorldStatus(AActor* SourceActor, const FText& StatusText, EProtoWorldStatusType StatusType, FLinearColor StatusColor, int32 Priority)
+{
+	if (!IsValid(SourceActor) || StatusText.IsEmpty() || StatusType == EProtoWorldStatusType::None)
+	{
+		return;
+	}
+
+	FProtoWorldStatusEntry& StatusEntry = WorldStatusEntries.FindOrAdd(SourceActor);
+	StatusEntry.StatusText = StatusText;
+	StatusEntry.StatusType = StatusType;
+	StatusEntry.StatusColor = StatusColor;
+	StatusEntry.Priority = Priority;
+	RefreshWorldStatus();
+}
+
+void AProtoPlayerController::ClearWorldStatus(AActor* SourceActor)
+{
+	if (IsValid(SourceActor))
+	{
+		WorldStatusEntries.Remove(SourceActor);
+	}
+
+	RefreshWorldStatus();
+}
+
+bool AProtoPlayerController::HasWorldStatus(EProtoWorldStatusType StatusType) const
+{
+	if (StatusType == EProtoWorldStatusType::None)
+	{
+		return false;
+	}
+
+	for (const TPair<TWeakObjectPtr<AActor>, FProtoWorldStatusEntry>& StatusPair : WorldStatusEntries)
+	{
+		if (StatusPair.Key.IsValid() && StatusPair.Value.StatusType == StatusType)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void AProtoPlayerController::RefreshWorldStatus()
+{
+	AActor* BestSourceActor = nullptr;
+	FProtoWorldStatusEntry BestStatusEntry;
+	bool bFoundStatus = false;
+
+	for (auto StatusIterator = WorldStatusEntries.CreateIterator(); StatusIterator; ++StatusIterator)
+	{
+		AActor* SourceActor = StatusIterator.Key().Get();
+		if (!IsValid(SourceActor))
+		{
+			StatusIterator.RemoveCurrent();
+			continue;
+		}
+
+		const FProtoWorldStatusEntry& StatusEntry = StatusIterator.Value();
+		if (!bFoundStatus || StatusEntry.Priority > BestStatusEntry.Priority)
+		{
+			BestSourceActor = SourceActor;
+			BestStatusEntry = StatusEntry;
+			bFoundStatus = true;
+		}
+	}
+
+	(void)BestSourceActor;
+
+	if (!IsValid(PlayerDisplay))
+	{
+		return;
+	}
+
+	if (!bFoundStatus)
+	{
+		CurrentWorldStatusType = EProtoWorldStatusType::None;
+		PlayerDisplay->ClearWorldStatus();
+		return;
+	}
+
+	CurrentWorldStatusType = BestStatusEntry.StatusType;
+	PlayerDisplay->SetWorldStatus(BestStatusEntry.StatusText, BestStatusEntry.StatusType, BestStatusEntry.StatusColor);
+}
+
 void AProtoPlayerController::ShowEnemyHealth(AProtoCharacter* EnemyCharacter)
 {
 	if (IsValid(PlayerDisplay) && IsValid(EnemyCharacter))
@@ -289,6 +374,12 @@ void AProtoPlayerController::SetCombatTarget(AProtoCharacter* NewCombatTarget)
 	CombatTarget = NewCombatTarget;
 	NewCombatTarget->OnDied.AddUniqueDynamic(this, &ThisClass::HandleCombatTargetDied);
 	LastCombatTargetTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	SetWorldStatus(
+		this,
+		NSLOCTEXT("ProtoPlayerController", "CombatWorldStatus", "COMBAT"),
+		EProtoWorldStatusType::Combat,
+		FLinearColor(1.f, 0.1f, 0.05f, 1.f),
+		100);
 	ShowEnemyHealth(NewCombatTarget);
 }
 
@@ -301,6 +392,7 @@ void AProtoPlayerController::ClearCombatTarget()
 
 	CombatTarget.Reset();
 	LastCombatTargetTime = -1000.f;
+	ClearWorldStatus(this);
 
 	if (IsValid(PlayerDisplay))
 	{

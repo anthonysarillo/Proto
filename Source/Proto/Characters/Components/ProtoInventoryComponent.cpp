@@ -123,6 +123,17 @@ bool UProtoInventoryComponent::RemoveItem(UProtoItemData* ItemData, int32 Quanti
 	return true;
 }
 
+bool UProtoInventoryComponent::HasItem(UProtoItemData* ItemData, int32 Quantity) const
+{
+	if (!IsValid(ItemData) || Quantity <= 0)
+	{
+		return false;
+	}
+
+	FProtoInventoryEntry InventoryEntry;
+	return GetInventoryEntry(ItemData, InventoryEntry) && InventoryEntry.Quantity >= Quantity;
+}
+
 bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity)
 {
 	if (!IsValid(ItemData) || Quantity <= 0 || !ItemData->bCanDrop || !IsValid(OwningCharacter))

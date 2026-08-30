@@ -15,6 +15,7 @@
 #include "Core/ProtoPlayerController.h"
 #include "Core/ProtoPlayerState.h"
 #include "Data/Items/ProtoWeaponData.h"
+#include "Types/ProtoWorldStatusTypes.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "AbilitySystemComponent.h"
@@ -250,10 +251,23 @@ void AProtoPlayer::ToggleStealth()
 	if (IsCrouched() || GetCharacterMovement()->bWantsToCrouch)
 	{
 		UnCrouch();
+		if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(GetController()))
+		{
+			ProtoPlayerController->ClearWorldStatus(this);
+		}
 	}
 	else
 	{
 		Crouch();
+		if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(GetController()))
+		{
+			ProtoPlayerController->SetWorldStatus(
+				this,
+				NSLOCTEXT("ProtoPlayer", "UndetectedWorldStatus", "UNDETECTED"),
+				EProtoWorldStatusType::Undetected,
+				FLinearColor::White,
+				10);
+		}
 	}
 }
 

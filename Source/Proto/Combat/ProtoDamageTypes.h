@@ -62,6 +62,9 @@ struct FProtoDamageModifiers
 
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Proto|Damage")
 	float CriticalHitMultiplierBonus = 0.f;
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Proto|Damage")
+	bool bForceCriticalHit = false;
 };
 
 USTRUCT(BlueprintType)

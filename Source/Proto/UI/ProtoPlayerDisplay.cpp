@@ -15,6 +15,7 @@
 #include "UI/PlayerDisplay/ProtoPlayerHealth.h"
 #include "UI/PlayerDisplay/ProtoQuestLocationPopup.h"
 #include "UI/PlayerDisplay/ProtoWorldCompass.h"
+#include "UI/PlayerDisplay/ProtoWorldStatusWidget.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
@@ -289,6 +290,24 @@ void UProtoPlayerDisplay::SetCoreGameplayWidgetsHiddenForConversation(bool bHidd
 	ApplyCoreGameplayWidgetVisibility();
 }
 
+void UProtoPlayerDisplay::SetWorldStatus(const FText& StatusText, EProtoWorldStatusType StatusType, FLinearColor StatusColor)
+{
+	if (bCoreGameplayWidgetsHiddenForConversation || !IsValid(WorldStatusWidget))
+	{
+		return;
+	}
+
+	WorldStatusWidget->SetWorldStatus(StatusText, StatusType, StatusColor);
+}
+
+void UProtoPlayerDisplay::ClearWorldStatus()
+{
+	if (IsValid(WorldStatusWidget))
+	{
+		WorldStatusWidget->ClearWorldStatus();
+	}
+}
+
 void UProtoPlayerDisplay::ApplyCoreGameplayWidgetVisibility()
 {
 	if (bCoreGameplayWidgetsHiddenForConversation)
@@ -317,6 +336,11 @@ void UProtoPlayerDisplay::ApplyCoreGameplayWidgetVisibility()
 		if (IsValid(EquippedWeaponDisplay))
 		{
 			EquippedWeaponDisplay->SetHiddenForConversation(true);
+		}
+
+		if (IsValid(WorldStatusWidget))
+		{
+			WorldStatusWidget->SetVisibility(ESlateVisibility::Collapsed);
 		}
 
 		return;

@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "Types/ProtoWorldStatusTypes.h"
 #include "ProtoPlayerController.generated.h"
 
 
@@ -25,6 +26,14 @@ class UProtoProgressionComponent;
 class UProtoTimeAdvancePopup;
 class UProtoVendorMenu;
 class UInputMappingContext;
+
+struct FProtoWorldStatusEntry
+{
+	FText StatusText;
+	EProtoWorldStatusType StatusType = EProtoWorldStatusType::None;
+	FLinearColor StatusColor = FLinearColor::White;
+	int32 Priority = 0;
+};
 
 UENUM(BlueprintType)
 enum class EProtoAutoSaveReason : uint8
@@ -53,6 +62,18 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|GameplayPopup")
 	void QueueGameplayPopupMessage(const FText& Message, float DisplayTimeOverride = -1.f);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|WorldStatus")
+	void SetWorldStatus(AActor* SourceActor, const FText& StatusText, EProtoWorldStatusType StatusType, FLinearColor StatusColor, int32 Priority = 0);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|WorldStatus")
+	void ClearWorldStatus(AActor* SourceActor);
+
+	UFUNCTION(BlueprintPure, Category="Proto|UI|WorldStatus")
+	bool HasWorldStatus(EProtoWorldStatusType StatusType) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|UI|WorldStatus")
+	EProtoWorldStatusType GetCurrentWorldStatusType() const { return CurrentWorldStatusType; }
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerDisplay")
 	void ShowEnemyHealth(AProtoCharacter* EnemyCharacter);
@@ -221,8 +242,11 @@ private:
 	TSubclassOf<UProtoPlayerDisplay> PlayerDisplayClass;
 	
 	void CreatePlayerDisplay();
+	void RefreshWorldStatus();
 	
 	bool IsPlayerDisplayVisible;
+	TMap<TWeakObjectPtr<AActor>, FProtoWorldStatusEntry> WorldStatusEntries;
+	EProtoWorldStatusType CurrentWorldStatusType = EProtoWorldStatusType::None;
 
 	// Proto | UI | PlayerMenu
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|PlayerMenu", meta=(AllowPrivateAccess="true"))

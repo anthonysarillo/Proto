@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "Settings/ProtoSettingsTypes.h"
+#include "Types/ProtoWorldStatusTypes.h"
 #include "ProtoPlayerDisplay.generated.h"
 
 class UTextBlock;
@@ -20,6 +21,7 @@ class UProtoGameplayPopup;
 class UProtoPlayerHealth;
 class UProtoQuestLocationPopup;
 class UProtoWorldCompass;
+class UProtoWorldStatusWidget;
 
 UCLASS()
 class PROTO_API UProtoPlayerDisplay : public UUserWidget
@@ -87,6 +89,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|PlayerDisplay")
 	void SetCoreGameplayWidgetsHiddenForConversation(bool bHiddenForConversation);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|WorldStatus")
+	void SetWorldStatus(const FText& StatusText, EProtoWorldStatusType StatusType, FLinearColor StatusColor);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|WorldStatus")
+	void ClearWorldStatus();
+
 protected:
 	UFUNCTION(BlueprintImplementableEvent, Category="Proto|UI|PlayerDisplay")
 	void K2_OnDisplaySettingsApplied(const FProtoDisplaySettings& DisplaySettings, FLinearColor HudColor);
@@ -148,6 +156,9 @@ private:
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoWorldCompass> WorldCompass;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoWorldStatusWidget> WorldStatusWidget;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|PlayerDisplay", meta=(AllowPrivateAccess="true", ClampMin="1"))
 	int32 SmallTextSize = 14;

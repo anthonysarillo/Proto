@@ -9,6 +9,7 @@
 #include "Characters/Player/Components/ProtoChallengeComponent.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
+#include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
@@ -218,6 +219,21 @@ namespace
 		default:
 			return 0.f;
 		}
+	}
+
+	bool IsPlayerSneakCritical(const AProtoCharacter* DamageSource)
+	{
+		const AProtoPlayer* PlayerSource = Cast<AProtoPlayer>(DamageSource);
+		if (!IsValid(PlayerSource) || !PlayerSource->IsStealthed())
+		{
+			return false;
+		}
+
+		const AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(PlayerSource->GetController());
+		return IsValid(ProtoPlayerController)
+			&& ProtoPlayerController->HasWorldStatus(EProtoWorldStatusType::Undetected)
+			&& !ProtoPlayerController->HasWorldStatus(EProtoWorldStatusType::Combat)
+			&& !ProtoPlayerController->HasWorldStatus(EProtoWorldStatusType::Visible);
 	}
 
 	FProtoDamageModifiers MakeCharacterDamageModifiers(const AProtoCharacter* DamageSource, const UProtoWeaponData* WeaponData, const FProtoDamageModifiers& BaseModifiers)
@@ -611,7 +627,9 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 		}
 	}
 
-	Result.bCriticalHit = Result.CriticalChance > 0.f && FMath::FRand() <= Result.CriticalChance;
+	Result.bCriticalHit = ResolvedModifiers.bForceCriticalHit
+		|| IsPlayerSneakCritical(DamageSource)
+		|| (Result.CriticalChance > 0.f && FMath::FRand() <= Result.CriticalChance);
 	Result.BaseDamage = FMath::Max(0.f, WeaponData->Damage + GetAttributeBaseDamageBonus(DamageSource, WeaponData));
 	if (Result.bCriticalHit)
 	{

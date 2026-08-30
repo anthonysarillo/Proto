@@ -116,7 +116,7 @@ private:
 	UPROPERTY(Transient)
 	bool bUnlocked = false;
 
-	bool HasKey(AActor* AccessingActor, const UProtoItemData* KeyItem) const;
+	bool HasKey(AActor* AccessingActor, UProtoItemData* KeyItem) const;
 	int32 GetHumanValue(AActor* AccessingActor, EProtoHumanAttribute HumanAttribute) const;
 	int32 GetTalentValue(AActor* AccessingActor, const UProtoTalentData* TalentData) const;
 	bool PassesAccessRoutes(AActor* AccessingActor, FText& OutFailureMessage) const;

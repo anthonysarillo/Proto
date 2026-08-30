@@ -5,6 +5,7 @@
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Crime/ProtoCrimeData.h"
 #include "Data/Events/ProtoEventData.h"
+#include "Data/Items/ProtoCollectibleData.h"
 #include "Data/World/ProtoTribeData.h"
 
 TArray<FText> UProtoAccessData::ValidateData() const
@@ -91,6 +92,15 @@ TArray<FText> UProtoAccessData::ValidateData() const
 		if (!IsValid(LocksmithTalent))
 		{
 			Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "MissingLocksmithTalent", "Lock can be picked but LocksmithTalent is not set."));
+		}
+	}
+
+	if (IsValid(KeyItem.Get()))
+	{
+		const UProtoCollectibleData* KeyCollectibleData = Cast<UProtoCollectibleData>(KeyItem.Get());
+		if (!IsValid(KeyCollectibleData) || KeyCollectibleData->CollectibleItemType != EProtoCollectibleItemType::Key)
+		{
+			Warnings.Add(NSLOCTEXT("ProtoAccessValidation", "InvalidKeyItem", "KeyItem should be a Collectible item with CollectibleItemType set to Key."));
 		}
 	}
 
