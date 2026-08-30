@@ -10,6 +10,7 @@ class UProtoBehaviorData;
 class UProtoContactableData;
 class UProtoEnemyData;
 class UProtoItemData;
+class UProtoLootTableData;
 class UProtoWeaponData;
 
 USTRUCT(BlueprintType)
@@ -68,6 +69,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Creature|Loot")
 	TArray<FProtoCreatureLootItem> StartingLoot;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Creature|Loot")
+	TArray<TObjectPtr<UProtoLootTableData>> StartingLootTables;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Creature|Loot")
 	bool bStartingCurrencyLootableOnDeath = true;

@@ -10,6 +10,7 @@
 
 class UProtoInventoryComponent;
 class UProtoItemData;
+class UProtoLootTableData;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProtoVendorRestocked);
 
@@ -66,6 +67,8 @@ private:
 	UProtoInventoryComponent* GetOwnerInventory() const;
 	void AddVendorEntriesToInventory(const TArray<FProtoVendorInventoryEntry>& Entries) const;
 	void TopUpVendorEntriesInInventory(const TArray<FProtoVendorInventoryEntry>& Entries) const;
+	void AddLootTablesToInventory(const TArray<TObjectPtr<UProtoLootTableData>>& LootTables) const;
 	int32 CountInventoryQuantity(UProtoItemData* ItemData) const;
 	float GetCurrentGameSeconds() const;
+	int32 GetCurrentPlayerLevel() const;
 };

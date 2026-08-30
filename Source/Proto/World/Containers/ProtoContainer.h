@@ -13,6 +13,7 @@ class UProtoAccessComponent;
 class UProtoAccessData;
 class UProtoContactableComponent;
 class UProtoInventoryComponent;
+class UProtoLootTableData;
 class UProtoVendorData;
 class UProtoVendorComponent;
 class USceneComponent;
@@ -89,13 +90,21 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Access")
 	TObjectPtr<UProtoAccessData> AccessData = nullptr;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Loot")
+	TArray<TObjectPtr<UProtoLootTableData>> LootTables;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Container|Save")
 	FName WorldStateId = NAME_None;
 
 private:
+	UPROPERTY(Transient)
+	bool bLootTablesApplied = false;
+
 	UFUNCTION()
 	void HandleInventoryChanged();
 
 	UFUNCTION()
 	void HandleCurrencyChanged(int32 NewCurrency);
+
+	void ApplyLootTables();
 };

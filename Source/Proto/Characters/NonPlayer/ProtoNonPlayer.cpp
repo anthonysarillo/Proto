@@ -7,6 +7,8 @@
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Player/Components/ProtoAppearanceComponent.h"
+#include "Characters/Player/Components/ProtoProgressionComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactTypes.h"
 #include "Conversation/ProtoConversationComponent.h"
@@ -18,7 +20,9 @@
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoResourceData.h"
 #include "Data/Items/ProtoWeaponData.h"
+#include "Data/Loot/ProtoLootTableData.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
 #include "World/Vendors/ProtoVendorComponent.h"
 
@@ -38,6 +42,14 @@ void RemoveStartingAmmo(UProtoInventoryComponent* InventoryComponent, const FPro
 	{
 		InventoryComponent->RemoveItem(StartingAmmo.AmmoData, StartingAmmo.Quantity);
 	}
+}
+
+int32 GetCurrentPlayerLevelForNonPlayer(const UWorld* World)
+{
+	const APlayerController* PlayerController = IsValid(World) ? World->GetFirstPlayerController() : nullptr;
+	const AProtoPlayerState* PlayerState = IsValid(PlayerController) ? PlayerController->GetPlayerState<AProtoPlayerState>() : nullptr;
+	const UProtoProgressionComponent* ProgressionComponent = IsValid(PlayerState) ? PlayerState->GetProgressionComponent() : nullptr;
+	return IsValid(ProgressionComponent) ? ProgressionComponent->GetPlayerLevel() : 1;
 }
 }
 
@@ -247,6 +259,15 @@ void AProtoNonPlayer::ApplyStartingPossessions()
 					StartingItem.Quantity,
 					INDEX_NONE,
 					StartingItem.Condition);
+			}
+		}
+
+		const int32 PlayerLevel = GetCurrentPlayerLevelForNonPlayer(GetWorld());
+		for (const TObjectPtr<UProtoLootTableData>& LootTable : NonPlayerData->StartingLootTables)
+		{
+			if (IsValid(LootTable.Get()))
+			{
+				LootTable->AddGeneratedLootToInventory(NonPlayerInventory, PlayerLevel);
 			}
 		}
 

@@ -7,6 +7,7 @@
 #include "ProtoVendorData.generated.h"
 
 class UProtoItemData;
+class UProtoLootTableData;
 class UProtoTalentData;
 class UProtoTribeData;
 
@@ -92,5 +93,11 @@ public:
 	TArray<FProtoVendorInventoryEntry> StartingInventory;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Inventory")
+	TArray<TObjectPtr<UProtoLootTableData>> StartingLootTables;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Inventory")
 	TArray<FProtoVendorInventoryEntry> RestockInventory;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Inventory")
+	TArray<TObjectPtr<UProtoLootTableData>> RestockLootTables;
 };

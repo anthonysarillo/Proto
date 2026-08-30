@@ -5,6 +5,7 @@
 #include "Contact/ProtoContactableData.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoWeaponData.h"
+#include "Data/Loot/ProtoLootTableData.h"
 #include "Data/World/ProtoBehaviorData.h"
 #include "Data/World/ProtoEnemyData.h"
 
@@ -67,6 +68,16 @@ TArray<FText> UProtoCreatureData::ValidateData() const
 			Warnings.Add(FText::Format(
 				NSLOCTEXT("ProtoCreatureData", "InvalidLootQuantity", "StartingLoot[{0}] has invalid Quantity."),
 				FText::AsNumber(LootIndex)));
+		}
+	}
+
+	for (int32 LootTableIndex = 0; LootTableIndex < StartingLootTables.Num(); ++LootTableIndex)
+	{
+		if (!IsValid(StartingLootTables[LootTableIndex].Get()))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoCreatureData", "MissingStartingLootTable", "StartingLootTables[{0}] has no LootTableData."),
+				FText::AsNumber(LootTableIndex)));
 		}
 	}
 

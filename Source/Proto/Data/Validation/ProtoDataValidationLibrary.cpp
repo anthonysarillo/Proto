@@ -20,6 +20,7 @@
 #include "Data/World/ProtoTribeData.h"
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/Loot/ProtoLootTableData.h"
 #include "Data/Locations/ProtoLocationData.h"
 #include "Data/Quests/ProtoQuestData.h"
 #include "Data/Vendors/ProtoVendorData.h"
@@ -55,6 +56,11 @@ TArray<FText> UProtoDataValidationLibrary::ValidateProtoDataAsset(const UObject*
 	if (const UProtoLocationData* LocationData = Cast<UProtoLocationData>(DataAsset))
 	{
 		return LocationData->ValidateData();
+	}
+
+	if (const UProtoLootTableData* LootTableData = Cast<UProtoLootTableData>(DataAsset))
+	{
+		return LootTableData->ValidateData();
 	}
 
 	if (const UProtoTalentData* TalentData = Cast<UProtoTalentData>(DataAsset))
@@ -201,6 +207,7 @@ bool UProtoDataValidationLibrary::IsSupportedProtoDataAsset(const UObject* DataA
 		|| DataAsset->IsA<UProtoAppearanceData>()
 		|| DataAsset->IsA<UProtoQuestData>()
 		|| DataAsset->IsA<UProtoLocationData>()
+		|| DataAsset->IsA<UProtoLootTableData>()
 		|| DataAsset->IsA<UProtoTalentData>()
 		|| DataAsset->IsA<UProtoPerkData>()
 		|| DataAsset->IsA<UProtoChallengeData>()

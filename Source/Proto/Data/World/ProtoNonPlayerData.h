@@ -14,6 +14,7 @@ class UProtoContactableData;
 class UProtoConversationData;
 class UProtoEnemyData;
 class UProtoItemData;
+class UProtoLootTableData;
 class UProtoResourceData;
 class UProtoVendorData;
 class UProtoWeaponData;
@@ -92,6 +93,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Possessions")
 	TArray<FProtoNonPlayerStartingItem> StartingItems;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Possessions")
+	TArray<TObjectPtr<UProtoLootTableData>> StartingLootTables;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|NonPlayer|Ammo")
 	FProtoNonPlayerStartingAmmo SmallIronAmmo;

@@ -3,8 +3,13 @@
 #include "World/Vendors/ProtoVendorComponent.h"
 
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/Player/Components/ProtoProgressionComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/Loot/ProtoLootTableData.h"
 #include "Data/Vendors/ProtoVendorData.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Subsystems/ProtoTimeSubsystem.h"
 
 UProtoVendorComponent::UProtoVendorComponent()
@@ -47,6 +52,7 @@ void UProtoVendorComponent::ApplyVendorData()
 	}
 
 	AddVendorEntriesToInventory(VendorData->StartingInventory);
+	AddLootTablesToInventory(VendorData->StartingLootTables);
 	bStartingStockApplied = true;
 	LastRestockTimeSeconds = GetCurrentGameSeconds();
 
@@ -99,6 +105,7 @@ bool UProtoVendorComponent::RestockVendor(bool bForce)
 	}
 
 	TopUpVendorEntriesInInventory(VendorData->RestockInventory);
+	AddLootTablesToInventory(VendorData->RestockLootTables);
 	LastRestockTimeSeconds = CurrentTimeSeconds;
 	OnVendorRestocked.Broadcast();
 
@@ -172,6 +179,24 @@ void UProtoVendorComponent::TopUpVendorEntriesInInventory(const TArray<FProtoVen
 	}
 }
 
+void UProtoVendorComponent::AddLootTablesToInventory(const TArray<TObjectPtr<UProtoLootTableData>>& LootTables) const
+{
+	UProtoInventoryComponent* InventoryComponent = GetOwnerInventory();
+	if (!IsValid(InventoryComponent))
+	{
+		return;
+	}
+
+	const int32 PlayerLevel = GetCurrentPlayerLevel();
+	for (const TObjectPtr<UProtoLootTableData>& LootTable : LootTables)
+	{
+		if (IsValid(LootTable.Get()))
+		{
+			LootTable->AddGeneratedLootToInventory(InventoryComponent, PlayerLevel);
+		}
+	}
+}
+
 int32 UProtoVendorComponent::CountInventoryQuantity(UProtoItemData* ItemData) const
 {
 	const UProtoInventoryComponent* InventoryComponent = GetOwnerInventory();
@@ -206,4 +231,13 @@ float UProtoVendorComponent::GetCurrentGameSeconds() const
 	}
 
 	return World->GetTimeSeconds();
+}
+
+int32 UProtoVendorComponent::GetCurrentPlayerLevel() const
+{
+	const UWorld* World = GetWorld();
+	const APlayerController* PlayerController = IsValid(World) ? World->GetFirstPlayerController() : nullptr;
+	const AProtoPlayerState* PlayerState = IsValid(PlayerController) ? PlayerController->GetPlayerState<AProtoPlayerState>() : nullptr;
+	const UProtoProgressionComponent* ProgressionComponent = IsValid(PlayerState) ? PlayerState->GetProgressionComponent() : nullptr;
+	return IsValid(ProgressionComponent) ? ProgressionComponent->GetPlayerLevel() : 1;
 }

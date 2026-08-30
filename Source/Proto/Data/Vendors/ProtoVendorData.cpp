@@ -4,6 +4,7 @@
 
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/Loot/ProtoLootTableData.h"
 #include "Data/World/ProtoTribeData.h"
 
 TArray<FText> UProtoVendorData::ValidateData() const
@@ -94,6 +95,16 @@ TArray<FText> UProtoVendorData::ValidateData() const
 		}
 	}
 
+	for (int32 LootTableIndex = 0; LootTableIndex < StartingLootTables.Num(); ++LootTableIndex)
+	{
+		if (!IsValid(StartingLootTables[LootTableIndex].Get()))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoVendorValidation", "MissingStartingLootTable", "StartingLootTables index {0} has no LootTableData."),
+				FText::AsNumber(LootTableIndex)));
+		}
+	}
+
 	for (int32 EntryIndex = 0; EntryIndex < RestockInventory.Num(); ++EntryIndex)
 	{
 		const FProtoVendorInventoryEntry& Entry = RestockInventory[EntryIndex];
@@ -109,6 +120,16 @@ TArray<FText> UProtoVendorData::ValidateData() const
 			Warnings.Add(FText::Format(
 				NSLOCTEXT("ProtoVendorValidation", "InvalidRestockInventoryQuantity", "RestockInventory index {0} has Quantity <= 0."),
 				FText::AsNumber(EntryIndex)));
+		}
+	}
+
+	for (int32 LootTableIndex = 0; LootTableIndex < RestockLootTables.Num(); ++LootTableIndex)
+	{
+		if (!IsValid(RestockLootTables[LootTableIndex].Get()))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoVendorValidation", "MissingRestockLootTable", "RestockLootTables index {0} has no LootTableData."),
+				FText::AsNumber(LootTableIndex)));
 		}
 	}
 

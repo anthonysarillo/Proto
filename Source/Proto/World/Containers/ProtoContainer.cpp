@@ -3,6 +3,8 @@
 #include "World/Containers/ProtoContainer.h"
 
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/Player/Components/ProtoProgressionComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Components/BoxComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -10,8 +12,22 @@
 #include "Contact/ProtoContactableData.h"
 #include "Contact/ProtoContactTypes.h"
 #include "Data/Vendors/ProtoVendorData.h"
+#include "Data/Loot/ProtoLootTableData.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "World/Access/ProtoAccessComponent.h"
 #include "World/Vendors/ProtoVendorComponent.h"
+
+namespace
+{
+int32 GetCurrentPlayerLevelForContainer(const UWorld* World)
+{
+	const APlayerController* PlayerController = IsValid(World) ? World->GetFirstPlayerController() : nullptr;
+	const AProtoPlayerState* PlayerState = IsValid(PlayerController) ? PlayerController->GetPlayerState<AProtoPlayerState>() : nullptr;
+	const UProtoProgressionComponent* ProgressionComponent = IsValid(PlayerState) ? PlayerState->GetProgressionComponent() : nullptr;
+	return IsValid(ProgressionComponent) ? ProgressionComponent->GetPlayerLevel() : 1;
+}
+}
 
 AProtoContainer::AProtoContainer()
 {
@@ -58,6 +74,7 @@ void AProtoContainer::BeginPlay()
 		AccessComponent->SetAccessData(AccessData, true);
 	}
 
+	ApplyLootTables();
 	RefreshContactState();
 }
 
@@ -147,6 +164,7 @@ void AProtoContainer::ApplyContainerSaveData(const FProtoSavedContainerActorStat
 	{
 		VendorComponent->ApplySaveData(SaveData.VendorState);
 	}
+	bLootTablesApplied = true;
 	RefreshContactState();
 }
 
@@ -159,4 +177,23 @@ void AProtoContainer::HandleCurrencyChanged(int32 NewCurrency)
 {
 	(void)NewCurrency;
 	RefreshContactState();
+}
+
+void AProtoContainer::ApplyLootTables()
+{
+	if (bLootTablesApplied || !IsValid(InventoryComponent))
+	{
+		return;
+	}
+
+	const int32 PlayerLevel = GetCurrentPlayerLevelForContainer(GetWorld());
+	for (const TObjectPtr<UProtoLootTableData>& LootTable : LootTables)
+	{
+		if (IsValid(LootTable.Get()))
+		{
+			LootTable->AddGeneratedLootToInventory(InventoryComponent, PlayerLevel);
+		}
+	}
+
+	bLootTablesApplied = true;
 }

@@ -10,6 +10,7 @@
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoResourceData.h"
 #include "Data/Items/ProtoWeaponData.h"
+#include "Data/Loot/ProtoLootTableData.h"
 #include "Data/Vendors/ProtoVendorData.h"
 #include "Data/World/ProtoEnemyData.h"
 #include "Types/ProtoItemTypes.h"
@@ -110,6 +111,16 @@ TArray<FText> UProtoNonPlayerData::ValidateData() const
 			Warnings.Add(FText::Format(
 				NSLOCTEXT("ProtoNonPlayerData", "InvalidStartingItemQuantity", "StartingItems[{0}] has invalid Quantity."),
 			FText::AsNumber(ItemIndex)));
+		}
+	}
+
+	for (int32 LootTableIndex = 0; LootTableIndex < StartingLootTables.Num(); ++LootTableIndex)
+	{
+		if (!IsValid(StartingLootTables[LootTableIndex].Get()))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoNonPlayerData", "MissingStartingLootTable", "StartingLootTables[{0}] has no LootTableData."),
+				FText::AsNumber(LootTableIndex)));
 		}
 	}
 

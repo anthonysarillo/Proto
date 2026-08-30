@@ -5,17 +5,32 @@
 #include "Characters/Components/ProtoBehaviorComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/Player/Components/ProtoProgressionComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactableData.h"
 #include "Contact/ProtoContactTypes.h"
 #include "Components/CapsuleComponent.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoWeaponData.h"
+#include "Data/Loot/ProtoLootTableData.h"
 #include "Data/World/ProtoCreatureData.h"
 #include "Data/World/ProtoEnemyData.h"
 #include "Engine/EngineTypes.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
+
+namespace
+{
+int32 GetCurrentPlayerLevelForCreature(const UWorld* World)
+{
+	const APlayerController* PlayerController = IsValid(World) ? World->GetFirstPlayerController() : nullptr;
+	const AProtoPlayerState* PlayerState = IsValid(PlayerController) ? PlayerController->GetPlayerState<AProtoPlayerState>() : nullptr;
+	const UProtoProgressionComponent* ProgressionComponent = IsValid(PlayerState) ? PlayerState->GetProgressionComponent() : nullptr;
+	return IsValid(ProgressionComponent) ? ProgressionComponent->GetPlayerLevel() : 1;
+}
+}
 
 AProtoCreature::AProtoCreature()
 {
@@ -155,6 +170,15 @@ void AProtoCreature::ApplyStartingLoot()
 				LootItem.Quantity,
 				INDEX_NONE,
 				LootItem.Condition);
+		}
+	}
+
+	const int32 PlayerLevel = GetCurrentPlayerLevelForCreature(GetWorld());
+	for (const TObjectPtr<UProtoLootTableData>& LootTable : CreatureData->StartingLootTables)
+	{
+		if (IsValid(LootTable.Get()))
+		{
+			LootTable->AddGeneratedLootToInventory(CreatureInventory, PlayerLevel);
 		}
 	}
 
