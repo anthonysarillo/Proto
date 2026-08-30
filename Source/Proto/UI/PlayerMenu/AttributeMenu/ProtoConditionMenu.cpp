@@ -130,6 +130,23 @@ void UProtoConditionMenu::RefreshActiveEffects()
 				EffectSlot->SetVerticalAlignment(ActiveEffectEntryVerticalAlignment);
 			}
 		}
+
+		for (const FProtoDependencyEffect& DependencyEffect : ActiveEffectComponent->GetDependencies())
+		{
+			UProtoActiveEffectEntry* EffectEntry = CreateWidget<UProtoActiveEffectEntry>(GetOwningPlayer(), ActiveEffectEntryClass);
+			if (!IsValid(EffectEntry))
+			{
+				continue;
+			}
+
+			EffectEntry->SetActiveEffectText(GetDependencyEffectNameText(DependencyEffect), GetDependencyEffectDurationText(DependencyEffect));
+			if (UScrollBoxSlot* EffectSlot = Cast<UScrollBoxSlot>(ActiveEffectsScrollBox->AddChild(EffectEntry)))
+			{
+				EffectSlot->SetPadding(ActiveEffectEntryPadding);
+				EffectSlot->SetHorizontalAlignment(ActiveEffectEntryHorizontalAlignment);
+				EffectSlot->SetVerticalAlignment(ActiveEffectEntryVerticalAlignment);
+			}
+		}
 	}
 
 	if (IsValid(AbilitySystemComponent))
@@ -254,6 +271,32 @@ FText UProtoConditionMenu::GetActiveEffectDurationText(const FActiveGameplayEffe
 FText UProtoConditionMenu::GetRpgActiveEffectDurationText(const FProtoActiveEffect& ActiveEffect) const
 {
 	return FText::Format(
-		NSLOCTEXT("ProtoConditionMenu", "TimedRpgActiveEffectDuration", "{0}h"),
-		FText::AsNumber(FMath::Max(0, FMath::CeilToInt(ActiveEffect.RemainingHours))));
+		NSLOCTEXT("ProtoConditionMenu", "TimedRpgActiveEffectDuration", "{0}s"),
+		FText::AsNumber(FMath::Max(0, FMath::CeilToInt(ActiveEffect.RemainingSeconds))));
+}
+
+FText UProtoConditionMenu::GetDependencyEffectNameText(const FProtoDependencyEffect& DependencyEffect) const
+{
+	if (DependencyEffect.bWithdrawalActive)
+	{
+		return FText::Format(
+			NSLOCTEXT("ProtoConditionMenu", "WithdrawalEffectNameFormat", "Withdrawal: {0}"),
+			DependencyEffect.DisplayName);
+	}
+
+	return FText::Format(
+		NSLOCTEXT("ProtoConditionMenu", "DependencyEffectNameFormat", "Dependency: {0}"),
+		DependencyEffect.DisplayName);
+}
+
+FText UProtoConditionMenu::GetDependencyEffectDurationText(const FProtoDependencyEffect& DependencyEffect) const
+{
+	if (DependencyEffect.bWithdrawalActive)
+	{
+		return NSLOCTEXT("ProtoConditionMenu", "WithdrawalActiveDuration", "Active");
+	}
+
+	return FText::Format(
+		NSLOCTEXT("ProtoConditionMenu", "DependencyWithdrawalTimeFormat", "{0}s"),
+		FText::AsNumber(FMath::Max(0, FMath::CeilToInt(DependencyEffect.SecondsUntilWithdrawal))));
 }

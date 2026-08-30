@@ -114,4 +114,6 @@ private:
 	FText GetActiveEffectNameText(const struct FActiveGameplayEffect& ActiveEffect) const;
 	FText GetActiveEffectDurationText(const struct FActiveGameplayEffect& ActiveEffect) const;
 	FText GetRpgActiveEffectDurationText(const struct FProtoActiveEffect& ActiveEffect) const;
+	FText GetDependencyEffectNameText(const struct FProtoDependencyEffect& DependencyEffect) const;
+	FText GetDependencyEffectDurationText(const struct FProtoDependencyEffect& DependencyEffect) const;
 };

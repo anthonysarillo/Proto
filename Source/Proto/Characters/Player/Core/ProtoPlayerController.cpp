@@ -1297,7 +1297,7 @@ bool AProtoPlayerController::AdvancePlayerTime(int32 Hours, bool bSleeping)
 	ConditionComponent->AdvanceTimeHours(static_cast<float>(ClampedHours), bSleeping);
 	if (UProtoActiveEffectComponent* ActiveEffectComponent = ProtoPlayerState->GetActiveEffectComponent())
 	{
-		ActiveEffectComponent->AdvanceActiveEffectsHours(static_cast<float>(ClampedHours));
+		ActiveEffectComponent->AdvanceActiveEffectsSeconds(static_cast<float>(ClampedHours) * 3600.f);
 	}
 
 	return true;

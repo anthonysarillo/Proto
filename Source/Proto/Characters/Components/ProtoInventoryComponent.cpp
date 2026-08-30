@@ -389,7 +389,7 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 
 	if (IsValid(ProtoPlayerState))
 	{
-		if (ProvisionData->EffectDurationHours > 0.f)
+		if (ProvisionData->EffectDurationSeconds > 0.f)
 		{
 			if (UProtoActiveEffectComponent* ActiveEffectComponent = ProtoPlayerState->GetActiveEffectComponent())
 			{
@@ -417,7 +417,7 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 			}
 		}
 
-		if (ProvisionData->EffectDurationHours <= 0.f)
+		if (ProvisionData->EffectDurationSeconds <= 0.f)
 		{
 			if (UProtoTalentComponent* TalentComponent = ProtoPlayerState->GetTalentComponent())
 			{
@@ -486,6 +486,14 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 	if (!RemoveItem(ProvisionData, 1))
 	{
 		return false;
+	}
+
+	if (IsValid(ProtoPlayerState))
+	{
+		if (UProtoActiveEffectComponent* ActiveEffectComponent = ProtoPlayerState->GetActiveEffectComponent())
+		{
+			ActiveEffectComponent->HandleProvisionConsumedForDependency(ProvisionData);
+		}
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("Inventory used provision %s. HealthDelta=%.2f HungerDelta=%.2f ThirstDelta=%.2f ExhaustionDelta=%.2f GameplayEffects=%d HumanEffects=%d TalentEffects=%d."),

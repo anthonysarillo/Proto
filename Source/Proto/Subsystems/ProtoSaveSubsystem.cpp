@@ -637,6 +637,11 @@ bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, con
 
 	if (AProtoPlayerState* ProtoPlayerState = PlayerController->GetPlayerState<AProtoPlayerState>())
 	{
+		if (UProtoActiveEffectComponent* ActiveEffectComponent = ProtoPlayerState->GetActiveEffectComponent())
+		{
+			ActiveEffectComponent->ClearActiveEffects();
+		}
+
 		if (UProtoProgressionComponent* ProgressionComponent = ProtoPlayerState->GetProgressionComponent())
 		{
 			ProgressionComponent->ApplySaveData(SaveGame->ProgressionState);

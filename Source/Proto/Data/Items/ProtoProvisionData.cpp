@@ -93,11 +93,11 @@ FText UProtoProvisionData::MakeUseEffectText() const
 			MakeSignedEffectAmountText(TalentEffect.ValueDelta)));
 	}
 
-	if (EffectDurationHours > 0.f && (!HumanEffects.IsEmpty() || !TalentEffects.IsEmpty()))
+	if (EffectDurationSeconds > 0.f && (!HumanEffects.IsEmpty() || !TalentEffects.IsEmpty()))
 	{
 		Lines.Add(FText::Format(
-			NSLOCTEXT("ProtoProvision", "EffectDurationFormat", "Duration {0} hour(s)"),
-			FText::AsNumber(FMath::Max(1, FMath::CeilToInt(EffectDurationHours)))));
+			NSLOCTEXT("ProtoProvision", "EffectDurationFormat", "Duration {0}s"),
+			FText::AsNumber(FMath::Max(1, FMath::CeilToInt(EffectDurationSeconds)))));
 	}
 
 	if (!GameplayEffects.IsEmpty())
@@ -114,6 +114,11 @@ FText UProtoProvisionData::MakeUseEffectText() const
 	else if (MenderType == EProtoProvisionMenderType::Armor)
 	{
 		Lines.Add(NSLOCTEXT("ProtoProvision", "ArmorMenderEffect", "Repairs selected armor to full condition"));
+	}
+
+	if (bCanCauseDependency)
+	{
+		Lines.Add(NSLOCTEXT("ProtoProvision", "CanCauseDependencyEffect", "Can cause dependency"));
 	}
 
 	if (Lines.IsEmpty())
@@ -160,6 +165,19 @@ TArray<FText> UProtoProvisionData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoProvisionValidation", "MenderNotSpecialty", "Mender provisions should use ProvisionItemType Specialty."));
 	}
 
+	if (bCanCauseDependency)
+	{
+		if (DependencyChance <= 0.f)
+		{
+			Warnings.Add(NSLOCTEXT("ProtoProvisionValidation", "DependencyChanceZero", "bCanCauseDependency is true but DependencyChance is 0."));
+		}
+
+		if (WithdrawalHumanEffects.IsEmpty() && WithdrawalTalentEffects.IsEmpty())
+		{
+			Warnings.Add(NSLOCTEXT("ProtoProvisionValidation", "MissingWithdrawalEffects", "bCanCauseDependency is true but no withdrawal effects are set."));
+		}
+	}
+
 	for (int32 Index = 0; Index < HumanEffects.Num(); ++Index)
 	{
 		if (HumanEffects[Index].ModifierDelta == 0)
@@ -183,6 +201,32 @@ TArray<FText> UProtoProvisionData::ValidateData() const
 			Warnings.Add(FText::Format(
 				NSLOCTEXT("ProtoProvisionValidation", "EmptyTalentEffect", "TalentEffects[{0}] has no ValueDelta."),
 			FText::AsNumber(Index)));
+		}
+	}
+
+	for (int32 Index = 0; Index < WithdrawalHumanEffects.Num(); ++Index)
+	{
+		if (WithdrawalHumanEffects[Index].ModifierDelta == 0)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoProvisionValidation", "EmptyWithdrawalHumanEffect", "WithdrawalHumanEffects[{0}] has no ModifierDelta."),
+				FText::AsNumber(Index)));
+		}
+	}
+
+	for (int32 Index = 0; Index < WithdrawalTalentEffects.Num(); ++Index)
+	{
+		if (!IsValid(WithdrawalTalentEffects[Index].TalentData))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoProvisionValidation", "MissingWithdrawalTalentEffectData", "WithdrawalTalentEffects[{0}] has no TalentData."),
+				FText::AsNumber(Index)));
+		}
+		if (WithdrawalTalentEffects[Index].ValueDelta == 0)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoProvisionValidation", "EmptyWithdrawalTalentEffect", "WithdrawalTalentEffects[{0}] has no ValueDelta."),
+				FText::AsNumber(Index)));
 		}
 	}
 

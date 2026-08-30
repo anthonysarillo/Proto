@@ -127,7 +127,9 @@ int32 UProtoTalentComponent::GetTalentValue(const UProtoTalentData* TalentData) 
 	}
 
 	return FMath::Clamp(
-		Talents[TalentIndex].Value + Talents[TalentIndex].Modifier + CalculateHumanTalentModifier(Talents[TalentIndex].TalentData),
+		Talents[TalentIndex].Value
+			+ Talents[TalentIndex].Modifier
+			+ CalculateHumanTalentModifier(Talents[TalentIndex].TalentData, true),
 		0,
 		100);
 }
@@ -140,7 +142,8 @@ int32 UProtoTalentComponent::GetTalentModifier(const UProtoTalentData* TalentDat
 		return 0;
 	}
 
-	return Talents[TalentIndex].Modifier + CalculateHumanTalentModifier(Talents[TalentIndex].TalentData);
+	const int32 RawModifier = Talents[TalentIndex].Modifier + CalculateHumanTalentModifier(Talents[TalentIndex].TalentData, true);
+	return FMath::Clamp(Talents[TalentIndex].Value + RawModifier, 0, 100) - Talents[TalentIndex].Value;
 }
 
 int32 UProtoTalentComponent::GetTalentValueById(FName TalentId) const
@@ -154,7 +157,10 @@ int32 UProtoTalentComponent::GetTalentValueById(FName TalentId) const
 	{
 		if (IsValid(Talent.TalentData) && DoTalentKeysMatch(MakeTalentLookupKey(Talent.TalentData), MakeTalentLookupKey(TalentId)))
 		{
-			return FMath::Clamp(Talent.Value + Talent.Modifier + CalculateHumanTalentModifier(Talent.TalentData), 0, 100);
+			return FMath::Clamp(
+				Talent.Value + Talent.Modifier + CalculateHumanTalentModifier(Talent.TalentData, true),
+				0,
+				100);
 		}
 	}
 
@@ -256,7 +262,7 @@ void UProtoTalentComponent::ApplyCharacterCreationTagTalents(const TArray<UProto
 
 	for (FProtoTalentValue& Talent : Talents)
 	{
-		Talent.Value = 0;
+		Talent.Value = FMath::Clamp(CalculateHumanTalentModifier(Talent.TalentData, false), 0, 100);
 		Talent.Modifier = 0;
 	}
 
@@ -412,7 +418,7 @@ int32 UProtoTalentComponent::FindTalentIndex(const UProtoTalentData* TalentData)
 	});
 }
 
-int32 UProtoTalentComponent::CalculateHumanTalentModifier(const UProtoTalentData* TalentData) const
+int32 UProtoTalentComponent::CalculateHumanTalentModifier(const UProtoTalentData* TalentData, bool bUseRuntimeModifiersOnly) const
 {
 	if (!IsValid(HumanComponent) || !IsValid(TalentData))
 	{
@@ -420,11 +426,18 @@ int32 UProtoTalentComponent::CalculateHumanTalentModifier(const UProtoTalentData
 	}
 
 	const FString TalentKey = MakeTalentLookupKey(TalentData);
-	int32 Modifier = HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Nerve) * HumanTalentModifierPerPoint;
-
-	auto GetMatchingHumanModifier = [this](EProtoHumanAttribute HumanAttribute)
+	auto GetHumanSourceValue = [this, bUseRuntimeModifiersOnly](EProtoHumanAttribute HumanAttribute)
 	{
-		return HumanComponent->GetEffectiveValue(HumanAttribute) * HumanTalentModifierPerPoint;
+		return bUseRuntimeModifiersOnly
+			? HumanComponent->GetModifier(HumanAttribute)
+			: HumanComponent->GetBaseValue(HumanAttribute);
+	};
+
+	int32 Modifier = GetHumanSourceValue(EProtoHumanAttribute::Nerve) * HumanTalentModifierPerPoint;
+
+	auto GetMatchingHumanModifier = [&GetHumanSourceValue](EProtoHumanAttribute HumanAttribute)
+	{
+		return GetHumanSourceValue(HumanAttribute) * HumanTalentModifierPerPoint;
 	};
 
 	if (IsTalentKey(TalentKey, TEXT("grit"))

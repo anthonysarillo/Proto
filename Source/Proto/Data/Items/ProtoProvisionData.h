@@ -73,7 +73,7 @@ public:
 	TArray<FProtoProvisionTalentEffect> TalentEffects;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Effects", meta=(ClampMin="0"))
-	float EffectDurationHours = 0.f;
+	float EffectDurationSeconds = 0.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Effects")
 	TArray<TSubclassOf<UGameplayEffect>> GameplayEffects;
@@ -83,4 +83,16 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Dependency")
 	bool bCanCauseDependency = false;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Dependency", meta=(EditCondition="bCanCauseDependency", ClampMin="0", ClampMax="1"))
+	float DependencyChance = 0.1f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Dependency", meta=(EditCondition="bCanCauseDependency", ClampMin="0"))
+	float WithdrawalStartsAfterSeconds = 86400.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Dependency", meta=(EditCondition="bCanCauseDependency"))
+	TArray<FProtoProvisionHumanEffect> WithdrawalHumanEffects;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Dependency", meta=(EditCondition="bCanCauseDependency"))
+	TArray<FProtoProvisionTalentEffect> WithdrawalTalentEffects;
 };

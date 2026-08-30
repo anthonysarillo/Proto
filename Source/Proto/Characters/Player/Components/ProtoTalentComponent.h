@@ -148,7 +148,7 @@ private:
 	int32 CalculateTalentPointsForLevel(int32 Level) const;
 	void SortTalents();
 	int32 FindTalentIndex(const UProtoTalentData* TalentData) const;
-	int32 CalculateHumanTalentModifier(const UProtoTalentData* TalentData) const;
+	int32 CalculateHumanTalentModifier(const UProtoTalentData* TalentData, bool bUseRuntimeModifiersOnly) const;
 	void EnsureConfiguredTalents();
 	void BroadcastTalentStateChanged();
 };
