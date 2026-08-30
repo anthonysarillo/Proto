@@ -17,6 +17,7 @@
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Vendors/ProtoVendorData.h"
 #include "Data/World/ProtoTribeData.h"
+#include "FunctionLibraries/ProtoItemValueFunctionLibrary.h"
 #include "World/Vendors/ProtoVendorComponent.h"
 #include "UI/Popups/ProtoConfirmationPopup.h"
 #include "UI/Popups/ProtoQuantityPopup.h"
@@ -389,14 +390,14 @@ float UProtoVendorMenu::GetRespectSellPriceMultiplier() const
 int32 UProtoVendorMenu::CalculateBuyPrice(const FProtoInventoryEntry& InventoryEntry) const
 {
 	return IsValid(InventoryEntry.ItemData)
-		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(InventoryEntry.ItemData->Value) * BuyPriceMultiplier * GetTradeBuyPriceMultiplier() * GetVendorTribeBuyPriceMultiplier() * GetRespectBuyPriceMultiplier()))
+		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(UProtoItemValueFunctionLibrary::CalculateInventoryEntryValue(InventoryEntry)) * BuyPriceMultiplier * GetTradeBuyPriceMultiplier() * GetVendorTribeBuyPriceMultiplier() * GetRespectBuyPriceMultiplier()))
 		: 0;
 }
 
 int32 UProtoVendorMenu::CalculateSellPrice(const FProtoInventoryEntry& InventoryEntry) const
 {
 	return IsValid(InventoryEntry.ItemData)
-		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(InventoryEntry.ItemData->Value) * SellPriceMultiplier * GetTradeSellPriceMultiplier() * GetVendorTribeSellPriceMultiplier() * GetRespectSellPriceMultiplier()))
+		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(UProtoItemValueFunctionLibrary::CalculateInventoryEntryValue(InventoryEntry)) * SellPriceMultiplier * GetTradeSellPriceMultiplier() * GetVendorTribeSellPriceMultiplier() * GetRespectSellPriceMultiplier()))
 		: 0;
 }
 

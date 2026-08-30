@@ -13,6 +13,7 @@
 #include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoProvisionData.h"
 #include "Data/Items/ProtoWeaponData.h"
+#include "FunctionLibraries/ProtoItemValueFunctionLibrary.h"
 #include "UI/PlayerMenu/InventoryMenu/ProtoInventoryEntry.h"
 #include "UI/Popups/ProtoConfirmationPopup.h"
 #include "UI/Popups/ProtoDropOrMendPopup.h"
@@ -242,7 +243,7 @@ void UProtoInventoryMenu::RefreshSelectedItemInfo()
 	if (IsValid(SelectedItemValueText))
 	{
 		SelectedItemValueText->SetText(IsValid(ItemData)
-			? FText::Format(NSLOCTEXT("ProtoInventoryMenu", "SelectedItemValueFormat", "VAL {0}"), FText::AsNumber(ItemData->Value))
+			? FText::Format(NSLOCTEXT("ProtoInventoryMenu", "SelectedItemValueFormat", "VAL {0}"), FText::AsNumber(UProtoItemValueFunctionLibrary::CalculateInventoryEntryValue(SelectedInventoryEntry)))
 			: FText::GetEmpty());
 	}
 

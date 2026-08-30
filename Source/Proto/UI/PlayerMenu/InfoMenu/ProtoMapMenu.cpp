@@ -6,7 +6,9 @@
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Components/TextBlock.h"
+#include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Data/Locations/ProtoLocationData.h"
+#include "Kismet/GameplayStatics.h"
 #include "Subsystems/ProtoWorldRegistrySubsystem.h"
 #include "UI/PlayerMenu/InfoMenu/ProtoLocationEntry.h"
 #include "World/Locations/ProtoLocationTrigger.h"
@@ -114,6 +116,98 @@ void UProtoMapMenu::RefreshLocations()
 	K2_OnMapMarkersRefreshed(GetMapMarkers());
 }
 
+bool UProtoMapMenu::FastTravelToLocation(UProtoLocationData* LocationData)
+{
+	FText FailureReason;
+	if (!CanFastTravelToLocation(LocationData, FailureReason))
+	{
+		if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(GetOwningPlayer()))
+		{
+			ProtoPlayerController->QueueGameplayPopupMessage(FailureReason);
+		}
+		return false;
+	}
+
+	AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(GetOwningPlayer());
+	if (IsValid(ProtoPlayerController))
+	{
+		ProtoPlayerController->PrepareTravelSnapshot();
+		ProtoPlayerController->TryAutoSave(EProtoAutoSaveReason::Travel);
+		ProtoPlayerController->HidePlayerMenu();
+	}
+
+	const FString Options = !LocationData->FastTravelArrivalTag.IsValid()
+		? FString()
+		: FString::Printf(TEXT("Portal=%s"), *LocationData->FastTravelArrivalTag.ToString());
+	UGameplayStatics::OpenLevel(this, LocationData->FastTravelMapName, true, Options);
+	return true;
+}
+
+bool UProtoMapMenu::FastTravelToSelectedLocation()
+{
+	return FastTravelToLocation(SelectedLocation.LocationData);
+}
+
+bool UProtoMapMenu::CanFastTravelToLocation(UProtoLocationData* LocationData, FText& OutFailureReason) const
+{
+	if (!IsValid(LocationData))
+	{
+		OutFailureReason = NSLOCTEXT("ProtoMapMenu", "MissingFastTravelLocation", "No location selected.");
+		return false;
+	}
+
+	if (!IsValid(LocationComponent))
+	{
+		OutFailureReason = NSLOCTEXT("ProtoMapMenu", "MissingLocationComponent", "You cannot fast travel right now.");
+		return false;
+	}
+
+	if (!LocationComponent->IsLocationDiscovered(LocationData))
+	{
+		OutFailureReason = NSLOCTEXT("ProtoMapMenu", "FastTravelUndiscovered", "You have not discovered that location.");
+		return false;
+	}
+
+	if (!LocationData->bCanFastTravel)
+	{
+		OutFailureReason = NSLOCTEXT("ProtoMapMenu", "FastTravelDisabled", "You cannot fast travel to that location.");
+		return false;
+	}
+
+	if (LocationData->bIsInterior)
+	{
+		OutFailureReason = NSLOCTEXT("ProtoMapMenu", "FastTravelToInterior", "You cannot fast travel to an interior.");
+		return false;
+	}
+
+	const UProtoLocationData* CurrentLocation = LocationComponent->GetCurrentLocation();
+	if (CurrentLocation == LocationData)
+	{
+		OutFailureReason = NSLOCTEXT("ProtoMapMenu", "FastTravelAlreadyHere", "You are already here.");
+		return false;
+	}
+
+	if (IsValid(CurrentLocation) && CurrentLocation->bIsInterior)
+	{
+		OutFailureReason = NSLOCTEXT("ProtoMapMenu", "FastTravelFromInterior", "You cannot fast travel from an interior.");
+		return false;
+	}
+
+	if (LocationData->FastTravelMapName.IsNone())
+	{
+		OutFailureReason = NSLOCTEXT("ProtoMapMenu", "FastTravelMissingMap", "That location has no fast travel destination.");
+		return false;
+	}
+
+	OutFailureReason = FText::GetEmpty();
+	return true;
+}
+
+bool UProtoMapMenu::CanFastTravelToSelectedLocation(FText& OutFailureReason) const
+{
+	return CanFastTravelToLocation(SelectedLocation.LocationData, OutFailureReason);
+}
+
 TArray<FProtoMapMarker> UProtoMapMenu::GetMapMarkers() const
 {
 	return IsValid(LocationComponent)
@@ -156,7 +250,7 @@ TArray<FProtoMapLocationViewData> UProtoMapMenu::BuildMapLocationViewData() cons
 		ViewData.LocationType = LocationData->LocationType;
 		ViewData.bDiscovered = LocationComponent->IsLocationDiscovered(LocationData);
 		ViewData.bCurrentLocation = CurrentLocation == LocationData;
-		ViewData.bCanFastTravel = ViewData.bDiscovered && LocationData->bCanFastTravel;
+		ViewData.bCanFastTravel = CanFastTravelToLocation(LocationData, ViewData.FastTravelFailureReason);
 		LocationViewData.Add(ViewData);
 	}
 

@@ -16,6 +16,7 @@
 #include "Data/World/ProtoTribeData.h"
 #include "Engine/StaticMesh.h"
 #include "FunctionLibraries/ProtoCrimeFunctionLibrary.h"
+#include "FunctionLibraries/ProtoItemValueFunctionLibrary.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "Subsystems/ProtoSaveSubsystem.h"
 #include "Subsystems/ProtoWorldRegistrySubsystem.h"
@@ -76,19 +77,9 @@ UProtoEventData* ResolveWorldItemUnwitnessedTheftEvent(const UProtoEventData* Ov
 	return IsValid(CrimeData) ? CrimeData->UnwitnessedTheftEvent.Get() : nullptr;
 }
 
-FText MakeWorldItemContactDetailText(const UProtoItemData* ItemData, int32 Quantity)
+FText MakeWorldItemContactDetailText(const UProtoItemData* ItemData, int32 Quantity, float Condition)
 {
-	if (!IsValid(ItemData))
-	{
-		return FText::GetEmpty();
-	}
-
-	const int32 SafeQuantity = FMath::Max(1, Quantity);
-	return FText::Format(
-		NSLOCTEXT("ProtoWorldItem", "StackedItemContactDetailFormat", "QTY {0}|WG {1}|VAL {2}"),
-		FText::AsNumber(SafeQuantity),
-		FText::AsNumber(ItemData->Weight * static_cast<float>(SafeQuantity)),
-		FText::AsNumber(ItemData->Value * SafeQuantity));
+	return UProtoItemValueFunctionLibrary::MakeItemDetailText(ItemData, Quantity, Condition);
 }
 }
 
@@ -176,7 +167,7 @@ void AProtoWorldItem::ApplyItemData()
 			: PickupActionText;
 		const FText ResolvedDetailText = bOwned
 			? IllegalPromptDetailText
-			: MakeWorldItemContactDetailText(ItemData, Quantity);
+			: MakeWorldItemContactDetailText(ItemData, Quantity, Condition);
 		ContactableComponent->SetRuntimeContactInfo(
 			EProtoContactableType::Pickup,
 			ItemData->DisplayName,

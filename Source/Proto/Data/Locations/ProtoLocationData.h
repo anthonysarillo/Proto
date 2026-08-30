@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "GameplayTagContainer.h"
 #include "ProtoLocationData.generated.h"
 
 UENUM(BlueprintType)
@@ -35,6 +36,15 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Location")
 	bool bCanFastTravel = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Location|Travel")
+	bool bIsInterior = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Location|Travel")
+	FName FastTravelMapName = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Location|Travel")
+	FGameplayTag FastTravelArrivalTag;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Location|Rewards", meta=(ClampMin="0"))
 	int32 ExperienceReward = 0;

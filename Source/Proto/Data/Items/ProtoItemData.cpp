@@ -2,6 +2,8 @@
 
 #include "Data/Items/ProtoItemData.h"
 
+#include "FunctionLibraries/ProtoItemValueFunctionLibrary.h"
+
 TArray<FText> UProtoItemData::ValidateData() const
 {
 	TArray<FText> Warnings;
@@ -31,8 +33,5 @@ TArray<FText> UProtoItemData::ValidateData() const
 
 FText UProtoItemData::MakeContactDetailText() const
 {
-	return FText::Format(
-		NSLOCTEXT("ProtoItem", "ItemContactDetailFormat", "WG {0}|VAL {1}"),
-		FText::AsNumber(Weight),
-		FText::AsNumber(Value));
+	return UProtoItemValueFunctionLibrary::MakeItemDetailText(this);
 }

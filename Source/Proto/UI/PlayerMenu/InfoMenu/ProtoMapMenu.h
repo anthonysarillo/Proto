@@ -41,6 +41,9 @@ struct FProtoMapLocationViewData
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Map")
 	bool bCanFastTravel = false;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Map")
+	FText FastTravelFailureReason;
 };
 
 UCLASS()
@@ -56,6 +59,18 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Map")
 	void RefreshLocations();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Map|Travel")
+	bool FastTravelToLocation(UProtoLocationData* LocationData);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Map|Travel")
+	bool FastTravelToSelectedLocation();
+
+	UFUNCTION(BlueprintPure, Category="Proto|UI|Map|Travel")
+	bool CanFastTravelToLocation(UProtoLocationData* LocationData, FText& OutFailureReason) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|UI|Map|Travel")
+	bool CanFastTravelToSelectedLocation(FText& OutFailureReason) const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|UI|Map")
 	TArray<FProtoMapMarker> GetMapMarkers() const;
