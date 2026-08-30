@@ -21,9 +21,19 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Compass")
 	void SetMarkerViewData(const FProtoCompassMarkerViewData& NewMarkerViewData, bool bBlinkVisible);
 
+	UFUNCTION(BlueprintImplementableEvent, Category="Proto|UI|Compass", meta=(DisplayName="On Marker View Data Set"))
+	void K2_OnMarkerViewDataSet(const FProtoCompassMarkerViewData& MarkerViewData, bool bBlinkVisible);
+
 private:
-	UPROPERTY(meta=(BindWidget))
+	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UImage> MarkerImage;
+
+	UPROPERTY(Transient)
+	TMap<TObjectPtr<UImage>, float> MarkerImageBaseAlphas;
+
+	void ApplyMarkerColorToImages(FLinearColor MarkerColor);
+	void ApplyMarkerColorToImage(UImage* ImageWidget, FLinearColor MarkerColor);
+	float GetOrCacheMarkerImageBaseAlpha(UImage* ImageWidget);
 };
 
 UCLASS()

@@ -4,6 +4,8 @@
 #include "ProtoCompassComponent.h"
 
 #include "AIController.h"
+#include "Characters/ProtoCharacter.h"
+#include "Characters/Components/ProtoBehaviorComponent.h"
 #include "Characters/Creature/ProtoCreature.h"
 #include "Characters/NonPlayer/ProtoNonPlayer.h"
 #include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
@@ -12,15 +14,55 @@
 #include "Characters/Player/Components/ProtoLocationComponent.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
+#include "Characters/Player/Components/ProtoTribeComponent.h"
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Data/Locations/ProtoLocationData.h"
+#include "Data/World/ProtoEnemyData.h"
+#include "Data/World/ProtoTribeData.h"
 #include "World/Compass/ProtoCompassMarkerComponent.h"
 #include "World/Items/ProtoWorldItem.h"
 #include "World/Locations/ProtoLocationTrigger.h"
 #include "World/Quests/ProtoQuestEventTrigger.h"
 #include "Kismet/GameplayStatics.h"
 #include "Subsystems/ProtoWorldRegistrySubsystem.h"
+
+namespace
+{
+const UProtoEnemyData* GetCharacterEnemyData(const AProtoCharacter* Character)
+{
+	return IsValid(Character) ? Character->GetCombatEnemyData() : nullptr;
+}
+
+const UProtoTribeData* ResolveCharacterTribeData(const AProtoCharacter* Character, const UProtoTribeComponent* PlayerTribeComponent)
+{
+	const UProtoEnemyData* EnemyData = GetCharacterEnemyData(Character);
+	if (!IsValid(EnemyData))
+	{
+		return nullptr;
+	}
+
+	if (IsValid(EnemyData->TribeData.Get()))
+	{
+		return EnemyData->TribeData.Get();
+	}
+
+	if (!EnemyData->TribeTag.IsValid() || !IsValid(PlayerTribeComponent))
+	{
+		return nullptr;
+	}
+
+	for (const UProtoTribeData* KnownTribe : PlayerTribeComponent->GetKnownTribes())
+	{
+		if (IsValid(KnownTribe) && KnownTribe->TribeTag == EnemyData->TribeTag)
+		{
+			return KnownTribe;
+		}
+	}
+
+	return nullptr;
+}
+}
 
 UProtoCompassComponent::UProtoCompassComponent()
 {
@@ -173,6 +215,12 @@ TArray<FProtoCompassMarkerViewData> UProtoCompassComponent::BuildCompassMarkerVi
 			continue;
 		}
 
+		if (CompassMarker.SourceActor
+			&& (CompassMarker.SourceActor->IsA<AProtoNonPlayer>() || CompassMarker.SourceActor->IsA<AProtoCreature>()))
+		{
+			continue;
+		}
+
 		const FVector MarkerLocation = IsValid(CompassMarker.SourceActor)
 			? CompassMarker.SourceActor->GetActorLocation()
 			: CompassMarker.WorldLocation;
@@ -192,12 +240,89 @@ TArray<FProtoCompassMarkerViewData> UProtoCompassComponent::BuildCompassMarkerVi
 		}
 	}
 
-	const float HostileDetectionRange = GetHostileDetectionRange();
-	UProtoWorldRegistrySubsystem* RegistrySubsystem = GetWorld() ? GetWorld()->GetSubsystem<UProtoWorldRegistrySubsystem>() : nullptr;
-	if (HostileDetectionRange <= 0.f || !IsValid(RegistrySubsystem))
+	AddCharacterMarkers(Player, MarkerViewData);
+
+	return MarkerViewData;
+}
+
+AProtoPlayer* UProtoCompassComponent::GetOwningProtoPlayer() const
+{
+	return Cast<AProtoPlayer>(GetOwner());
+}
+
+bool UProtoCompassComponent::IsActorActivelyTargetingPlayer(AActor* CandidateActor, const AProtoPlayer* Player) const
+{
+	if (!IsValid(CandidateActor) || !IsValid(Player))
 	{
-		return MarkerViewData;
+		return false;
 	}
+
+	const APawn* CandidatePawn = Cast<APawn>(CandidateActor);
+	const AProtoNonPlayerController* NonPlayerController = CandidatePawn
+		? Cast<AProtoNonPlayerController>(CandidatePawn->GetController())
+		: nullptr;
+	return IsValid(NonPlayerController) && NonPlayerController->GetCurrentBehaviorTarget() == Player;
+}
+
+bool UProtoCompassComponent::IsActorHostileToPlayer(AActor* CandidateActor, const AProtoPlayer* Player) const
+{
+	if (!IsValid(CandidateActor) || !IsValid(Player))
+	{
+		return false;
+	}
+
+	if (IsActorActivelyTargetingPlayer(CandidateActor, Player))
+	{
+		return true;
+	}
+
+	const AProtoCharacter* CandidateCharacter = Cast<AProtoCharacter>(CandidateActor);
+	const UProtoBehaviorComponent* CandidateBehavior = IsValid(CandidateCharacter)
+		? CandidateCharacter->GetBehaviorComponent()
+		: nullptr;
+	if (bTreatVeryAggressiveCharactersAsHostileMarkers
+		&& IsValid(CandidateBehavior)
+		&& CandidateBehavior->IsVeryAggressiveOrWorse())
+	{
+		return true;
+	}
+
+	const AProtoPlayerState* PlayerState = Player->GetPlayerState<AProtoPlayerState>();
+	const UProtoTribeComponent* PlayerTribeComponent = IsValid(PlayerState)
+		? PlayerState->GetTribeComponent()
+		: nullptr;
+	const UProtoTribeData* CandidateTribe = ResolveCharacterTribeData(CandidateCharacter, PlayerTribeComponent);
+	if (IsValid(CandidateTribe) && CandidateTribe->DefaultPlayerAttitude == EProtoTribeDefaultAttitude::Hostile)
+	{
+		return true;
+	}
+
+	if (IsValid(PlayerTribeComponent) && IsValid(CandidateTribe) && PlayerTribeComponent->IsHostileToPlayer(CandidateTribe))
+	{
+		return true;
+	}
+
+	const APawn* CandidatePawn = Cast<APawn>(CandidateActor);
+	const AProtoNonPlayerController* NonPlayerController = CandidatePawn
+		? Cast<AProtoNonPlayerController>(CandidatePawn->GetController())
+		: nullptr;
+	return IsValid(NonPlayerController) && NonPlayerController->ShouldAttackActor(const_cast<AProtoPlayer*>(Player));
+}
+
+void UProtoCompassComponent::AddCharacterMarkers(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const
+{
+	if (!IsValid(Player))
+	{
+		return;
+	}
+
+	UProtoWorldRegistrySubsystem* RegistrySubsystem = GetWorld() ? GetWorld()->GetSubsystem<UProtoWorldRegistrySubsystem>() : nullptr;
+	if (!IsValid(RegistrySubsystem))
+	{
+		return;
+	}
+
+	const float HostileDetectionRange = GetHostileDetectionRange();
 
 	for (AProtoCharacter* CandidateCharacter : RegistrySubsystem->GetRegisteredCharacters())
 	{
@@ -211,52 +336,62 @@ TArray<FProtoCompassMarkerViewData> UProtoCompassComponent::BuildCompassMarkerVi
 			continue;
 		}
 
-		if (!IsActorHostileToPlayer(CandidateCharacter, Player))
+		const float Distance = FVector::Dist(Player->GetActorLocation(), CandidateCharacter->GetActorLocation());
+		const bool bHostileToPlayer = IsActorHostileToPlayer(CandidateCharacter, Player);
+		const float AcquisitionRange = bHostileToPlayer ? HostileDetectionRange : FriendlyCharacterMarkerRange;
+		if (AcquisitionRange <= 0.f || Distance > AcquisitionRange)
 		{
 			continue;
 		}
 
-		const float Distance = FVector::Dist(Player->GetActorLocation(), CandidateCharacter->GetActorLocation());
-		if (Distance > HostileDetectionRange)
+		if (!bHostileToPlayer && !bShowFriendlyCharacterMarkers)
 		{
 			continue;
+		}
+
+		const EProtoCompassMarkerType MarkerType = bHostileToPlayer
+			? EProtoCompassMarkerType::Hostile
+			: EProtoCompassMarkerType::Friendly;
+		const FLinearColor MarkerColor = bHostileToPlayer
+			? HostileMarkerColor
+			: FriendlyCharacterMarkerColor;
+
+		if (bLogCharacterMarkers)
+		{
+			const APawn* CandidatePawn = Cast<APawn>(CandidateCharacter);
+			const AProtoNonPlayerController* CandidateController = CandidatePawn
+				? Cast<AProtoNonPlayerController>(CandidatePawn->GetController())
+				: nullptr;
+			UE_LOG(LogTemp, Log, TEXT("Compass character marker: Actor=%s Type=%s Distance=%.1f Range=%.1f Color=%s ActiveTargetingPlayer=%s."),
+				*GetNameSafe(CandidateCharacter),
+				bHostileToPlayer ? TEXT("Hostile") : TEXT("Friendly"),
+				Distance,
+				AcquisitionRange,
+				*MarkerColor.ToString(),
+				IsActorActivelyTargetingPlayer(CandidateCharacter, Player) ? TEXT("true") : TEXT("false"));
+			if (IsValid(CandidateController))
+			{
+				UE_LOG(LogTemp, Log, TEXT("Compass marker controller state: Actor=%s State=%d CurrentTarget=%s."),
+					*GetNameSafe(CandidateCharacter),
+					static_cast<int32>(CandidateController->GetBehaviorState()),
+					*GetNameSafe(CandidateController->GetCurrentBehaviorTarget()));
+			}
 		}
 
 		FProtoCompassMarkerViewData ViewData;
 		if (MakeMarkerViewData(
 			Player,
-			NAME_None,
+			CandidateCharacter->GetFName(),
 			CandidateCharacter,
 			CandidateCharacter->GetActorLocation(),
-			EProtoCompassMarkerType::Hostile,
-			HostileMarkerColor,
+			MarkerType,
+			MarkerColor,
 			false,
 			ViewData))
 		{
 			MarkerViewData.Add(ViewData);
 		}
 	}
-
-	return MarkerViewData;
-}
-
-AProtoPlayer* UProtoCompassComponent::GetOwningProtoPlayer() const
-{
-	return Cast<AProtoPlayer>(GetOwner());
-}
-
-bool UProtoCompassComponent::IsActorHostileToPlayer(AActor* CandidateActor, const AProtoPlayer* Player) const
-{
-	if (!IsValid(CandidateActor) || !IsValid(Player))
-	{
-		return false;
-	}
-
-	const APawn* CandidatePawn = Cast<APawn>(CandidateActor);
-	const AProtoNonPlayerController* NonPlayerController = CandidatePawn
-		? Cast<AProtoNonPlayerController>(CandidatePawn->GetController())
-		: nullptr;
-	return IsValid(NonPlayerController) && NonPlayerController->ShouldAttackActor(const_cast<AProtoPlayer*>(Player));
 }
 
 void UProtoCompassComponent::AddCurrentQuestObjectiveMarker(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const

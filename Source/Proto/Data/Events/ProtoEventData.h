@@ -58,6 +58,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Rules")
 	bool bRecordOnlyOnce = false;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Rules", meta=(EditCondition="bRecordOnlyOnce"))
+	bool bRecordOncePerTarget = false;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Event|Respect", meta=(ClampMin="-1000", ClampMax="1000"))
 	int32 RespectDelta = 0;
 

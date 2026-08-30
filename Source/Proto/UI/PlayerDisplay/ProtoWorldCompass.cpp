@@ -25,19 +25,69 @@ void UProtoWorldCompass::NativeOnInitialized()
 
 void UProtoWorldCompassMarker::SetMarkerViewData(const FProtoCompassMarkerViewData& NewMarkerViewData, bool bBlinkVisible)
 {
-	if (!IsValid(MarkerImage))
-	{
-		return;
-	}
-
 	FLinearColor MarkerColor = NewMarkerViewData.MarkerColor;
 	if (NewMarkerViewData.bBlink && !bBlinkVisible)
 	{
 		MarkerColor.A *= 0.2f;
 	}
 
-	MarkerImage->SetColorAndOpacity(MarkerColor);
 	SetVisibility(ESlateVisibility::HitTestInvisible);
+	K2_OnMarkerViewDataSet(NewMarkerViewData, bBlinkVisible);
+	ApplyMarkerColorToImages(MarkerColor);
+}
+
+void UProtoWorldCompassMarker::ApplyMarkerColorToImages(FLinearColor MarkerColor)
+{
+	if (IsValid(MarkerImage))
+	{
+		ApplyMarkerColorToImage(MarkerImage, MarkerColor);
+	}
+
+	if (!WidgetTree)
+	{
+		return;
+	}
+
+	WidgetTree->ForEachWidget([MarkerColor, this](UWidget* Widget)
+	{
+		UImage* ImageWidget = Cast<UImage>(Widget);
+		if (IsValid(ImageWidget) && ImageWidget != MarkerImage)
+		{
+			ApplyMarkerColorToImage(ImageWidget, MarkerColor);
+		}
+	});
+}
+
+void UProtoWorldCompassMarker::ApplyMarkerColorToImage(UImage* ImageWidget, FLinearColor MarkerColor)
+{
+	if (!IsValid(ImageWidget))
+	{
+		return;
+	}
+
+	const float BaseAlpha = GetOrCacheMarkerImageBaseAlpha(ImageWidget);
+	FSlateBrush MarkerBrush = ImageWidget->GetBrush();
+	MarkerBrush.TintColor = FSlateColor(FLinearColor(MarkerColor.R, MarkerColor.G, MarkerColor.B, BaseAlpha * MarkerColor.A));
+	ImageWidget->SetBrush(MarkerBrush);
+	ImageWidget->SetColorAndOpacity(FLinearColor::White);
+}
+
+float UProtoWorldCompassMarker::GetOrCacheMarkerImageBaseAlpha(UImage* ImageWidget)
+{
+	if (!IsValid(ImageWidget))
+	{
+		return 1.f;
+	}
+
+	if (const float* CachedAlpha = MarkerImageBaseAlphas.Find(ImageWidget))
+	{
+		return *CachedAlpha;
+	}
+
+	const FLinearColor BrushTint = ImageWidget->GetBrush().TintColor.GetSpecifiedColor();
+	const float BaseAlpha = FMath::Clamp(BrushTint.A, 0.f, 1.f);
+	MarkerImageBaseAlphas.Add(ImageWidget, BaseAlpha);
+	return BaseAlpha;
 }
 
 void UProtoWorldCompass::RefreshCompass(UProtoCompassComponent* CompassComponent)

@@ -44,9 +44,14 @@ bool UProtoEventComponent::RecordEvent(UProtoEventData* EventData, AActor* Insti
 		return false;
 	}
 
-	if (EventData->bRecordOnlyOnce && HasRecordedEvent(EventData))
+	if (EventData->bRecordOnlyOnce
+		&& (EventData->bRecordOncePerTarget
+			? HasRecordedEventForTarget(EventData, TargetActor)
+			: HasRecordedEvent(EventData)))
 	{
-		UE_LOG(LogTemp, Log, TEXT("Proto event skipped because it is one-time and already recorded: %s."), *GetNameSafe(EventData));
+		UE_LOG(LogTemp, Log, TEXT("Proto event skipped because it is one-time and already recorded: %s Target=%s."),
+			*GetNameSafe(EventData),
+			*GetActorEventName(TargetActor).ToString());
 		return false;
 	}
 
@@ -79,6 +84,30 @@ bool UProtoEventComponent::HasRecordedEvent(const UProtoEventData* EventData) co
 	for (const FProtoRecordedEvent& RecordedEvent : RecordedEvents)
 	{
 		if (RecordedEvent.EventData == EventData)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool UProtoEventComponent::HasRecordedEventForTarget(const UProtoEventData* EventData, AActor* TargetActor) const
+{
+	if (!IsValid(EventData))
+	{
+		return false;
+	}
+
+	const FName TargetName = GetActorEventName(TargetActor);
+	if (TargetName.IsNone())
+	{
+		return HasRecordedEvent(EventData);
+	}
+
+	for (const FProtoRecordedEvent& RecordedEvent : RecordedEvents)
+	{
+		if (RecordedEvent.EventData == EventData && RecordedEvent.TargetName == TargetName)
 		{
 			return true;
 		}

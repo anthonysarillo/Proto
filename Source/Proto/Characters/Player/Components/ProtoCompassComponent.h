@@ -14,6 +14,7 @@ UENUM(BlueprintType)
 enum class EProtoCompassMarkerType : uint8
 {
 	Regular,
+	Friendly,
 	Hostile
 };
 
@@ -116,6 +117,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Markers", meta=(AllowPrivateAccess="true", ClampMin="1", ClampMax="180"))
 	float CompassHalfAngle = 90.f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Debug", meta=(AllowPrivateAccess="true"))
+	bool bLogCharacterMarkers = false;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Quest", meta=(AllowPrivateAccess="true"))
 	bool bShowCurrentQuestObjectiveMarker = true;
 
@@ -134,6 +138,18 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Hostiles", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float BaseHostileDetectionRange = 3000.f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Characters", meta=(AllowPrivateAccess="true"))
+	bool bShowFriendlyCharacterMarkers = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Characters", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float FriendlyCharacterMarkerRange = 1500.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Characters", meta=(AllowPrivateAccess="true"))
+	FLinearColor FriendlyCharacterMarkerColor = FLinearColor::White;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Characters", meta=(AllowPrivateAccess="true"))
+	bool bTreatVeryAggressiveCharactersAsHostileMarkers = true;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Hostiles", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float HostileDetectionRangeBonusPerNerve = 0.f;
 
@@ -150,7 +166,9 @@ private:
 	float HostileRangeModifier = 0.f;
 
 	AProtoPlayer* GetOwningProtoPlayer() const;
+	bool IsActorActivelyTargetingPlayer(AActor* CandidateActor, const AProtoPlayer* Player) const;
 	bool IsActorHostileToPlayer(AActor* CandidateActor, const AProtoPlayer* Player) const;
+	void AddCharacterMarkers(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const;
 	void AddCurrentQuestObjectiveMarker(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const;
 	void AddDiscoveredLocationMarkers(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const;
 	bool MakeMarkerViewData(
