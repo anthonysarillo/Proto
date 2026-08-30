@@ -102,10 +102,73 @@ bool UProtoLocationComponent::IsLocationDiscovered(UProtoLocationData* LocationD
 	return false;
 }
 
+bool UProtoLocationComponent::AddOrUpdateMapMarker(FName MarkerId, FVector WorldLocation, FText DisplayName)
+{
+	if (MarkerId.IsNone())
+	{
+		return false;
+	}
+
+	for (FProtoMapMarker& MapMarker : MapMarkers)
+	{
+		if (MapMarker.MarkerId == MarkerId)
+		{
+			MapMarker.WorldLocation = WorldLocation;
+			MapMarker.DisplayName = DisplayName;
+			MapMarker.bEnabled = true;
+			OnMapMarkersChanged.Broadcast();
+			return true;
+		}
+	}
+
+	FProtoMapMarker NewMapMarker;
+	NewMapMarker.MarkerId = MarkerId;
+	NewMapMarker.WorldLocation = WorldLocation;
+	NewMapMarker.DisplayName = DisplayName;
+	NewMapMarker.bEnabled = true;
+	MapMarkers.Add(NewMapMarker);
+
+	OnMapMarkersChanged.Broadcast();
+	return true;
+}
+
+bool UProtoLocationComponent::RemoveMapMarker(FName MarkerId)
+{
+	if (MarkerId.IsNone())
+	{
+		return false;
+	}
+
+	const int32 RemovedCount = MapMarkers.RemoveAll([MarkerId](const FProtoMapMarker& MapMarker)
+	{
+		return MapMarker.MarkerId == MarkerId;
+	});
+
+	if (RemovedCount > 0)
+	{
+		OnMapMarkersChanged.Broadcast();
+		return true;
+	}
+
+	return false;
+}
+
+void UProtoLocationComponent::ClearMapMarkers()
+{
+	if (MapMarkers.IsEmpty())
+	{
+		return;
+	}
+
+	MapMarkers.Reset();
+	OnMapMarkersChanged.Broadcast();
+}
+
 FProtoSavedLocationState UProtoLocationComponent::MakeSaveData() const
 {
 	FProtoSavedLocationState SaveData;
 	SaveData.CurrentLocation = CurrentLocation.Get();
+	SaveData.MapMarkers = MapMarkers;
 
 	for (const FProtoDiscoveredLocation& DiscoveredLocation : DiscoveredLocations)
 	{
@@ -121,6 +184,7 @@ FProtoSavedLocationState UProtoLocationComponent::MakeSaveData() const
 void UProtoLocationComponent::ApplySaveData(const FProtoSavedLocationState& SaveData)
 {
 	DiscoveredLocations.Reset();
+	MapMarkers = SaveData.MapMarkers;
 	CurrentLocation = nullptr;
 
 	for (const TSoftObjectPtr<UProtoLocationData>& SavedLocationData : SaveData.DiscoveredLocations)
@@ -141,6 +205,7 @@ void UProtoLocationComponent::ApplySaveData(const FProtoSavedLocationState& Save
 
 	OnCurrentLocationChanged.Broadcast(CurrentLocation);
 	OnLocationsChanged.Broadcast();
+	OnMapMarkersChanged.Broadcast();
 }
 
 UProtoLocationData* UProtoLocationComponent::ResolveSavedLocationData(const TSoftObjectPtr<UProtoLocationData>& SavedLocationData) const

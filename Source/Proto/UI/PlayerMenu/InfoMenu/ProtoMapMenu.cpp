@@ -7,13 +7,16 @@
 #include "Components/ScrollBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Data/Locations/ProtoLocationData.h"
+#include "Subsystems/ProtoWorldRegistrySubsystem.h"
 #include "UI/PlayerMenu/InfoMenu/ProtoLocationEntry.h"
+#include "World/Locations/ProtoLocationTrigger.h"
 
 void UProtoMapMenu::NativeDestruct()
 {
 	if (IsValid(LocationComponent))
 	{
 		LocationComponent->OnLocationsChanged.RemoveDynamic(this, &ThisClass::HandleLocationsChanged);
+		LocationComponent->OnMapMarkersChanged.RemoveDynamic(this, &ThisClass::HandleMapMarkersChanged);
 		LocationComponent->OnCurrentLocationChanged.RemoveDynamic(this, &ThisClass::HandleCurrentLocationChanged);
 	}
 
@@ -31,6 +34,7 @@ void UProtoMapMenu::SetLocationComponent(UProtoLocationComponent* NewLocationCom
 	if (IsValid(LocationComponent))
 	{
 		LocationComponent->OnLocationsChanged.RemoveDynamic(this, &ThisClass::HandleLocationsChanged);
+		LocationComponent->OnMapMarkersChanged.RemoveDynamic(this, &ThisClass::HandleMapMarkersChanged);
 		LocationComponent->OnCurrentLocationChanged.RemoveDynamic(this, &ThisClass::HandleCurrentLocationChanged);
 	}
 
@@ -39,6 +43,7 @@ void UProtoMapMenu::SetLocationComponent(UProtoLocationComponent* NewLocationCom
 	if (IsValid(LocationComponent))
 	{
 		LocationComponent->OnLocationsChanged.AddUniqueDynamic(this, &ThisClass::HandleLocationsChanged);
+		LocationComponent->OnMapMarkersChanged.AddUniqueDynamic(this, &ThisClass::HandleMapMarkersChanged);
 		LocationComponent->OnCurrentLocationChanged.AddUniqueDynamic(this, &ThisClass::HandleCurrentLocationChanged);
 	}
 
@@ -58,6 +63,7 @@ void UProtoMapMenu::RefreshLocations()
 	if (!IsValid(LocationComponent) || !LocationEntryClass)
 	{
 		ClearSelectedLocation();
+		K2_OnMapMarkersRefreshed(GetMapMarkers());
 		return;
 	}
 
@@ -104,11 +110,89 @@ void UProtoMapMenu::RefreshLocations()
 	{
 		ClearSelectedLocation();
 	}
+
+	K2_OnMapMarkersRefreshed(GetMapMarkers());
+}
+
+TArray<FProtoMapMarker> UProtoMapMenu::GetMapMarkers() const
+{
+	return IsValid(LocationComponent)
+		? LocationComponent->GetMapMarkers()
+		: TArray<FProtoMapMarker>();
+}
+
+TArray<FProtoMapLocationViewData> UProtoMapMenu::BuildMapLocationViewData() const
+{
+	TArray<FProtoMapLocationViewData> LocationViewData;
+
+	UWorld* World = GetWorld();
+	UProtoWorldRegistrySubsystem* RegistrySubsystem = IsValid(World)
+		? World->GetSubsystem<UProtoWorldRegistrySubsystem>()
+		: nullptr;
+	if (!IsValid(LocationComponent) || !IsValid(RegistrySubsystem))
+	{
+		return LocationViewData;
+	}
+
+	UProtoLocationData* CurrentLocation = LocationComponent->GetCurrentLocation();
+	for (AProtoLocationTrigger* LocationTrigger : RegistrySubsystem->GetRegisteredLocationTriggers())
+	{
+		if (!IsValid(LocationTrigger))
+		{
+			continue;
+		}
+
+		UProtoLocationData* LocationData = LocationTrigger->GetLocationData();
+		if (!IsValid(LocationData))
+		{
+			continue;
+		}
+
+		FProtoMapLocationViewData ViewData;
+		ViewData.LocationData = LocationData;
+		ViewData.LocationTrigger = LocationTrigger;
+		ViewData.WorldLocation = LocationTrigger->GetActorLocation();
+		ViewData.DisplayName = LocationData->DisplayName;
+		ViewData.LocationType = LocationData->LocationType;
+		ViewData.bDiscovered = LocationComponent->IsLocationDiscovered(LocationData);
+		ViewData.bCurrentLocation = CurrentLocation == LocationData;
+		ViewData.bCanFastTravel = ViewData.bDiscovered && LocationData->bCanFastTravel;
+		LocationViewData.Add(ViewData);
+	}
+
+	return LocationViewData;
+}
+
+bool UProtoMapMenu::AddOrUpdatePlayerMapMarker(FName MarkerId, FVector WorldLocation, FText DisplayName)
+{
+	return IsValid(LocationComponent)
+		? LocationComponent->AddOrUpdateMapMarker(MarkerId, WorldLocation, DisplayName)
+		: false;
+}
+
+bool UProtoMapMenu::RemovePlayerMapMarker(FName MarkerId)
+{
+	return IsValid(LocationComponent)
+		? LocationComponent->RemoveMapMarker(MarkerId)
+		: false;
+}
+
+void UProtoMapMenu::ClearPlayerMapMarkers()
+{
+	if (IsValid(LocationComponent))
+	{
+		LocationComponent->ClearMapMarkers();
+	}
 }
 
 void UProtoMapMenu::HandleLocationsChanged()
 {
 	RefreshLocations();
+}
+
+void UProtoMapMenu::HandleMapMarkersChanged()
+{
+	K2_OnMapMarkersRefreshed(GetMapMarkers());
 }
 
 void UProtoMapMenu::HandleCurrentLocationChanged(UProtoLocationData* CurrentLocation)

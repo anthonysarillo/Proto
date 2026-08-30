@@ -202,6 +202,7 @@ TArray<FProtoCompassMarkerViewData> UProtoCompassComponent::BuildCompassMarkerVi
 
 	AddCurrentQuestObjectiveMarker(Player, MarkerViewData);
 	AddDiscoveredLocationMarkers(Player, MarkerViewData);
+	AddPlayerMapMarkers(Player, MarkerViewData);
 
 	for (const FProtoCompassMarker& CompassMarker : CompassMarkers)
 	{
@@ -550,11 +551,6 @@ void UProtoCompassComponent::AddDiscoveredLocationMarkers(const AProtoPlayer* Pl
 			continue;
 		}
 
-		const UProtoCompassMarkerComponent* LocationCompassMarker = LocationTrigger->GetCompassMarkerComponent();
-		const FLinearColor MarkerColor = IsValid(LocationCompassMarker)
-			? LocationCompassMarker->GetMarkerColor()
-			: FLinearColor::White;
-
 		FProtoCompassMarkerViewData ViewData;
 		if (MakeMarkerViewData(
 			Player,
@@ -562,12 +558,55 @@ void UProtoCompassComponent::AddDiscoveredLocationMarkers(const AProtoPlayer* Pl
 			LocationTrigger,
 			LocationTrigger->GetActorLocation(),
 			bDiscovered ? EProtoCompassMarkerType::LocationDiscovered : EProtoCompassMarkerType::LocationUndiscovered,
-			MarkerColor,
-			IsValid(LocationCompassMarker),
+			FLinearColor::White,
+			false,
 			Distance <= CloseMarkerDistance,
 			ViewData))
 		{
 			ViewData.bHollow = !bDiscovered;
+			MarkerViewData.Add(ViewData);
+		}
+	}
+}
+
+void UProtoCompassComponent::AddPlayerMapMarkers(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const
+{
+	if (!bShowPlayerMapMarkers || !IsValid(Player))
+	{
+		return;
+	}
+
+	const UProtoLocationComponent* LocationComponent = Player->GetLocationComponent();
+	if (!IsValid(LocationComponent))
+	{
+		return;
+	}
+
+	for (const FProtoMapMarker& MapMarker : LocationComponent->GetMapMarkers())
+	{
+		if (!MapMarker.bEnabled || MapMarker.MarkerId.IsNone())
+		{
+			continue;
+		}
+
+		const float Distance = FVector::Dist(Player->GetActorLocation(), MapMarker.WorldLocation);
+		if (PlayerMapMarkerRange > 0.f && Distance > PlayerMapMarkerRange)
+		{
+			continue;
+		}
+
+		FProtoCompassMarkerViewData ViewData;
+		if (MakeMarkerViewData(
+			Player,
+			MapMarker.MarkerId,
+			nullptr,
+			MapMarker.WorldLocation,
+			EProtoCompassMarkerType::Regular,
+			FLinearColor::White,
+			false,
+			Distance <= CloseMarkerDistance,
+			ViewData))
+		{
 			MarkerViewData.Add(ViewData);
 		}
 	}

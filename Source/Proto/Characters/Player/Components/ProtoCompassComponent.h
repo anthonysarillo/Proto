@@ -143,6 +143,12 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Locations", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float UndiscoveredLocationMarkerRange = 5000.f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Map", meta=(AllowPrivateAccess="true"))
+	bool bShowPlayerMapMarkers = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Map", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float PlayerMapMarkerRange = 0.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Hostiles", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float BaseHostileDetectionRange = 3000.f;
 
@@ -176,6 +182,7 @@ private:
 	void AddCharacterMarkers(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const;
 	void AddCurrentQuestObjectiveMarker(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const;
 	void AddDiscoveredLocationMarkers(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const;
+	void AddPlayerMapMarkers(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const;
 	bool MakeMarkerViewData(
 		const AProtoPlayer* Player,
 		FName MarkerId,

@@ -9,8 +9,39 @@
 
 class UProtoLocationComponent;
 class UProtoLocationEntry;
+class AProtoLocationTrigger;
 class UScrollBox;
 class UTextBlock;
+
+USTRUCT(BlueprintType)
+struct FProtoMapLocationViewData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Map")
+	TObjectPtr<UProtoLocationData> LocationData = nullptr;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Map")
+	TObjectPtr<AProtoLocationTrigger> LocationTrigger = nullptr;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Map")
+	FVector WorldLocation = FVector::ZeroVector;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Map")
+	FText DisplayName;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Map")
+	EProtoLocationType LocationType = EProtoLocationType::Unmarked;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Map")
+	bool bDiscovered = false;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Map")
+	bool bCurrentLocation = false;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|UI|Map")
+	bool bCanFastTravel = false;
+};
 
 UCLASS()
 class PROTO_API UProtoMapMenu : public UUserWidget
@@ -25,6 +56,24 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Map")
 	void RefreshLocations();
+
+	UFUNCTION(BlueprintPure, Category="Proto|UI|Map")
+	TArray<FProtoMapMarker> GetMapMarkers() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|UI|Map")
+	TArray<FProtoMapLocationViewData> BuildMapLocationViewData() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Map")
+	bool AddOrUpdatePlayerMapMarker(FName MarkerId, FVector WorldLocation, FText DisplayName);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Map")
+	bool RemovePlayerMapMarker(FName MarkerId);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Map")
+	void ClearPlayerMapMarkers();
+
+	UFUNCTION(BlueprintImplementableEvent, Category="Proto|UI|Map", meta=(DisplayName="On Map Markers Refreshed"))
+	void K2_OnMapMarkersRefreshed(const TArray<FProtoMapMarker>& MapMarkers);
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Map")
 	TSubclassOf<UProtoLocationEntry> LocationEntryClass;
@@ -50,6 +99,9 @@ private:
 
 	UFUNCTION()
 	void HandleLocationsChanged();
+
+	UFUNCTION()
+	void HandleMapMarkersChanged();
 
 	UFUNCTION()
 	void HandleCurrentLocationChanged(UProtoLocationData* CurrentLocation);

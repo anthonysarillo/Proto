@@ -19,6 +19,24 @@ struct FProtoDiscoveredLocation
 };
 
 USTRUCT(BlueprintType)
+struct FProtoMapMarker
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Map")
+	FName MarkerId = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Map")
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Map")
+	FVector WorldLocation = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Map")
+	bool bEnabled = true;
+};
+
+USTRUCT(BlueprintType)
 struct FProtoSavedLocationState
 {
 	GENERATED_BODY()
@@ -28,9 +46,13 @@ struct FProtoSavedLocationState
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Location|Save")
 	TSoftObjectPtr<UProtoLocationData> CurrentLocation;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Location|Save")
+	TArray<FProtoMapMarker> MapMarkers;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FProtoLocationsChanged);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FProtoMapMarkersChanged);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FProtoCurrentLocationChanged, UProtoLocationData*, CurrentLocation);
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
@@ -53,8 +75,20 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Location")
 	TArray<FProtoDiscoveredLocation> GetDiscoveredLocations() const { return DiscoveredLocations; }
 
+	UFUNCTION(BlueprintPure, Category="Proto|Map")
+	TArray<FProtoMapMarker> GetMapMarkers() const { return MapMarkers; }
+
 	UFUNCTION(BlueprintPure, Category="Proto|Location")
 	UProtoLocationData* GetCurrentLocation() const { return CurrentLocation; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Map")
+	bool AddOrUpdateMapMarker(FName MarkerId, FVector WorldLocation, FText DisplayName);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Map")
+	bool RemoveMapMarker(FName MarkerId);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Map")
+	void ClearMapMarkers();
 
 	UFUNCTION(BlueprintPure, Category="Proto|Location|Save")
 	FProtoSavedLocationState MakeSaveData() const;
@@ -65,12 +99,18 @@ public:
 	UPROPERTY(BlueprintAssignable, Category="Proto|Location")
 	FProtoLocationsChanged OnLocationsChanged;
 
+	UPROPERTY(BlueprintAssignable, Category="Proto|Map")
+	FProtoMapMarkersChanged OnMapMarkersChanged;
+
 	UPROPERTY(BlueprintAssignable, Category="Proto|Location")
 	FProtoCurrentLocationChanged OnCurrentLocationChanged;
 
 private:
 	UPROPERTY(Transient)
 	TArray<FProtoDiscoveredLocation> DiscoveredLocations;
+
+	UPROPERTY(Transient)
+	TArray<FProtoMapMarker> MapMarkers;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoLocationData> CurrentLocation = nullptr;
