@@ -18,7 +18,7 @@ struct FProtoTalentValue
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent")
 	TObjectPtr<UProtoTalentData> TalentData = nullptr;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent", meta=(ClampMin="5", ClampMax="100"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent", meta=(ClampMin="2", ClampMax="100"))
 	int32 Value = 5;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent")
@@ -141,10 +141,15 @@ private:
 	UFUNCTION()
 	void HandlePlayerLevelChanged(int32 OldLevel, int32 NewLevel);
 
+	UFUNCTION()
+	void HandleHumanAttributesChanged();
+
 	void GrantTalentPointsForReachedEvenLevels(int32 OldLevel, int32 NewLevel);
 	int32 CalculateTalentPointsForLevel(int32 Level) const;
 	void SortTalents();
 	int32 FindTalentIndex(const UProtoTalentData* TalentData) const;
+	int32 GetMinimumTalentValue() const;
+	int32 CalculateHumanTalentModifier(FName TalentId) const;
 	void EnsureConfiguredTalents();
 	void BroadcastTalentStateChanged();
 };

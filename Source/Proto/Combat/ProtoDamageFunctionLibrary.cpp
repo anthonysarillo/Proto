@@ -193,6 +193,33 @@ namespace
 		}
 	}
 
+	float GetAttributeBaseDamageBonus(const AProtoCharacter* DamageSource, const UProtoWeaponData* WeaponData)
+	{
+		if (!IsValid(DamageSource) || !IsValid(WeaponData))
+		{
+			return 0.f;
+		}
+
+		const UProtoAttributeSet* AttributeSet = DamageSource->GetAttributeSet();
+		if (!IsValid(AttributeSet))
+		{
+			return 0.f;
+		}
+
+		switch (WeaponData->WeaponItemType)
+		{
+		case EProtoWeaponItemType::Unarmed:
+			return FMath::Max(0.f, AttributeSet->GetUnarmedDamage());
+
+		case EProtoWeaponItemType::MeleeOneHanded:
+		case EProtoWeaponItemType::MeleeTwoHanded:
+			return FMath::Max(0.f, AttributeSet->GetMeleeDamage());
+
+		default:
+			return 0.f;
+		}
+	}
+
 	FProtoDamageModifiers MakeCharacterDamageModifiers(const AProtoCharacter* DamageSource, const UProtoWeaponData* WeaponData, const FProtoDamageModifiers& BaseModifiers)
 	{
 		FProtoDamageModifiers DamageModifiers = BaseModifiers;
@@ -585,7 +612,7 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 	}
 
 	Result.bCriticalHit = Result.CriticalChance > 0.f && FMath::FRand() <= Result.CriticalChance;
-	Result.BaseDamage = FMath::Max(0.f, WeaponData->Damage);
+	Result.BaseDamage = FMath::Max(0.f, WeaponData->Damage + GetAttributeBaseDamageBonus(DamageSource, WeaponData));
 	if (Result.bCriticalHit)
 	{
 		Result.BaseDamage *= FMath::Max(1.f, WeaponData->CriticalHitMultiplier + Result.CriticalHitMultiplierBonus);

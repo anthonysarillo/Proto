@@ -65,7 +65,13 @@ void UProtoTalentsMenu::RefreshTalents()
 		const int32 DisplayedValue = GetDisplayedTalentValue(TalentValue);
 		const bool bCanIncrease = PendingAvailableTalentPoints > 0 && TalentValue.Value + PendingDelta < 100;
 		const bool bCanDecrease = PendingDelta > 0;
-		TalentEntry->SetTalentEntry(TalentValue.TalentData, DisplayedValue, TalentValue.Modifier, bShowPointButtons, bCanIncrease, bCanDecrease);
+		TalentEntry->SetTalentEntry(
+			TalentValue.TalentData,
+			DisplayedValue,
+			TalentComponent->GetTalentModifier(TalentValue.TalentData),
+			bShowPointButtons,
+			bCanIncrease,
+			bCanDecrease);
 		TalentEntry->OnEntryHovered.AddUniqueDynamic(this, &ThisClass::HandleTalentEntryHovered);
 		TalentEntry->OnPlusClicked.AddUniqueDynamic(this, &ThisClass::HandleTalentEntryPlusClicked);
 		TalentEntry->OnMinusClicked.AddUniqueDynamic(this, &ThisClass::HandleTalentEntryMinusClicked);
@@ -256,5 +262,10 @@ int32 UProtoTalentsMenu::GetPendingDelta(UProtoTalentData* TalentData) const
 
 int32 UProtoTalentsMenu::GetDisplayedTalentValue(const FProtoTalentValue& TalentValue) const
 {
-	return FMath::Clamp(TalentValue.Value + TalentValue.Modifier + GetPendingDelta(TalentValue.TalentData), 5, 100);
+	if (!IsValid(TalentComponent) || !IsValid(TalentValue.TalentData))
+	{
+		return 0;
+	}
+
+	return FMath::Clamp(TalentComponent->GetTalentValue(TalentValue.TalentData) + GetPendingDelta(TalentValue.TalentData), 2, 100);
 }

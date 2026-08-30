@@ -97,19 +97,25 @@ private:
 	TObjectPtr<UProtoTribeComponent> TribeComponent;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0"))
-	float BaseMaxHealth = 50.f;
+	float BaseMaxHealth = 100.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0"))
-	float MaxHealthPerHeart = 10.f;
+	float MaxHealthPerHeart = 20.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0"))
-	float BaseBackpackMax = 100.f;
+	float BaseBackpackMax = 150.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float BackpackMaxPerMuscle = 10.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0", ClampMax="1"))
 	float CriticalChancePerNerve = 0.01f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float UnarmedDamagePerMuscle = 0.5f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float MeleeDamagePerHeart = 0.5f;
 
 	UFUNCTION()
 	void HandleHumanAttributesChanged();

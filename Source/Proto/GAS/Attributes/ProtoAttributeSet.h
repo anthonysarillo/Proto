@@ -43,6 +43,14 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Attributes|Combat")
 	FGameplayAttributeData CriticalChance;
 	ATTRIBUTE_ACCESSORS(ThisClass, CriticalChance)
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Attributes|Combat")
+	FGameplayAttributeData UnarmedDamage;
+	ATTRIBUTE_ACCESSORS(ThisClass, UnarmedDamage)
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Attributes|Combat")
+	FGameplayAttributeData MeleeDamage;
+	ATTRIBUTE_ACCESSORS(ThisClass, MeleeDamage)
 	
 private:
 	void ClampHealth();

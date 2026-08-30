@@ -139,6 +139,13 @@ void AProtoPlayerState::RefreshPlayerDerivedStats()
 			AbilitySystemComponent->SetNumericAttributeBase(
 				UProtoAttributeSet::GetCriticalChanceAttribute(),
 				FMath::Clamp(static_cast<float>(NerveValue) * CriticalChancePerNerve, 0.f, 1.f));
+
+			AbilitySystemComponent->SetNumericAttributeBase(
+				UProtoAttributeSet::GetUnarmedDamageAttribute(),
+				FMath::Max(0.f, static_cast<float>(MuscleValue) * UnarmedDamagePerMuscle));
+			AbilitySystemComponent->SetNumericAttributeBase(
+				UProtoAttributeSet::GetMeleeDamageAttribute(),
+				FMath::Max(0.f, static_cast<float>(HeartValue) * MeleeDamagePerHeart));
 		}
 	}
 
