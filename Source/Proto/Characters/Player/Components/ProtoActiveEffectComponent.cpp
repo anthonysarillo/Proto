@@ -81,6 +81,25 @@ void UProtoActiveEffectComponent::HandleProvisionConsumedForDependency(UProtoPro
 		NewDependency.SecondsUntilWithdrawal);
 }
 
+bool UProtoActiveEffectComponent::CureDependency(UProtoProvisionData* ProvisionData)
+{
+	const int32 DependencyIndex = FindDependencyIndex(ProvisionData);
+	if (!Dependencies.IsValidIndex(DependencyIndex))
+	{
+		return false;
+	}
+
+	FProtoDependencyEffect& Dependency = Dependencies[DependencyIndex];
+	RemoveWithdrawal(Dependency);
+
+	const FText CuredDependencyName = Dependency.DisplayName;
+	Dependencies.RemoveAt(DependencyIndex);
+	OnActiveEffectsChanged.Broadcast();
+
+	UE_LOG(LogTemp, Log, TEXT("Dependency cured: %s."), *CuredDependencyName.ToString());
+	return true;
+}
+
 bool UProtoActiveEffectComponent::ApplyProvisionActiveEffectWithDuration(UProtoProvisionData* ProvisionData, float RemainingSeconds)
 {
 	if (!IsValid(ProvisionData) || RemainingSeconds <= 0.f)

@@ -5,12 +5,15 @@
 #include "AbilitySystemComponent.h"
 #include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
+#include "Data/Items/ProtoProvisionData.h"
 #include "GameplayEffect.h"
 #include "UI/PlayerMenu/AttributeMenu/ProtoActiveEffectEntry.h"
+#include "UI/Popups/ProtoAddictionCurePopup.h"
 
 void UProtoConditionMenu::NativeConstruct()
 {
@@ -62,6 +65,11 @@ void UProtoConditionMenu::SetActiveEffectComponent(UProtoActiveEffectComponent* 
 {
 	BindActiveEffectComponent(NewActiveEffectComponent);
 	RefreshActiveEffects();
+}
+
+void UProtoConditionMenu::SetInventoryComponent(UProtoInventoryComponent* NewInventoryComponent)
+{
+	InventoryComponent = NewInventoryComponent;
 }
 
 void UProtoConditionMenu::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -140,6 +148,8 @@ void UProtoConditionMenu::RefreshActiveEffects()
 			}
 
 			EffectEntry->SetActiveEffectText(GetDependencyEffectNameText(DependencyEffect), GetDependencyEffectDurationText(DependencyEffect));
+			EffectEntry->SetDependencyProvisionData(DependencyEffect.SourceProvisionData);
+			EffectEntry->OnDependencyRightClicked.AddUniqueDynamic(this, &ThisClass::HandleDependencyEntryRightClicked);
 			if (UScrollBoxSlot* EffectSlot = Cast<UScrollBoxSlot>(ActiveEffectsScrollBox->AddChild(EffectEntry)))
 			{
 				EffectSlot->SetPadding(ActiveEffectEntryPadding);
@@ -200,6 +210,51 @@ void UProtoConditionMenu::BindConditionComponent(UProtoConditionComponent* NewCo
 void UProtoConditionMenu::HandleActiveEffectsChanged()
 {
 	RefreshActiveEffects();
+}
+
+void UProtoConditionMenu::HandleDependencyEntryRightClicked(UProtoProvisionData* DependencyProvisionData)
+{
+	if (!IsValid(DependencyProvisionData)
+		|| !IsValid(ActiveEffectComponent)
+		|| !IsValid(InventoryComponent)
+		|| !IsValid(InventoryComponent->FindAddictionMenderProvision()))
+	{
+		return;
+	}
+
+	PendingDependencyProvisionData = DependencyProvisionData;
+
+	if (!AddictionCurePopupClass)
+	{
+		HandleAddictionCureMendSelected();
+		return;
+	}
+
+	UProtoAddictionCurePopup* AddictionCurePopup = CreateWidget<UProtoAddictionCurePopup>(GetOwningPlayer(), AddictionCurePopupClass);
+	if (!IsValid(AddictionCurePopup))
+	{
+		return;
+	}
+
+	AddictionCurePopup->OnMendSelected.AddUniqueDynamic(this, &ThisClass::HandleAddictionCureMendSelected);
+	AddictionCurePopup->OnCanceledSelected.AddUniqueDynamic(this, &ThisClass::HandleAddictionCureCanceled);
+	AddictionCurePopup->AddToViewport(100);
+}
+
+void UProtoConditionMenu::HandleAddictionCureMendSelected()
+{
+	if (IsValid(InventoryComponent) && IsValid(ActiveEffectComponent) && IsValid(PendingDependencyProvisionData))
+	{
+		InventoryComponent->UseAddictionMenderOnDependency(ActiveEffectComponent, PendingDependencyProvisionData);
+	}
+
+	PendingDependencyProvisionData = nullptr;
+	RefreshActiveEffects();
+}
+
+void UProtoConditionMenu::HandleAddictionCureCanceled()
+{
+	PendingDependencyProvisionData = nullptr;
 }
 
 void UProtoConditionMenu::BindActiveEffectComponent(UProtoActiveEffectComponent* NewActiveEffectComponent)

@@ -115,6 +115,10 @@ FText UProtoProvisionData::MakeUseEffectText() const
 	{
 		Lines.Add(NSLOCTEXT("ProtoProvision", "ArmorMenderEffect", "Repairs selected armor to full condition"));
 	}
+	else if (MenderType == EProtoProvisionMenderType::Addiction)
+	{
+		Lines.Add(NSLOCTEXT("ProtoProvision", "AddictionMenderEffect", "Cures selected dependency"));
+	}
 
 	if (bCanCauseDependency)
 	{

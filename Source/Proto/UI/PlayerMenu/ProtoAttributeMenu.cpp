@@ -150,6 +150,7 @@ void UProtoAttributeMenu::RefreshConditionBinding()
 
 		const AProtoCharacter* ProtoCharacter = IsValid(PlayerState) ? Cast<AProtoCharacter>(PlayerState->GetPawn()) : nullptr;
 		ConditionMenu->SetAbilitySystemComponent(IsValid(ProtoCharacter) ? ProtoCharacter->GetAbilitySystemComponent() : nullptr);
+		ConditionMenu->SetInventoryComponent(IsValid(ProtoCharacter) ? ProtoCharacter->GetInventoryComponent() : nullptr);
 	}
 }
 

@@ -9,9 +9,12 @@
 class UProgressBar;
 class UScrollBox;
 class UAbilitySystemComponent;
+class UProtoAddictionCurePopup;
 class UProtoActiveEffectEntry;
 class UProtoActiveEffectComponent;
 class UProtoConditionComponent;
+class UProtoInventoryComponent;
+class UProtoProvisionData;
 class UTextBlock;
 
 UCLASS()
@@ -32,6 +35,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Condition")
 	void SetActiveEffectComponent(UProtoActiveEffectComponent* NewActiveEffectComponent);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Condition")
+	void SetInventoryComponent(UProtoInventoryComponent* NewInventoryComponent);
 
 private:
 	UPROPERTY(meta=(BindWidget))
@@ -79,6 +85,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true", ClampMin="0.05"))
 	float ActiveEffectRefreshInterval = 0.25f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoAddictionCurePopup> AddictionCurePopupClass;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition", meta=(AllowPrivateAccess="true"))
 	FText HungerDescription = NSLOCTEXT("ProtoConditionMenu", "HungerDescription", "Hunger rises over time. Eat food to lower it.");
 
@@ -98,6 +107,12 @@ private:
 	TObjectPtr<UProtoActiveEffectComponent> ActiveEffectComponent;
 
 	UPROPERTY(Transient)
+	TObjectPtr<UProtoInventoryComponent> InventoryComponent;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoProvisionData> PendingDependencyProvisionData;
+
+	UPROPERTY(Transient)
 	float ActiveEffectRefreshTimer = 0.f;
 
 	UFUNCTION()
@@ -105,6 +120,15 @@ private:
 
 	UFUNCTION()
 	void HandleActiveEffectsChanged();
+
+	UFUNCTION()
+	void HandleDependencyEntryRightClicked(UProtoProvisionData* DependencyProvisionData);
+
+	UFUNCTION()
+	void HandleAddictionCureMendSelected();
+
+	UFUNCTION()
+	void HandleAddictionCureCanceled();
 
 	void RefreshConditionValues();
 	void RefreshActiveEffects();

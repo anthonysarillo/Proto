@@ -592,6 +592,62 @@ UProtoProvisionData* UProtoInventoryComponent::FindMenderProvisionForItem(UProto
 	return nullptr;
 }
 
+bool UProtoInventoryComponent::UseAddictionMenderOnDependency(UProtoActiveEffectComponent* ActiveEffectComponent,
+	UProtoProvisionData* DependencyProvisionData)
+{
+	if (!IsValid(ActiveEffectComponent) || !IsValid(DependencyProvisionData))
+	{
+		return false;
+	}
+
+	UProtoProvisionData* AddictionMender = FindAddictionMenderProvision();
+	if (!IsValid(AddictionMender))
+	{
+		return false;
+	}
+
+	const int32 MenderIndex = FindItemIndex(AddictionMender);
+	if (!Items.IsValidIndex(MenderIndex) || Items[MenderIndex].Quantity <= 0)
+	{
+		return false;
+	}
+
+	if (!ActiveEffectComponent->CureDependency(DependencyProvisionData))
+	{
+		return false;
+	}
+
+	Items[MenderIndex].Quantity -= 1;
+	if (Items[MenderIndex].Quantity <= 0)
+	{
+		Items.RemoveAt(MenderIndex);
+	}
+
+	BroadcastInventoryChanged();
+
+	UE_LOG(LogTemp, Log, TEXT("Inventory used %s to cure dependency %s."),
+		*AddictionMender->DisplayName.ToString(),
+		*DependencyProvisionData->DisplayName.ToString());
+
+	return true;
+}
+
+UProtoProvisionData* UProtoInventoryComponent::FindAddictionMenderProvision() const
+{
+	for (const FProtoInventoryEntry& InventoryEntry : Items)
+	{
+		UProtoProvisionData* ProvisionData = Cast<UProtoProvisionData>(InventoryEntry.ItemData);
+		if (IsValid(ProvisionData)
+			&& InventoryEntry.Quantity > 0
+			&& ProvisionData->MenderType == EProtoProvisionMenderType::Addiction)
+		{
+			return ProvisionData;
+		}
+	}
+
+	return nullptr;
+}
+
 FProtoSavedInventoryState UProtoInventoryComponent::MakeSaveData() const
 {
 	FProtoSavedInventoryState SaveData;

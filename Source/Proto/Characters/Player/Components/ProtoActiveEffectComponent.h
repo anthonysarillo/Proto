@@ -156,6 +156,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Dependency")
 	void HandleProvisionConsumedForDependency(UProtoProvisionData* ProvisionData);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Dependency")
+	bool CureDependency(UProtoProvisionData* ProvisionData);
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Active Effect|Time")
 	void AdvanceActiveEffectsSeconds(float Seconds);
 

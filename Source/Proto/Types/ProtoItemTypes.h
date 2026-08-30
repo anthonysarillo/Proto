@@ -89,7 +89,8 @@ enum class EProtoProvisionMenderType : uint8
 {
 	None,
 	Weapon,
-	Armor
+	Armor,
+	Addiction
 };
 
 // I want provisions to have a dependency flag - if a certain amount is consumed in a certain amount of time
