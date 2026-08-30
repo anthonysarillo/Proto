@@ -142,6 +142,12 @@ float UProtoTribeComponent::GetVendorPriceMultiplierForTribe(const UProtoTribeDa
 	}
 }
 
+float UProtoTribeComponent::GetVendorSellPriceMultiplierForTribe(const UProtoTribeData* TribeData) const
+{
+	const float BuyMultiplier = GetVendorPriceMultiplierForTribe(TribeData);
+	return FMath::Max(0.01f, 2.f - BuyMultiplier);
+}
+
 EProtoHonorStanding UProtoTribeComponent::GetHonorStandingForTribe(const UProtoTribeData* TribeData) const
 {
 	return IsValid(HonorComponent)

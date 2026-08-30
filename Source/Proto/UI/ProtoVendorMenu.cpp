@@ -3,6 +3,7 @@
 #include "UI/ProtoVendorMenu.h"
 
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/Components/ProtoRespectComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Components/ProtoTribeComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
@@ -314,7 +315,7 @@ float UProtoVendorMenu::GetTradeSellPriceMultiplier() const
 	return FMath::Max(0.f, SellPercent / 100.f);
 }
 
-float UProtoVendorMenu::GetVendorTribePriceMultiplier() const
+float UProtoVendorMenu::GetVendorTribeBuyPriceMultiplier() const
 {
 	const UProtoVendorData* CurrentVendorData = GetVendorData();
 	if (!IsValid(CurrentVendorData) || !IsValid(CurrentVendorData->TribeData.Get()) || !IsValid(BuyingCharacter))
@@ -331,17 +332,71 @@ float UProtoVendorMenu::GetVendorTribePriceMultiplier() const
 		: 1.f;
 }
 
+float UProtoVendorMenu::GetVendorTribeSellPriceMultiplier() const
+{
+	const UProtoVendorData* CurrentVendorData = GetVendorData();
+	if (!IsValid(CurrentVendorData) || !IsValid(CurrentVendorData->TribeData.Get()) || !IsValid(BuyingCharacter))
+	{
+		return 1.f;
+	}
+
+	const AProtoPlayerState* ProtoPlayerState = BuyingCharacter->GetPlayerState<AProtoPlayerState>();
+	const UProtoTribeComponent* TribeComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetTribeComponent()
+		: nullptr;
+	return IsValid(TribeComponent)
+		? TribeComponent->GetVendorSellPriceMultiplierForTribe(CurrentVendorData->TribeData.Get())
+		: 1.f;
+}
+
+float UProtoVendorMenu::GetRespectBuyPriceMultiplier() const
+{
+	const UProtoVendorData* CurrentVendorData = GetVendorData();
+	if (!IsValid(CurrentVendorData) || !CurrentVendorData->bUseRespectPricing || !IsValid(BuyingCharacter))
+	{
+		return 1.f;
+	}
+
+	const AProtoPlayerState* ProtoPlayerState = BuyingCharacter->GetPlayerState<AProtoPlayerState>();
+	const UProtoRespectComponent* RespectComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetRespectComponent()
+		: nullptr;
+	const EProtoRespectStanding Standing = IsValid(RespectComponent)
+		? RespectComponent->GetStanding()
+		: EProtoRespectStanding::Neutral;
+
+	switch (Standing)
+	{
+	case EProtoRespectStanding::Utmost:
+		return FMath::Max(0.01f, CurrentVendorData->UtmostRespectBuyPriceMultiplier);
+	case EProtoRespectStanding::High:
+		return FMath::Max(0.01f, CurrentVendorData->HighRespectBuyPriceMultiplier);
+	case EProtoRespectStanding::Low:
+		return FMath::Max(0.01f, CurrentVendorData->LowRespectBuyPriceMultiplier);
+	case EProtoRespectStanding::Evil:
+		return FMath::Max(0.01f, CurrentVendorData->EvilRespectBuyPriceMultiplier);
+	case EProtoRespectStanding::Neutral:
+	default:
+		return FMath::Max(0.01f, CurrentVendorData->NeutralRespectBuyPriceMultiplier);
+	}
+}
+
+float UProtoVendorMenu::GetRespectSellPriceMultiplier() const
+{
+	return FMath::Max(0.01f, 2.f - GetRespectBuyPriceMultiplier());
+}
+
 int32 UProtoVendorMenu::CalculateBuyPrice(const FProtoInventoryEntry& InventoryEntry) const
 {
 	return IsValid(InventoryEntry.ItemData)
-		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(InventoryEntry.ItemData->Value) * BuyPriceMultiplier * GetTradeBuyPriceMultiplier() * GetVendorTribePriceMultiplier()))
+		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(InventoryEntry.ItemData->Value) * BuyPriceMultiplier * GetTradeBuyPriceMultiplier() * GetVendorTribeBuyPriceMultiplier() * GetRespectBuyPriceMultiplier()))
 		: 0;
 }
 
 int32 UProtoVendorMenu::CalculateSellPrice(const FProtoInventoryEntry& InventoryEntry) const
 {
 	return IsValid(InventoryEntry.ItemData)
-		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(InventoryEntry.ItemData->Value) * SellPriceMultiplier * GetTradeSellPriceMultiplier()))
+		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(InventoryEntry.ItemData->Value) * SellPriceMultiplier * GetTradeSellPriceMultiplier() * GetVendorTribeSellPriceMultiplier() * GetRespectSellPriceMultiplier()))
 		: 0;
 }
 

@@ -64,6 +64,24 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Pricing", meta=(ClampMin="0", EditCondition="bUseTradeTalentPricing"))
 	float SellPercentAtTradeMax = 90.f;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Pricing")
+	bool bUseRespectPricing = true;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Pricing", meta=(ClampMin="0.01", EditCondition="bUseRespectPricing"))
+	float UtmostRespectBuyPriceMultiplier = 0.95f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Pricing", meta=(ClampMin="0.01", EditCondition="bUseRespectPricing"))
+	float HighRespectBuyPriceMultiplier = 0.98f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Pricing", meta=(ClampMin="0.01", EditCondition="bUseRespectPricing"))
+	float NeutralRespectBuyPriceMultiplier = 1.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Pricing", meta=(ClampMin="0.01", EditCondition="bUseRespectPricing"))
+	float LowRespectBuyPriceMultiplier = 1.05f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Pricing", meta=(ClampMin="0.01", EditCondition="bUseRespectPricing"))
+	float EvilRespectBuyPriceMultiplier = 1.1f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Restock")
 	bool bCanRestock = true;
 

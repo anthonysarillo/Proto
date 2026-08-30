@@ -181,7 +181,10 @@ private:
 	int32 GetPlayerTradeValue(const UProtoTalentData* TradeTalent) const;
 	float GetTradeBuyPriceMultiplier() const;
 	float GetTradeSellPriceMultiplier() const;
-	float GetVendorTribePriceMultiplier() const;
+	float GetVendorTribeBuyPriceMultiplier() const;
+	float GetVendorTribeSellPriceMultiplier() const;
+	float GetRespectBuyPriceMultiplier() const;
+	float GetRespectSellPriceMultiplier() const;
 	int32 CalculateBuyPrice(const FProtoInventoryEntry& InventoryEntry) const;
 	int32 CalculateSellPrice(const FProtoInventoryEntry& InventoryEntry) const;
 	int32 CalculatePendingBuyTotal() const;

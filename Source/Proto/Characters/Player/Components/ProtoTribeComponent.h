@@ -52,6 +52,9 @@ public:
 	float GetVendorPriceMultiplierForTribe(const UProtoTribeData* TribeData) const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Tribe")
+	float GetVendorSellPriceMultiplierForTribe(const UProtoTribeData* TribeData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Tribe")
 	EProtoHonorStanding GetHonorStandingForTribe(const UProtoTribeData* TribeData) const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Tribe")

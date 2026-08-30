@@ -43,6 +43,34 @@ TArray<FText> UProtoVendorData::ValidateData() const
 		}
 	}
 
+	if (bUseRespectPricing)
+	{
+		if (UtmostRespectBuyPriceMultiplier <= 0.f)
+		{
+			Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "InvalidUtmostRespectBuyPriceMultiplier", "UtmostRespectBuyPriceMultiplier must be greater than 0."));
+		}
+
+		if (HighRespectBuyPriceMultiplier <= 0.f)
+		{
+			Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "InvalidHighRespectBuyPriceMultiplier", "HighRespectBuyPriceMultiplier must be greater than 0."));
+		}
+
+		if (NeutralRespectBuyPriceMultiplier <= 0.f)
+		{
+			Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "InvalidNeutralRespectBuyPriceMultiplier", "NeutralRespectBuyPriceMultiplier must be greater than 0."));
+		}
+
+		if (LowRespectBuyPriceMultiplier <= 0.f)
+		{
+			Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "InvalidLowRespectBuyPriceMultiplier", "LowRespectBuyPriceMultiplier must be greater than 0."));
+		}
+
+		if (EvilRespectBuyPriceMultiplier <= 0.f)
+		{
+			Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "InvalidEvilRespectBuyPriceMultiplier", "EvilRespectBuyPriceMultiplier must be greater than 0."));
+		}
+	}
+
 	if (bCanRestock && RestockIntervalSeconds <= 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "InvalidRestockInterval", "bCanRestock is true but RestockIntervalSeconds is 0."));
