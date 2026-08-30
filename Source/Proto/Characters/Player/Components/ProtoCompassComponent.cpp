@@ -233,6 +233,7 @@ TArray<FProtoCompassMarkerViewData> UProtoCompassComponent::BuildCompassMarkerVi
 			MarkerLocation,
 			EProtoCompassMarkerType::Regular,
 			CompassMarker.MarkerColor,
+			true,
 			Distance <= CloseMarkerDistance,
 			ViewData))
 		{
@@ -352,9 +353,13 @@ void UProtoCompassComponent::AddCharacterMarkers(const AProtoPlayer* Player, TAr
 		const EProtoCompassMarkerType MarkerType = bHostileToPlayer
 			? EProtoCompassMarkerType::Hostile
 			: EProtoCompassMarkerType::Friendly;
+		const UProtoCompassMarkerComponent* CharacterCompassMarker = CandidateCharacter->FindComponentByClass<UProtoCompassMarkerComponent>();
 		const FLinearColor MarkerColor = bHostileToPlayer
 			? HostileMarkerColor
-			: FriendlyCharacterMarkerColor;
+			: IsValid(CharacterCompassMarker)
+				? CharacterCompassMarker->GetMarkerColor()
+				: FLinearColor::White;
+		const bool bUseMarkerColor = bHostileToPlayer || IsValid(CharacterCompassMarker);
 
 		if (bLogCharacterMarkers)
 		{
@@ -386,6 +391,7 @@ void UProtoCompassComponent::AddCharacterMarkers(const AProtoPlayer* Player, TAr
 			CandidateCharacter->GetActorLocation(),
 			MarkerType,
 			MarkerColor,
+			bUseMarkerColor,
 			false,
 			ViewData))
 		{
@@ -443,7 +449,7 @@ void UProtoCompassComponent::AddCurrentQuestObjectiveMarker(const AProtoPlayer* 
 		const UProtoCompassMarkerComponent* TriggerCompassMarker = QuestTrigger->GetCompassMarkerComponent();
 		const FLinearColor MarkerColor = IsValid(TriggerCompassMarker)
 			? TriggerCompassMarker->GetMarkerColor()
-			: CurrentQuestObjectiveMarkerFallbackColor;
+			: FLinearColor::White;
 
 		FProtoCompassMarkerViewData ViewData;
 		if (MakeMarkerViewData(
@@ -453,6 +459,7 @@ void UProtoCompassComponent::AddCurrentQuestObjectiveMarker(const AProtoPlayer* 
 			QuestTrigger->GetActorLocation(),
 			EProtoCompassMarkerType::Regular,
 			MarkerColor,
+			IsValid(TriggerCompassMarker),
 			Distance <= CloseMarkerDistance,
 			ViewData))
 		{
@@ -478,7 +485,7 @@ void UProtoCompassComponent::AddCurrentQuestObjectiveMarker(const AProtoPlayer* 
 		const UProtoCompassMarkerComponent* ItemCompassMarker = WorldItem->GetCompassMarkerComponent();
 		const FLinearColor MarkerColor = IsValid(ItemCompassMarker)
 			? ItemCompassMarker->GetMarkerColor()
-			: CurrentQuestObjectiveMarkerFallbackColor;
+			: FLinearColor::White;
 
 		FProtoCompassMarkerViewData ViewData;
 		if (MakeMarkerViewData(
@@ -488,6 +495,7 @@ void UProtoCompassComponent::AddCurrentQuestObjectiveMarker(const AProtoPlayer* 
 			WorldItem->GetActorLocation(),
 			EProtoCompassMarkerType::Regular,
 			MarkerColor,
+			IsValid(ItemCompassMarker),
 			Distance <= CloseMarkerDistance,
 			ViewData))
 		{
@@ -500,7 +508,7 @@ void UProtoCompassComponent::AddCurrentQuestObjectiveMarker(const AProtoPlayer* 
 void UProtoCompassComponent::AddDiscoveredLocationMarkers(const AProtoPlayer* Player, TArray<FProtoCompassMarkerViewData>& MarkerViewData) const
 {
 	UProtoWorldRegistrySubsystem* RegistrySubsystem = GetWorld() ? GetWorld()->GetSubsystem<UProtoWorldRegistrySubsystem>() : nullptr;
-	if (!bShowDiscoveredLocationMarkers || !IsValid(Player) || !IsValid(RegistrySubsystem))
+	if ((!bShowDiscoveredLocationMarkers && !bShowUndiscoveredLocationMarkers) || !IsValid(Player) || !IsValid(RegistrySubsystem))
 	{
 		return;
 	}
@@ -519,13 +527,25 @@ void UProtoCompassComponent::AddDiscoveredLocationMarkers(const AProtoPlayer* Pl
 		}
 
 		UProtoLocationData* LocationData = LocationTrigger->GetLocationData();
-		if (!IsValid(LocationData) || !LocationComponent->IsLocationDiscovered(LocationData))
+		if (!IsValid(LocationData))
 		{
 			continue;
 		}
 
 		const float Distance = FVector::Dist(Player->GetActorLocation(), LocationTrigger->GetActorLocation());
-		if (DiscoveredLocationMarkerRange > 0.f && Distance > DiscoveredLocationMarkerRange)
+		const bool bDiscovered = LocationComponent->IsLocationDiscovered(LocationData);
+		if (bDiscovered && !bShowDiscoveredLocationMarkers)
+		{
+			continue;
+		}
+
+		if (!bDiscovered && !bShowUndiscoveredLocationMarkers)
+		{
+			continue;
+		}
+
+		const float LocationMarkerRange = bDiscovered ? DiscoveredLocationMarkerRange : UndiscoveredLocationMarkerRange;
+		if (LocationMarkerRange > 0.f && Distance > LocationMarkerRange)
 		{
 			continue;
 		}
@@ -533,7 +553,7 @@ void UProtoCompassComponent::AddDiscoveredLocationMarkers(const AProtoPlayer* Pl
 		const UProtoCompassMarkerComponent* LocationCompassMarker = LocationTrigger->GetCompassMarkerComponent();
 		const FLinearColor MarkerColor = IsValid(LocationCompassMarker)
 			? LocationCompassMarker->GetMarkerColor()
-			: DiscoveredLocationMarkerFallbackColor;
+			: FLinearColor::White;
 
 		FProtoCompassMarkerViewData ViewData;
 		if (MakeMarkerViewData(
@@ -541,11 +561,13 @@ void UProtoCompassComponent::AddDiscoveredLocationMarkers(const AProtoPlayer* Pl
 			LocationData->LocationId,
 			LocationTrigger,
 			LocationTrigger->GetActorLocation(),
-			EProtoCompassMarkerType::Regular,
+			bDiscovered ? EProtoCompassMarkerType::LocationDiscovered : EProtoCompassMarkerType::LocationUndiscovered,
 			MarkerColor,
+			IsValid(LocationCompassMarker),
 			Distance <= CloseMarkerDistance,
 			ViewData))
 		{
+			ViewData.bHollow = !bDiscovered;
 			MarkerViewData.Add(ViewData);
 		}
 	}
@@ -558,6 +580,7 @@ bool UProtoCompassComponent::MakeMarkerViewData(
 	const FVector& MarkerLocation,
 	EProtoCompassMarkerType MarkerType,
 	FLinearColor MarkerColor,
+	bool bUseMarkerColor,
 	bool bBlink,
 	FProtoCompassMarkerViewData& OutViewData) const
 {
@@ -587,6 +610,8 @@ bool UProtoCompassComponent::MakeMarkerViewData(
 	OutViewData.Distance = DirectionToMarker.Length();
 	OutViewData.NormalizedOffset = FMath::Clamp(DeltaYaw / CompassHalfAngle, -1.f, 1.f);
 	OutViewData.MarkerColor = MarkerColor;
+	OutViewData.bUseMarkerColor = bUseMarkerColor;
 	OutViewData.bBlink = bBlink;
+	OutViewData.bHollow = false;
 	return true;
 }

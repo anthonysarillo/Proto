@@ -14,6 +14,8 @@ UENUM(BlueprintType)
 enum class EProtoCompassMarkerType : uint8
 {
 	Regular,
+	LocationUndiscovered,
+	LocationDiscovered,
 	Friendly,
 	Hostile
 };
@@ -66,7 +68,13 @@ struct FProtoCompassMarkerViewData
 	FLinearColor MarkerColor = FLinearColor::White;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Compass")
+	bool bUseMarkerColor = false;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Compass")
 	bool bBlink = false;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Compass")
+	bool bHollow = false;
 };
 
 UCLASS(ClassGroup=(Proto), meta=(BlueprintSpawnableComponent))
@@ -123,9 +131,6 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Quest", meta=(AllowPrivateAccess="true"))
 	bool bShowCurrentQuestObjectiveMarker = true;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Quest", meta=(AllowPrivateAccess="true"))
-	FLinearColor CurrentQuestObjectiveMarkerFallbackColor = FLinearColor::White;
-
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Locations", meta=(AllowPrivateAccess="true"))
 	bool bShowDiscoveredLocationMarkers = true;
 
@@ -133,7 +138,10 @@ private:
 	float DiscoveredLocationMarkerRange = 5000.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Locations", meta=(AllowPrivateAccess="true"))
-	FLinearColor DiscoveredLocationMarkerFallbackColor = FLinearColor::White;
+	bool bShowUndiscoveredLocationMarkers = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Locations", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float UndiscoveredLocationMarkerRange = 5000.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Hostiles", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float BaseHostileDetectionRange = 3000.f;
@@ -143,9 +151,6 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Characters", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float FriendlyCharacterMarkerRange = 1500.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Characters", meta=(AllowPrivateAccess="true"))
-	FLinearColor FriendlyCharacterMarkerColor = FLinearColor::White;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Compass|Characters", meta=(AllowPrivateAccess="true"))
 	bool bTreatVeryAggressiveCharactersAsHostileMarkers = true;
@@ -178,6 +183,7 @@ private:
 		const FVector& MarkerLocation,
 		EProtoCompassMarkerType MarkerType,
 		FLinearColor MarkerColor,
+		bool bUseMarkerColor,
 		bool bBlink,
 		FProtoCompassMarkerViewData& OutViewData) const;
 };

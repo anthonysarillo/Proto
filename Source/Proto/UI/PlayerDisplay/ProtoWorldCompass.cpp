@@ -33,14 +33,14 @@ void UProtoWorldCompassMarker::SetMarkerViewData(const FProtoCompassMarkerViewDa
 
 	SetVisibility(ESlateVisibility::HitTestInvisible);
 	K2_OnMarkerViewDataSet(NewMarkerViewData, bBlinkVisible);
-	ApplyMarkerColorToImages(MarkerColor);
+	ApplyMarkerStyleToImages(MarkerColor, NewMarkerViewData.bUseMarkerColor, NewMarkerViewData.bHollow);
 }
 
-void UProtoWorldCompassMarker::ApplyMarkerColorToImages(FLinearColor MarkerColor)
+void UProtoWorldCompassMarker::ApplyMarkerStyleToImages(FLinearColor MarkerColor, bool bUseMarkerColor, bool bHollow)
 {
 	if (IsValid(MarkerImage))
 	{
-		ApplyMarkerColorToImage(MarkerImage, MarkerColor);
+		ApplyMarkerStyleToImage(MarkerImage, MarkerColor, bUseMarkerColor, bHollow);
 	}
 
 	if (!WidgetTree)
@@ -48,46 +48,57 @@ void UProtoWorldCompassMarker::ApplyMarkerColorToImages(FLinearColor MarkerColor
 		return;
 	}
 
-	WidgetTree->ForEachWidget([MarkerColor, this](UWidget* Widget)
+	WidgetTree->ForEachWidget([MarkerColor, bUseMarkerColor, bHollow, this](UWidget* Widget)
 	{
 		UImage* ImageWidget = Cast<UImage>(Widget);
 		if (IsValid(ImageWidget) && ImageWidget != MarkerImage)
 		{
-			ApplyMarkerColorToImage(ImageWidget, MarkerColor);
+			ApplyMarkerStyleToImage(ImageWidget, MarkerColor, bUseMarkerColor, bHollow);
 		}
 	});
 }
 
-void UProtoWorldCompassMarker::ApplyMarkerColorToImage(UImage* ImageWidget, FLinearColor MarkerColor)
+void UProtoWorldCompassMarker::ApplyMarkerStyleToImage(UImage* ImageWidget, FLinearColor MarkerColor, bool bUseMarkerColor, bool bHollow)
 {
 	if (!IsValid(ImageWidget))
 	{
 		return;
 	}
 
-	const float BaseAlpha = GetOrCacheMarkerImageBaseAlpha(ImageWidget);
-	FSlateBrush MarkerBrush = ImageWidget->GetBrush();
-	MarkerBrush.TintColor = FSlateColor(FLinearColor(MarkerColor.R, MarkerColor.G, MarkerColor.B, BaseAlpha * MarkerColor.A));
+	FSlateBrush MarkerBrush = GetOrCacheMarkerImageBaseBrush(ImageWidget);
+	const FLinearColor BaseFillColor = MarkerBrush.TintColor.GetSpecifiedColor();
+	const FLinearColor BaseOutlineColor = MarkerBrush.OutlineSettings.Color.GetSpecifiedColor();
+	const FLinearColor FillColor = bUseMarkerColor ? MarkerColor : BaseFillColor;
+	const FLinearColor OutlineColor = bUseMarkerColor ? MarkerColor : BaseOutlineColor;
+	const float FillAlpha = bHollow ? 0.f : BaseFillColor.A * MarkerColor.A;
+	const float OutlineAlpha = FMath::Max(BaseOutlineColor.A, BaseFillColor.A) * MarkerColor.A;
+
+	MarkerBrush.TintColor = FSlateColor(FLinearColor(FillColor.R, FillColor.G, FillColor.B, FillAlpha));
+	if (bHollow)
+	{
+		MarkerBrush.OutlineSettings.Color = FSlateColor(FLinearColor(OutlineColor.R, OutlineColor.G, OutlineColor.B, OutlineAlpha));
+	}
+
 	ImageWidget->SetBrush(MarkerBrush);
 	ImageWidget->SetColorAndOpacity(FLinearColor::White);
 }
 
-float UProtoWorldCompassMarker::GetOrCacheMarkerImageBaseAlpha(UImage* ImageWidget)
+FSlateBrush UProtoWorldCompassMarker::GetOrCacheMarkerImageBaseBrush(UImage* ImageWidget)
 {
 	if (!IsValid(ImageWidget))
 	{
-		return 1.f;
+		return FSlateBrush();
 	}
 
-	if (const float* CachedAlpha = MarkerImageBaseAlphas.Find(ImageWidget))
+	const TWeakObjectPtr<UImage> ImageKey(ImageWidget);
+	if (const FSlateBrush* CachedBrush = MarkerImageBaseBrushes.Find(ImageKey))
 	{
-		return *CachedAlpha;
+		return *CachedBrush;
 	}
 
-	const FLinearColor BrushTint = ImageWidget->GetBrush().TintColor.GetSpecifiedColor();
-	const float BaseAlpha = FMath::Clamp(BrushTint.A, 0.f, 1.f);
-	MarkerImageBaseAlphas.Add(ImageWidget, BaseAlpha);
-	return BaseAlpha;
+	const FSlateBrush BaseBrush = ImageWidget->GetBrush();
+	MarkerImageBaseBrushes.Add(ImageKey, BaseBrush);
+	return BaseBrush;
 }
 
 void UProtoWorldCompass::RefreshCompass(UProtoCompassComponent* CompassComponent)

@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "Characters/Player/Components/ProtoCompassComponent.h"
+#include "Styling/SlateBrush.h"
 #include "ProtoWorldCompass.generated.h"
 
 class UCanvasPanel;
@@ -28,12 +29,11 @@ private:
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UImage> MarkerImage;
 
-	UPROPERTY(Transient)
-	TMap<TObjectPtr<UImage>, float> MarkerImageBaseAlphas;
+	TMap<TWeakObjectPtr<UImage>, FSlateBrush> MarkerImageBaseBrushes;
 
-	void ApplyMarkerColorToImages(FLinearColor MarkerColor);
-	void ApplyMarkerColorToImage(UImage* ImageWidget, FLinearColor MarkerColor);
-	float GetOrCacheMarkerImageBaseAlpha(UImage* ImageWidget);
+	void ApplyMarkerStyleToImages(FLinearColor MarkerColor, bool bUseMarkerColor, bool bHollow);
+	void ApplyMarkerStyleToImage(UImage* ImageWidget, FLinearColor MarkerColor, bool bUseMarkerColor, bool bHollow);
+	FSlateBrush GetOrCacheMarkerImageBaseBrush(UImage* ImageWidget);
 };
 
 UCLASS()
