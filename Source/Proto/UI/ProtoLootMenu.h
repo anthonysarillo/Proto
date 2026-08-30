@@ -145,6 +145,7 @@ private:
 	bool CanTakeLootFromCurrentSource();
 	float CalculateStealSuccessChance() const;
 	void ReportLivingTheftIfNeeded() const;
+	void NotifyLivingTheftTargetCaughtPlayer() const;
 	void ShowLootQuantityPopup(FProtoLootEntry LootEntry, int32 MaximumQuantity);
 	void TakeLootEntryQuantity(const FProtoLootEntry& LootEntry, int32 Quantity);
 	void ReportLootTheftIfNeeded() const;

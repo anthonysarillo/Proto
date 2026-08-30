@@ -3,6 +3,8 @@
 #include "UI/ProtoLootMenu.h"
 
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Components/ProtoBehaviorComponent.h"
+#include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
@@ -309,6 +311,7 @@ bool UProtoLootMenu::CanTakeLootFromCurrentSource()
 	if (!bSucceeded)
 	{
 		ReportLivingTheftIfNeeded();
+		NotifyLivingTheftTargetCaughtPlayer();
 		if (AProtoPlayerController* PlayerController = Cast<AProtoPlayerController>(GetOwningPlayer()))
 		{
 			PlayerController->QueueGameplayPopupMessage(NSLOCTEXT("ProtoLootMenu", "CaughtStealingMessage", "You were caught stealing."));
@@ -525,6 +528,54 @@ void UProtoLootMenu::ReportLivingTheftIfNeeded() const
 		SourceCrimeData->bRequiresLineOfSight,
 		SourceCrimeData->bAlertWitnesses,
 		SourceCrimeData->TheftWitnessReaction);
+}
+
+void UProtoLootMenu::NotifyLivingTheftTargetCaughtPlayer() const
+{
+	AProtoCharacter* LivingCharacter = Cast<AProtoCharacter>(LootSource);
+	AProtoCharacter* StealingCharacter = LootingCharacter.Get();
+	if (!IsValid(LivingCharacter) || LivingCharacter->IsDead() || !IsValid(StealingCharacter))
+	{
+		return;
+	}
+
+	APawn* VictimPawn = Cast<APawn>(LivingCharacter);
+	AProtoNonPlayerController* VictimController = IsValid(VictimPawn)
+		? Cast<AProtoNonPlayerController>(VictimPawn->GetController())
+		: nullptr;
+	if (!IsValid(VictimController))
+	{
+		return;
+	}
+
+	const UProtoBehaviorComponent* VictimBehavior = LivingCharacter->GetBehaviorComponent();
+	if (IsValid(VictimBehavior) && VictimBehavior->IsAggressive())
+	{
+		VictimController->NotifyCrimeAttackTarget(StealingCharacter);
+		return;
+	}
+
+	const UProtoEnemyData* EnemyData = LivingCharacter->GetCombatEnemyData();
+	const UProtoCrimeData* SourceCrimeData = IsValid(EnemyData) ? EnemyData->CrimeData.Get() : nullptr;
+	const EProtoCrimeWitnessReaction TheftReaction = IsValid(SourceCrimeData)
+		? SourceCrimeData->TheftWitnessReaction
+		: EProtoCrimeWitnessReaction::Warn;
+
+	switch (TheftReaction)
+	{
+	case EProtoCrimeWitnessReaction::Attack:
+		VictimController->NotifyCrimeAttackTarget(StealingCharacter);
+		break;
+	case EProtoCrimeWitnessReaction::Flee:
+		VictimController->NotifyCrimeFleeTarget(StealingCharacter);
+		break;
+	case EProtoCrimeWitnessReaction::Warn:
+		VictimController->NotifyCrimeWarningTarget(StealingCharacter);
+		break;
+	case EProtoCrimeWitnessReaction::Ignore:
+	default:
+		break;
+	}
 }
 
 void UProtoLootMenu::ReportCorpseLootTheftIfNeeded(const UProtoEnemyData* EnemyData) const
