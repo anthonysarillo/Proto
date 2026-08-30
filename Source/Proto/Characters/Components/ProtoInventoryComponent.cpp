@@ -3,6 +3,7 @@
 #include "Characters/Components/ProtoInventoryComponent.h"
 
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
@@ -388,7 +389,14 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 
 	if (IsValid(ProtoPlayerState))
 	{
-		if (UProtoHumanComponent* HumanComponent = ProtoPlayerState->GetHumanComponent())
+		if (ProvisionData->EffectDurationHours > 0.f)
+		{
+			if (UProtoActiveEffectComponent* ActiveEffectComponent = ProtoPlayerState->GetActiveEffectComponent())
+			{
+				bAppliedEffect |= ActiveEffectComponent->ApplyProvisionActiveEffect(ProvisionData);
+			}
+		}
+		else if (UProtoHumanComponent* HumanComponent = ProtoPlayerState->GetHumanComponent())
 		{
 			for (const FProtoProvisionHumanEffect& HumanEffect : ProvisionData->HumanEffects)
 			{
@@ -409,13 +417,16 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 			}
 		}
 
-		if (UProtoTalentComponent* TalentComponent = ProtoPlayerState->GetTalentComponent())
+		if (ProvisionData->EffectDurationHours <= 0.f)
 		{
-			for (const FProtoProvisionTalentEffect& TalentEffect : ProvisionData->TalentEffects)
+			if (UProtoTalentComponent* TalentComponent = ProtoPlayerState->GetTalentComponent())
 			{
-				if (TalentComponent->AddTalentValue(TalentEffect.TalentData, TalentEffect.ValueDelta))
+				for (const FProtoProvisionTalentEffect& TalentEffect : ProvisionData->TalentEffects)
 				{
-					bAppliedEffect = true;
+					if (TalentComponent->AddTalentValue(TalentEffect.TalentData, TalentEffect.ValueDelta))
+					{
+						bAppliedEffect = true;
+					}
 				}
 			}
 		}

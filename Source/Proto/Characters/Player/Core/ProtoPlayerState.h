@@ -8,6 +8,7 @@
 #include "ProtoPlayerState.generated.h"
 
 class UProtoProgressionComponent;
+class UProtoActiveEffectComponent;
 class UProtoChallengeComponent;
 class UProtoConditionComponent;
 class UProtoEventComponent;
@@ -31,6 +32,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
 	UProtoConditionComponent* GetConditionComponent() const { return ConditionComponent; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
+	UProtoActiveEffectComponent* GetActiveEffectComponent() const { return ActiveEffectComponent; }
 
 	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
 	UProtoHumanComponent* GetHumanComponent() const { return HumanComponent; }
@@ -71,6 +75,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoConditionComponent> ConditionComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoActiveEffectComponent> ActiveEffectComponent;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoHumanComponent> HumanComponent;

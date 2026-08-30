@@ -5,6 +5,7 @@
 
 #include "Characters/Player/Components/ProtoChallengeComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
+#include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
 #include "Characters/Player/Components/ProtoAppearanceComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
@@ -505,6 +506,11 @@ UProtoSaveGame* UProtoSaveSubsystem::BuildSaveGame(APlayerController* PlayerCont
 			SaveGame->ConditionState = ConditionComponent->MakeSaveData();
 		}
 
+		if (const UProtoActiveEffectComponent* ActiveEffectComponent = ProtoPlayerState->GetActiveEffectComponent())
+		{
+			SaveGame->ActiveEffectState = ActiveEffectComponent->MakeSaveData();
+		}
+
 		if (const UProtoHumanComponent* HumanComponent = ProtoPlayerState->GetHumanComponent())
 		{
 			SaveGame->HumanState = HumanComponent->MakeSaveData();
@@ -649,6 +655,14 @@ bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, con
 		if (UProtoTalentComponent* TalentComponent = ProtoPlayerState->GetTalentComponent())
 		{
 			TalentComponent->ApplySaveData(SaveGame->TalentState);
+		}
+
+		if (UProtoActiveEffectComponent* ActiveEffectComponent = ProtoPlayerState->GetActiveEffectComponent())
+		{
+			ActiveEffectComponent->InitializeActiveEffectDependencies(
+				ProtoPlayerState->GetHumanComponent(),
+				ProtoPlayerState->GetTalentComponent());
+			ActiveEffectComponent->ApplySaveData(SaveGame->ActiveEffectState);
 		}
 
 		if (UProtoPerkComponent* PerkComponent = ProtoPlayerState->GetPerkComponent())

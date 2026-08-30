@@ -10,6 +10,7 @@ class UProgressBar;
 class UScrollBox;
 class UAbilitySystemComponent;
 class UProtoActiveEffectEntry;
+class UProtoActiveEffectComponent;
 class UProtoConditionComponent;
 class UTextBlock;
 
@@ -28,6 +29,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Condition")
 	void SetAbilitySystemComponent(UAbilitySystemComponent* NewAbilitySystemComponent);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Condition")
+	void SetActiveEffectComponent(UProtoActiveEffectComponent* NewActiveEffectComponent);
 
 private:
 	UPROPERTY(meta=(BindWidget))
@@ -91,15 +95,23 @@ private:
 	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
 
 	UPROPERTY(Transient)
+	TObjectPtr<UProtoActiveEffectComponent> ActiveEffectComponent;
+
+	UPROPERTY(Transient)
 	float ActiveEffectRefreshTimer = 0.f;
 
 	UFUNCTION()
 	void HandleConditionChanged(float Hunger, float Thirst, float Exhaustion);
 
+	UFUNCTION()
+	void HandleActiveEffectsChanged();
+
 	void RefreshConditionValues();
 	void RefreshActiveEffects();
 	void BindConditionComponent(UProtoConditionComponent* NewConditionComponent);
+	void BindActiveEffectComponent(UProtoActiveEffectComponent* NewActiveEffectComponent);
 	void SetConditionDisplay(UProgressBar* ProgressBar, UTextBlock* ValueText, float Value, float MaxValue) const;
 	FText GetActiveEffectNameText(const struct FActiveGameplayEffect& ActiveEffect) const;
 	FText GetActiveEffectDurationText(const struct FActiveGameplayEffect& ActiveEffect) const;
+	FText GetRpgActiveEffectDurationText(const struct FProtoActiveEffect& ActiveEffect) const;
 };

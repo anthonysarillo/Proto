@@ -6,6 +6,7 @@
 #include "AbilitySystemComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 #include "Characters/Player/Components/ProtoChallengeComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
@@ -23,6 +24,7 @@ AProtoPlayerState::AProtoPlayerState()
 {
 	ProgressionComponent = CreateDefaultSubobject<UProtoProgressionComponent>("ProgressionComponent");
 	ConditionComponent = CreateDefaultSubobject<UProtoConditionComponent>("ConditionComponent");
+	ActiveEffectComponent = CreateDefaultSubobject<UProtoActiveEffectComponent>("ActiveEffectComponent");
 	HumanComponent = CreateDefaultSubobject<UProtoHumanComponent>("HumanComponent");
 	TalentComponent = CreateDefaultSubobject<UProtoTalentComponent>("TalentComponent");
 	PerkComponent = CreateDefaultSubobject<UProtoPerkComponent>("PerkComponent");
@@ -45,6 +47,11 @@ void AProtoPlayerState::BeginPlay()
 	if (IsValid(PerkComponent))
 	{
 		PerkComponent->InitializePerkDependencies(ProgressionComponent, HumanComponent, TalentComponent);
+	}
+
+	if (IsValid(ActiveEffectComponent))
+	{
+		ActiveEffectComponent->InitializeActiveEffectDependencies(HumanComponent, TalentComponent);
 	}
 
 	if (IsValid(ChallengeComponent))

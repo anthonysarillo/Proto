@@ -93,6 +93,13 @@ FText UProtoProvisionData::MakeUseEffectText() const
 			MakeSignedEffectAmountText(TalentEffect.ValueDelta)));
 	}
 
+	if (EffectDurationHours > 0.f && (!HumanEffects.IsEmpty() || !TalentEffects.IsEmpty()))
+	{
+		Lines.Add(FText::Format(
+			NSLOCTEXT("ProtoProvision", "EffectDurationFormat", "Duration {0} hour(s)"),
+			FText::AsNumber(FMath::Max(1, FMath::CeilToInt(EffectDurationHours)))));
+	}
+
 	if (!GameplayEffects.IsEmpty())
 	{
 		Lines.Add(FText::Format(

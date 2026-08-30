@@ -3,6 +3,7 @@
 #include "UI/PlayerMenu/AttributeMenu/ProtoConditionMenu.h"
 
 #include "AbilitySystemComponent.h"
+#include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
@@ -35,6 +36,7 @@ void UProtoConditionMenu::NativeConstruct()
 void UProtoConditionMenu::NativeDestruct()
 {
 	BindConditionComponent(nullptr);
+	BindActiveEffectComponent(nullptr);
 	Super::NativeDestruct();
 }
 
@@ -53,6 +55,12 @@ void UProtoConditionMenu::SetAbilitySystemComponent(UAbilitySystemComponent* New
 
 	AbilitySystemComponent = NewAbilitySystemComponent;
 	ActiveEffectRefreshTimer = 0.f;
+	RefreshActiveEffects();
+}
+
+void UProtoConditionMenu::SetActiveEffectComponent(UProtoActiveEffectComponent* NewActiveEffectComponent)
+{
+	BindActiveEffectComponent(NewActiveEffectComponent);
 	RefreshActiveEffects();
 }
 
@@ -99,32 +107,55 @@ void UProtoConditionMenu::RefreshActiveEffects()
 
 	ActiveEffectsScrollBox->ClearChildren();
 
-	if (!IsValid(AbilitySystemComponent) || !ActiveEffectEntryClass)
+	if (!ActiveEffectEntryClass)
 	{
 		return;
 	}
 
-	const TArray<FActiveGameplayEffectHandle> ActiveEffectHandles = AbilitySystemComponent->GetActiveEffects(FGameplayEffectQuery());
-	for (const FActiveGameplayEffectHandle& ActiveEffectHandle : ActiveEffectHandles)
+	if (IsValid(ActiveEffectComponent))
 	{
-		const FActiveGameplayEffect* ActiveEffect = AbilitySystemComponent->GetActiveGameplayEffect(ActiveEffectHandle);
-		if (!ActiveEffect || !ActiveEffect->Spec.Def)
+		for (const FProtoActiveEffect& ActiveEffect : ActiveEffectComponent->GetActiveEffects())
 		{
-			continue;
-		}
+			UProtoActiveEffectEntry* EffectEntry = CreateWidget<UProtoActiveEffectEntry>(GetOwningPlayer(), ActiveEffectEntryClass);
+			if (!IsValid(EffectEntry))
+			{
+				continue;
+			}
 
-		UProtoActiveEffectEntry* EffectEntry = CreateWidget<UProtoActiveEffectEntry>(GetOwningPlayer(), ActiveEffectEntryClass);
-		if (!IsValid(EffectEntry))
-		{
-			continue;
+			EffectEntry->SetActiveEffectText(ActiveEffect.DisplayName, GetRpgActiveEffectDurationText(ActiveEffect));
+			if (UScrollBoxSlot* EffectSlot = Cast<UScrollBoxSlot>(ActiveEffectsScrollBox->AddChild(EffectEntry)))
+			{
+				EffectSlot->SetPadding(ActiveEffectEntryPadding);
+				EffectSlot->SetHorizontalAlignment(ActiveEffectEntryHorizontalAlignment);
+				EffectSlot->SetVerticalAlignment(ActiveEffectEntryVerticalAlignment);
+			}
 		}
+	}
 
-		EffectEntry->SetActiveEffectText(GetActiveEffectNameText(*ActiveEffect), GetActiveEffectDurationText(*ActiveEffect));
-		if (UScrollBoxSlot* EffectSlot = Cast<UScrollBoxSlot>(ActiveEffectsScrollBox->AddChild(EffectEntry)))
+	if (IsValid(AbilitySystemComponent))
+	{
+		const TArray<FActiveGameplayEffectHandle> ActiveEffectHandles = AbilitySystemComponent->GetActiveEffects(FGameplayEffectQuery());
+		for (const FActiveGameplayEffectHandle& ActiveEffectHandle : ActiveEffectHandles)
 		{
-			EffectSlot->SetPadding(ActiveEffectEntryPadding);
-			EffectSlot->SetHorizontalAlignment(ActiveEffectEntryHorizontalAlignment);
-			EffectSlot->SetVerticalAlignment(ActiveEffectEntryVerticalAlignment);
+			const FActiveGameplayEffect* ActiveEffect = AbilitySystemComponent->GetActiveGameplayEffect(ActiveEffectHandle);
+			if (!ActiveEffect || !ActiveEffect->Spec.Def)
+			{
+				continue;
+			}
+
+			UProtoActiveEffectEntry* EffectEntry = CreateWidget<UProtoActiveEffectEntry>(GetOwningPlayer(), ActiveEffectEntryClass);
+			if (!IsValid(EffectEntry))
+			{
+				continue;
+			}
+
+			EffectEntry->SetActiveEffectText(GetActiveEffectNameText(*ActiveEffect), GetActiveEffectDurationText(*ActiveEffect));
+			if (UScrollBoxSlot* EffectSlot = Cast<UScrollBoxSlot>(ActiveEffectsScrollBox->AddChild(EffectEntry)))
+			{
+				EffectSlot->SetPadding(ActiveEffectEntryPadding);
+				EffectSlot->SetHorizontalAlignment(ActiveEffectEntryHorizontalAlignment);
+				EffectSlot->SetVerticalAlignment(ActiveEffectEntryVerticalAlignment);
+			}
 		}
 	}
 }
@@ -146,6 +177,31 @@ void UProtoConditionMenu::BindConditionComponent(UProtoConditionComponent* NewCo
 	if (IsValid(ConditionComponent))
 	{
 		ConditionComponent->OnConditionChanged.AddUniqueDynamic(this, &ThisClass::HandleConditionChanged);
+	}
+}
+
+void UProtoConditionMenu::HandleActiveEffectsChanged()
+{
+	RefreshActiveEffects();
+}
+
+void UProtoConditionMenu::BindActiveEffectComponent(UProtoActiveEffectComponent* NewActiveEffectComponent)
+{
+	if (ActiveEffectComponent == NewActiveEffectComponent)
+	{
+		return;
+	}
+
+	if (IsValid(ActiveEffectComponent))
+	{
+		ActiveEffectComponent->OnActiveEffectsChanged.RemoveDynamic(this, &ThisClass::HandleActiveEffectsChanged);
+	}
+
+	ActiveEffectComponent = NewActiveEffectComponent;
+
+	if (IsValid(ActiveEffectComponent))
+	{
+		ActiveEffectComponent->OnActiveEffectsChanged.AddUniqueDynamic(this, &ThisClass::HandleActiveEffectsChanged);
 	}
 }
 
@@ -193,4 +249,11 @@ FText UProtoConditionMenu::GetActiveEffectDurationText(const FActiveGameplayEffe
 	return FText::Format(
 		NSLOCTEXT("ProtoConditionMenu", "TimedActiveEffectDuration", "{0}s"),
 		FText::AsNumber(FMath::Max(0, FMath::CeilToInt(RemainingTime))));
+}
+
+FText UProtoConditionMenu::GetRpgActiveEffectDurationText(const FProtoActiveEffect& ActiveEffect) const
+{
+	return FText::Format(
+		NSLOCTEXT("ProtoConditionMenu", "TimedRpgActiveEffectDuration", "{0}h"),
+		FText::AsNumber(FMath::Max(0, FMath::CeilToInt(ActiveEffect.RemainingHours))));
 }

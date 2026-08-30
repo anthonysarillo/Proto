@@ -72,6 +72,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Effects")
 	TArray<FProtoProvisionTalentEffect> TalentEffects;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Effects", meta=(ClampMin="0"))
+	float EffectDurationHours = 0.f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Effects")
 	TArray<TSubclassOf<UGameplayEffect>> GameplayEffects;
 

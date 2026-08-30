@@ -9,6 +9,7 @@
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Player/Components/ProtoAppearanceComponent.h"
+#include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Characters/Player/Components/ProtoPlayerCameraComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
@@ -1294,6 +1295,11 @@ bool AProtoPlayerController::AdvancePlayerTime(int32 Hours, bool bSleeping)
 	}
 
 	ConditionComponent->AdvanceTimeHours(static_cast<float>(ClampedHours), bSleeping);
+	if (UProtoActiveEffectComponent* ActiveEffectComponent = ProtoPlayerState->GetActiveEffectComponent())
+	{
+		ActiveEffectComponent->AdvanceActiveEffectsHours(static_cast<float>(ClampedHours));
+	}
+
 	return true;
 }
 

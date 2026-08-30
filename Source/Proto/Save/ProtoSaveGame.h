@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
+#include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 #include "Characters/Player/Components/ProtoChallengeComponent.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
 #include "Characters/Player/Components/ProtoAppearanceComponent.h"
@@ -47,6 +48,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Condition")
 	FProtoSavedConditionState ConditionState;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Active Effect")
+	FProtoSavedActiveEffectState ActiveEffectState;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Human")
 	FProtoSavedHumanState HumanState;
