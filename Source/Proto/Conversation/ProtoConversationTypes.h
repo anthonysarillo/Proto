@@ -3,9 +3,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Data/Rewards/ProtoRewardTypes.h"
 #include "GameplayTagContainer.h"
+#include "Types/ProtoCheckTypes.h"
 #include "ProtoConversationTypes.generated.h"
 
 class UProtoEventData;
@@ -179,23 +179,29 @@ struct FProtoConversationTopic
 	FProtoConversationConditions Conditions;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks")
-	bool bRequiresHumanCheck = false;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks", meta=(EditCondition="bRequiresHumanCheck||bRequiresTalentCheck"))
-	bool bDisableWhenChecksFail = true;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks", meta=(EditCondition="bRequiresHumanCheck"))
-	EProtoHumanAttribute RequiredHumanAttribute = EProtoHumanAttribute::Muscle;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks", meta=(EditCondition="bRequiresHumanCheck", ClampMin="1", ClampMax="10"))
-	int32 RequiredHumanValue = 1;
+	TArray<FProtoHumanCheck> HumanChecks;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks")
+	TArray<FProtoTalentCheck> TalentChecks;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks")
+	bool bDisableWhenChecksFail = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks|Legacy")
+	bool bRequiresHumanCheck = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks|Legacy", meta=(EditCondition="bRequiresHumanCheck"))
+	EProtoHumanAttribute RequiredHumanAttribute = EProtoHumanAttribute::Muscle;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks|Legacy", meta=(EditCondition="bRequiresHumanCheck", ClampMin="1", ClampMax="10"))
+	int32 RequiredHumanValue = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks|Legacy")
 	bool bRequiresTalentCheck = false;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks", meta=(EditCondition="bRequiresTalentCheck"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks|Legacy", meta=(EditCondition="bRequiresTalentCheck"))
 	TObjectPtr<UProtoTalentData> RequiredTalent = nullptr;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks", meta=(EditCondition="bRequiresTalentCheck", ClampMin="1", ClampMax="100"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Checks|Legacy", meta=(EditCondition="bRequiresTalentCheck", ClampMin="1", ClampMax="100"))
 	int32 RequiredTalentValue = 1;
 };

@@ -56,6 +56,17 @@ TArray<FText> UProtoConversationData::ValidateData() const
 				FText::FromName(Topic.TopicId)));
 		}
 
+		for (int32 CheckIndex = 0; CheckIndex < Topic.HumanChecks.Num(); ++CheckIndex)
+		{
+			if (Topic.HumanChecks[CheckIndex].RequiredValue < 1)
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoConversationValidation", "InvalidHumanCheckArrayValue", "Topic {0} HumanChecks[{1}] requires a value of at least 1."),
+					FText::FromName(Topic.TopicId),
+					FText::AsNumber(CheckIndex)));
+			}
+		}
+
 		if (Topic.bRequiresTalentCheck)
 		{
 			if (!IsValid(Topic.RequiredTalent))
@@ -70,6 +81,26 @@ TArray<FText> UProtoConversationData::ValidateData() const
 				Warnings.Add(FText::Format(
 					NSLOCTEXT("ProtoConversationValidation", "InvalidTalentCheckValue", "Topic {0} has a Talent check with no required value."),
 					FText::FromName(Topic.TopicId)));
+			}
+		}
+
+		for (int32 CheckIndex = 0; CheckIndex < Topic.TalentChecks.Num(); ++CheckIndex)
+		{
+			const FProtoTalentCheck& TalentCheck = Topic.TalentChecks[CheckIndex];
+			if (!IsValid(TalentCheck.TalentData))
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoConversationValidation", "MissingTalentCheckArrayData", "Topic {0} TalentChecks[{1}] has no TalentData."),
+					FText::FromName(Topic.TopicId),
+					FText::AsNumber(CheckIndex)));
+			}
+
+			if (TalentCheck.RequiredValue < 1)
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoConversationValidation", "InvalidTalentCheckArrayValue", "Topic {0} TalentChecks[{1}] requires a value of at least 1."),
+					FText::FromName(Topic.TopicId),
+					FText::AsNumber(CheckIndex)));
 			}
 		}
 

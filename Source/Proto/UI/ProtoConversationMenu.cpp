@@ -43,6 +43,18 @@ bool AreQuestDataEquivalent(const UProtoQuestData* LeftQuestData, const UProtoQu
 		&& LeftQuestData->QuestId != NAME_None
 		&& LeftQuestData->QuestId == RightQuestData->QuestId;
 }
+
+FText GetTalentDisplayName(const UProtoTalentData* TalentData)
+{
+	if (!IsValid(TalentData))
+	{
+		return NSLOCTEXT("ProtoConversation", "TalentFallbackName", "Talent");
+	}
+
+	return TalentData->DisplayName.IsEmpty()
+		? FText::FromName(TalentData->TalentId)
+		: TalentData->DisplayName;
+}
 }
 
 void UProtoConversationResponseEntry::NativeOnInitialized()
@@ -82,42 +94,71 @@ void UProtoConversationResponseEntry::SetResponseTopic(const FProtoConversationT
 
 FText UProtoConversationResponseEntry::BuildHumanCheckText(const FProtoConversationTopic& Topic, const UProtoHumanComponent* HumanComponent) const
 {
-	if (!Topic.bRequiresHumanCheck)
+	TArray<FText> CheckParts;
+	for (const FProtoHumanCheck& HumanCheck : Topic.HumanChecks)
 	{
-		return FText::GetEmpty();
+		const int32 CurrentValue = IsValid(HumanComponent)
+			? HumanComponent->GetEffectiveValue(HumanCheck.HumanAttribute)
+			: 0;
+
+		CheckParts.Add(FText::Format(
+			NSLOCTEXT("ProtoConversation", "HumanCheckFormat", "[{0} {1}/{2}]"),
+			GetHumanAttributeDisplayName(HumanCheck.HumanAttribute),
+			FText::AsNumber(CurrentValue),
+			FText::AsNumber(HumanCheck.RequiredValue)));
 	}
 
-	const int32 CurrentValue = IsValid(HumanComponent)
-		? HumanComponent->GetEffectiveValue(Topic.RequiredHumanAttribute)
-		: 0;
+	if (Topic.bRequiresHumanCheck)
+	{
+		const int32 CurrentValue = IsValid(HumanComponent)
+			? HumanComponent->GetEffectiveValue(Topic.RequiredHumanAttribute)
+			: 0;
 
-	return FText::Format(
-		NSLOCTEXT("ProtoConversation", "HumanCheckFormat", "[{0} {1}/{2}]"),
-		GetHumanAttributeDisplayName(Topic.RequiredHumanAttribute),
-		FText::AsNumber(CurrentValue),
-		FText::AsNumber(Topic.RequiredHumanValue));
+		CheckParts.Add(FText::Format(
+			NSLOCTEXT("ProtoConversation", "LegacyHumanCheckFormat", "[{0} {1}/{2}]"),
+			GetHumanAttributeDisplayName(Topic.RequiredHumanAttribute),
+			FText::AsNumber(CurrentValue),
+			FText::AsNumber(Topic.RequiredHumanValue)));
+	}
+
+	return FText::Join(NSLOCTEXT("ProtoConversation", "CheckTextSeparator", " "), CheckParts);
 }
 
 FText UProtoConversationResponseEntry::BuildTalentCheckText(const FProtoConversationTopic& Topic, const UProtoTalentComponent* TalentComponent) const
 {
-	if (!Topic.bRequiresTalentCheck || !IsValid(Topic.RequiredTalent))
+	TArray<FText> CheckParts;
+	for (const FProtoTalentCheck& TalentCheck : Topic.TalentChecks)
 	{
-		return FText::GetEmpty();
+		if (!IsValid(TalentCheck.TalentData))
+		{
+			continue;
+		}
+
+		const int32 CurrentValue = IsValid(TalentComponent)
+			? TalentComponent->GetTalentValue(TalentCheck.TalentData)
+			: 0;
+
+		CheckParts.Add(FText::Format(
+			NSLOCTEXT("ProtoConversation", "TalentCheckFormat", "[{0} {1}/{2}]"),
+			GetTalentDisplayName(TalentCheck.TalentData),
+			FText::AsNumber(CurrentValue),
+			FText::AsNumber(TalentCheck.RequiredValue)));
 	}
 
-	const int32 CurrentValue = IsValid(TalentComponent)
-		? TalentComponent->GetTalentValue(Topic.RequiredTalent)
-		: 0;
+	if (Topic.bRequiresTalentCheck && IsValid(Topic.RequiredTalent))
+	{
+		const int32 CurrentValue = IsValid(TalentComponent)
+			? TalentComponent->GetTalentValue(Topic.RequiredTalent)
+			: 0;
 
-	const FText TalentName = Topic.RequiredTalent->DisplayName.IsEmpty()
-		? FText::FromName(Topic.RequiredTalent->TalentId)
-		: Topic.RequiredTalent->DisplayName;
+		CheckParts.Add(FText::Format(
+			NSLOCTEXT("ProtoConversation", "LegacyTalentCheckFormat", "[{0} {1}/{2}]"),
+			GetTalentDisplayName(Topic.RequiredTalent),
+			FText::AsNumber(CurrentValue),
+			FText::AsNumber(Topic.RequiredTalentValue)));
+	}
 
-	return FText::Format(
-		NSLOCTEXT("ProtoConversation", "TalentCheckFormat", "[{0} {1}/{2}]"),
-		TalentName,
-		FText::AsNumber(CurrentValue),
-		FText::AsNumber(Topic.RequiredTalentValue));
+	return FText::Join(NSLOCTEXT("ProtoConversation", "CheckTextSeparator", " "), CheckParts);
 }
 
 bool UProtoConversationResponseEntry::CanSelectResponse(const FProtoConversationTopic& Topic, const UProtoHumanComponent* HumanComponent, const UProtoTalentComponent* TalentComponent, bool bAlreadySelected) const
@@ -132,12 +173,34 @@ bool UProtoConversationResponseEntry::CanSelectResponse(const FProtoConversation
 		return true;
 	}
 
+	for (const FProtoHumanCheck& HumanCheck : Topic.HumanChecks)
+	{
+		const int32 CurrentHumanValue = IsValid(HumanComponent)
+			? HumanComponent->GetEffectiveValue(HumanCheck.HumanAttribute)
+			: 0;
+		if (CurrentHumanValue < HumanCheck.RequiredValue)
+		{
+			return false;
+		}
+	}
+
 	if (Topic.bRequiresHumanCheck)
 	{
 		const int32 CurrentHumanValue = IsValid(HumanComponent)
 			? HumanComponent->GetEffectiveValue(Topic.RequiredHumanAttribute)
 			: 0;
 		if (CurrentHumanValue < Topic.RequiredHumanValue)
+		{
+			return false;
+		}
+	}
+
+	for (const FProtoTalentCheck& TalentCheck : Topic.TalentChecks)
+	{
+		const int32 CurrentTalentValue = IsValid(TalentComponent) && IsValid(TalentCheck.TalentData)
+			? TalentComponent->GetTalentValue(TalentCheck.TalentData)
+			: 0;
+		if (CurrentTalentValue < TalentCheck.RequiredValue)
 		{
 			return false;
 		}
@@ -462,12 +525,34 @@ bool UProtoConversationMenu::CanSelectResponse(const FProtoConversationTopic& Re
 		? ProtoPlayerState->GetTalentComponent()
 		: nullptr;
 
+	for (const FProtoHumanCheck& HumanCheck : ResponseTopic.HumanChecks)
+	{
+		const int32 CurrentHumanValue = IsValid(HumanComponent)
+			? HumanComponent->GetEffectiveValue(HumanCheck.HumanAttribute)
+			: 0;
+		if (CurrentHumanValue < HumanCheck.RequiredValue)
+		{
+			return false;
+		}
+	}
+
 	if (ResponseTopic.bRequiresHumanCheck)
 	{
 		const int32 CurrentHumanValue = IsValid(HumanComponent)
 			? HumanComponent->GetEffectiveValue(ResponseTopic.RequiredHumanAttribute)
 			: 0;
 		if (CurrentHumanValue < ResponseTopic.RequiredHumanValue)
+		{
+			return false;
+		}
+	}
+
+	for (const FProtoTalentCheck& TalentCheck : ResponseTopic.TalentChecks)
+	{
+		const int32 CurrentTalentValue = IsValid(TalentComponent) && IsValid(TalentCheck.TalentData)
+			? TalentComponent->GetTalentValue(TalentCheck.TalentData)
+			: 0;
+		if (CurrentTalentValue < TalentCheck.RequiredValue)
 		{
 			return false;
 		}

@@ -5,11 +5,13 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "GameplayTagContainer.h"
+#include "Types/ProtoCheckTypes.h"
 #include "ProtoAccessComponent.generated.h"
 
 class UProtoAccessData;
 class UProtoItemData;
 class UProtoTalentData;
+struct FProtoCheckRoute;
 
 USTRUCT(BlueprintType)
 struct FProtoAccessResult
@@ -115,7 +117,10 @@ private:
 	bool bUnlocked = false;
 
 	bool HasKey(AActor* AccessingActor, const UProtoItemData* KeyItem) const;
+	int32 GetHumanValue(AActor* AccessingActor, EProtoHumanAttribute HumanAttribute) const;
 	int32 GetTalentValue(AActor* AccessingActor, const UProtoTalentData* TalentData) const;
+	bool PassesAccessRoutes(AActor* AccessingActor, FText& OutFailureMessage) const;
+	bool PassesCheckRoute(AActor* AccessingActor, const FProtoCheckRoute& CheckRoute) const;
 	bool PassesHumanCheck(AActor* AccessingActor, FText& OutFailureMessage) const;
 	bool PassesTalentCheck(AActor* AccessingActor, FText& OutFailureMessage) const;
 	void RecordAccessEvent(AActor* AccessingActor, UProtoAccessData* SourceAccessData, bool bIllegalEvent) const;

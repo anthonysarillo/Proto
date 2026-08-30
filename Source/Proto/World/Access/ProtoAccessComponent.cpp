@@ -257,6 +257,15 @@ bool UProtoAccessComponent::CanAttemptLock(AActor* AccessingActor, FText& OutFai
 		return true;
 	}
 
+	if (!AccessData->AccessRoutes.IsEmpty())
+	{
+		FText RouteFailureMessage;
+		if (PassesAccessRoutes(AccessingActor, RouteFailureMessage))
+		{
+			return true;
+		}
+	}
+
 	if (IsValid(AccessData->LockpickItem) && !HasKey(AccessingActor, AccessData->LockpickItem))
 	{
 		OutFailureMessage = NSLOCTEXT("ProtoAccess", "MissingLockpick", "Requires a lockpick.");
@@ -311,6 +320,11 @@ FProtoAccessResult UProtoAccessComponent::TryAccess(AActor* AccessingActor)
 			Result.bUnlockedByKey = true;
 			Result.Message = NSLOCTEXT("ProtoAccess", "UnlockedWithKey", "Unlocked.");
 		}
+		else if (!AccessData->AccessRoutes.IsEmpty() && PassesAccessRoutes(AccessingActor, Result.Message))
+		{
+			Unlock(AccessingActor, true);
+			Result.Message = NSLOCTEXT("ProtoAccess", "UnlockedByAccessRoute", "Unlocked.");
+		}
 		else
 		{
 			FText LockFailureMessage;
@@ -322,7 +336,9 @@ FProtoAccessResult UProtoAccessComponent::TryAccess(AActor* AccessingActor)
 	}
 
 	FText RequirementFailure;
-	if (!PassesHumanCheck(AccessingActor, RequirementFailure) || !PassesTalentCheck(AccessingActor, RequirementFailure))
+	if (!PassesAccessRoutes(AccessingActor, RequirementFailure)
+		|| !PassesHumanCheck(AccessingActor, RequirementFailure)
+		|| !PassesTalentCheck(AccessingActor, RequirementFailure))
 	{
 		Result.bAllowed = false;
 		Result.Message = RequirementFailure;
@@ -384,12 +400,60 @@ bool UProtoAccessComponent::HasKey(AActor* AccessingActor, const UProtoItemData*
 	return InventoryComponent->GetInventoryEntry(const_cast<UProtoItemData*>(KeyItem), InventoryEntry) && InventoryEntry.Quantity > 0;
 }
 
+int32 UProtoAccessComponent::GetHumanValue(AActor* AccessingActor, EProtoHumanAttribute HumanAttribute) const
+{
+	const AProtoCharacter* Character = Cast<AProtoCharacter>(AccessingActor);
+	const AProtoPlayerState* PlayerState = IsValid(Character) ? Character->GetPlayerState<AProtoPlayerState>() : nullptr;
+	const UProtoHumanComponent* HumanComponent = IsValid(PlayerState) ? PlayerState->GetHumanComponent() : nullptr;
+	return IsValid(HumanComponent) ? HumanComponent->GetEffectiveValue(HumanAttribute) : 0;
+}
+
 int32 UProtoAccessComponent::GetTalentValue(AActor* AccessingActor, const UProtoTalentData* TalentData) const
 {
 	const AProtoCharacter* Character = Cast<AProtoCharacter>(AccessingActor);
 	const AProtoPlayerState* PlayerState = IsValid(Character) ? Character->GetPlayerState<AProtoPlayerState>() : nullptr;
 	const UProtoTalentComponent* TalentComponent = IsValid(PlayerState) ? PlayerState->GetTalentComponent() : nullptr;
 	return IsValid(TalentComponent) ? TalentComponent->GetTalentValue(TalentData) : 0;
+}
+
+bool UProtoAccessComponent::PassesAccessRoutes(AActor* AccessingActor, FText& OutFailureMessage) const
+{
+	if (!IsValid(AccessData) || AccessData->AccessRoutes.IsEmpty())
+	{
+		return true;
+	}
+
+	for (const FProtoCheckRoute& AccessRoute : AccessData->AccessRoutes)
+	{
+		if (PassesCheckRoute(AccessingActor, AccessRoute))
+		{
+			return true;
+		}
+	}
+
+	OutFailureMessage = NSLOCTEXT("ProtoAccess", "AccessRouteRequirementFailed", "You do not meet the requirements.");
+	return false;
+}
+
+bool UProtoAccessComponent::PassesCheckRoute(AActor* AccessingActor, const FProtoCheckRoute& CheckRoute) const
+{
+	for (const FProtoHumanCheck& HumanCheck : CheckRoute.HumanChecks)
+	{
+		if (GetHumanValue(AccessingActor, HumanCheck.HumanAttribute) < HumanCheck.RequiredValue)
+		{
+			return false;
+		}
+	}
+
+	for (const FProtoTalentCheck& TalentCheck : CheckRoute.TalentChecks)
+	{
+		if (!IsValid(TalentCheck.TalentData) || GetTalentValue(AccessingActor, TalentCheck.TalentData) < TalentCheck.RequiredValue)
+		{
+			return false;
+		}
+	}
+
+	return !CheckRoute.HumanChecks.IsEmpty() || !CheckRoute.TalentChecks.IsEmpty();
 }
 
 bool UProtoAccessComponent::PassesHumanCheck(AActor* AccessingActor, FText& OutFailureMessage) const

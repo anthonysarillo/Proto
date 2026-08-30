@@ -39,6 +39,48 @@ TArray<FText> UProtoAccessData::ValidateData() const
 		}
 	}
 
+	for (int32 RouteIndex = 0; RouteIndex < AccessRoutes.Num(); ++RouteIndex)
+	{
+		const FProtoCheckRoute& AccessRoute = AccessRoutes[RouteIndex];
+		if (AccessRoute.HumanChecks.IsEmpty() && AccessRoute.TalentChecks.IsEmpty())
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoAccessValidation", "EmptyAccessRoute", "AccessRoutes[{0}] has no HumanChecks or TalentChecks."),
+				FText::AsNumber(RouteIndex)));
+		}
+
+		for (int32 CheckIndex = 0; CheckIndex < AccessRoute.HumanChecks.Num(); ++CheckIndex)
+		{
+			if (AccessRoute.HumanChecks[CheckIndex].RequiredValue < 1)
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoAccessValidation", "InvalidRouteHumanRequirement", "AccessRoutes[{0}].HumanChecks[{1}] requires a value of at least 1."),
+					FText::AsNumber(RouteIndex),
+					FText::AsNumber(CheckIndex)));
+			}
+		}
+
+		for (int32 CheckIndex = 0; CheckIndex < AccessRoute.TalentChecks.Num(); ++CheckIndex)
+		{
+			const FProtoTalentCheck& TalentCheck = AccessRoute.TalentChecks[CheckIndex];
+			if (!IsValid(TalentCheck.TalentData))
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoAccessValidation", "MissingRouteTalentRequirement", "AccessRoutes[{0}].TalentChecks[{1}] has no TalentData."),
+					FText::AsNumber(RouteIndex),
+					FText::AsNumber(CheckIndex)));
+			}
+
+			if (TalentCheck.RequiredValue < 1)
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoAccessValidation", "InvalidRouteTalentRequirement", "AccessRoutes[{0}].TalentChecks[{1}] requires a value of at least 1."),
+					FText::AsNumber(RouteIndex),
+					FText::AsNumber(CheckIndex)));
+			}
+		}
+	}
+
 	if (bStartsLocked && bCanBeLockpicked)
 	{
 		if (LockDifficulty == EProtoLockDifficulty::None)
