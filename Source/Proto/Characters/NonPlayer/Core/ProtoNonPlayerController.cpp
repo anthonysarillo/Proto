@@ -660,7 +660,10 @@ void AProtoNonPlayerController::UpdateBehaviorBrain(float DeltaTime)
 
 	AProtoCharacter* TargetCharacter = CurrentBehaviorTarget.Get();
 	const bool bCanSenseCurrentTarget = CanSenseBehaviorTarget(TargetCharacter);
-	UpdatePlayerDetectionStatus(TargetCharacter, bCanSenseCurrentTarget);
+	if (TargetCharacter && TargetCharacter->IsA<AProtoPlayer>())
+	{
+		UpdatePlayerDetectionStatus(TargetCharacter, bCanSenseCurrentTarget);
+	}
 
 	if (bCanSenseCurrentTarget)
 	{
@@ -681,12 +684,11 @@ void AProtoNonPlayerController::UpdateBehaviorBrain(float DeltaTime)
 		CurrentBehaviorTarget = TargetCharacter;
 		if (IsValid(TargetCharacter))
 		{
-			UpdatePlayerDetectionStatus(TargetCharacter, true);
+			if (TargetCharacter->IsA<AProtoPlayer>())
+			{
+				UpdatePlayerDetectionStatus(TargetCharacter, true);
+			}
 			MarkTargetSeen(TargetCharacter);
-		}
-		else
-		{
-			UpdatePlayerDetectionStatus(nullptr, false);
 		}
 	}
 
@@ -905,7 +907,10 @@ void AProtoNonPlayerController::AlertNearbyAllies(AProtoCharacter* ThreatCharact
 
 void AProtoNonPlayerController::ClearBehaviorTargetAndMovement()
 {
-	UpdatePlayerDetectionStatus(CurrentBehaviorTarget.Get(), false);
+	if (AProtoCharacter* TargetCharacter = CurrentBehaviorTarget.Get(); IsValid(TargetCharacter) && TargetCharacter->IsA<AProtoPlayer>())
+	{
+		UpdatePlayerDetectionStatus(TargetCharacter, false);
+	}
 	CurrentBehaviorTarget.Reset();
 	LastKnownTargetLocation = FVector::ZeroVector;
 	LastSeenTargetTime = -1000.f;
