@@ -4,6 +4,9 @@
 
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Characters/Player/Components/ProtoTalentComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Data/Items/ProtoArmorData.h"
@@ -46,6 +49,17 @@ bool UProtoEquipmentComponent::EquipWeapon(UProtoWeaponData* WeaponData)
 		return false;
 	}
 
+	if (!MeetsWeaponEquipRequirements(WeaponData))
+	{
+		return false;
+	}
+
+	if (EquippedWeaponData != WeaponData)
+	{
+		ApplyEquipmentModifiers(EquippedWeaponData, -1);
+		ApplyEquipmentModifiers(WeaponData, 1);
+	}
+
 	EquippedWeaponData = WeaponData;
 	EquippedWeaponClipAmmo = WeaponData->UsesAmmo() && WeaponData->bStartWithFullClip ? WeaponData->Capacity : 0;
 	EquippedWeaponCondition = WeaponData->MaxCondition > 0.f
@@ -67,6 +81,17 @@ bool UProtoEquipmentComponent::EquipWeaponFromInventoryEntry(const FProtoInvento
 	if (!IsValid(WeaponData))
 	{
 		return false;
+	}
+
+	if (!MeetsWeaponEquipRequirements(WeaponData))
+	{
+		return false;
+	}
+
+	if (EquippedWeaponData != WeaponData)
+	{
+		ApplyEquipmentModifiers(EquippedWeaponData, -1);
+		ApplyEquipmentModifiers(WeaponData, 1);
 	}
 
 	EquippedWeaponData = WeaponData;
@@ -106,6 +131,7 @@ void UProtoEquipmentComponent::UnequipWeapon()
 		return;
 	}
 
+	ApplyEquipmentModifiers(EquippedWeaponData, -1);
 	EquippedWeaponData = nullptr;
 	EquippedWeaponClipAmmo = 0;
 	EquippedWeaponCondition = -1.f;
@@ -149,6 +175,20 @@ bool UProtoEquipmentComponent::EquipArmorFromInventoryEntry(const FProtoInventor
 		? FMath::Clamp(InventoryEntry.Condition >= 0.f ? InventoryEntry.Condition : ArmorData->StartingCondition, 0.f, ArmorData->MaxCondition)
 		: -1.f;
 
+	if (ArmorData->ArmorSlot == EProtoArmorSlot::None)
+	{
+		return false;
+	}
+
+	if (ArmorData->ArmorSlot == EProtoArmorSlot::Headwear && IsValid(EquippedFullBodyArmorData))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Equip armor failed: %s cannot be equipped while full body armor %s is equipped."),
+			*GetNameSafe(ArmorData),
+			*GetNameSafe(EquippedFullBodyArmorData));
+		return false;
+	}
+
+	ApplyAllEquippedArmorModifiers(-1);
 	switch (ArmorData->ArmorSlot)
 	{
 	case EProtoArmorSlot::Body:
@@ -159,13 +199,6 @@ bool UProtoEquipmentComponent::EquipArmorFromInventoryEntry(const FProtoInventor
 		break;
 
 	case EProtoArmorSlot::Headwear:
-		if (IsValid(EquippedFullBodyArmorData))
-		{
-			UE_LOG(LogTemp, Warning, TEXT("Equip armor failed: %s cannot be equipped while full body armor %s is equipped."),
-				*GetNameSafe(ArmorData),
-				*GetNameSafe(EquippedFullBodyArmorData));
-			return false;
-		}
 		EquippedHeadwearData = ArmorData;
 		EquippedHeadwearCondition = NewCondition;
 		break;
@@ -180,9 +213,11 @@ bool UProtoEquipmentComponent::EquipArmorFromInventoryEntry(const FProtoInventor
 		break;
 
 	default:
+		ApplyAllEquippedArmorModifiers(1);
 		return false;
 	}
 
+	ApplyAllEquippedArmorModifiers(1);
 	RefreshArmorAttributes();
 	RefreshArmorVisuals();
 	NotifyEquipmentChanged();
@@ -225,6 +260,7 @@ void UProtoEquipmentComponent::UnequipArmor(UProtoArmorData* ArmorData)
 
 	if (bChanged)
 	{
+		ApplyEquipmentModifiers(ArmorData, -1);
 		RefreshArmorAttributes();
 		RefreshArmorVisuals();
 		NotifyEquipmentChanged();
@@ -598,6 +634,135 @@ void UProtoEquipmentComponent::ApplySaveData(const FProtoSavedEquipmentState& Sa
 	RefreshArmorVisuals();
 	NotifyEquipmentChanged();
 	RefreshWeaponVisual(IsValid(OwningCharacter) ? OwningCharacter->IsWeaponReadyVisualActive() : false);
+}
+
+void UProtoEquipmentComponent::ApplyEquipmentModifiers(const UProtoWeaponData* WeaponData, int32 Sign)
+{
+	if (!IsValid(WeaponData) || Sign == 0 || !IsValid(OwningCharacter))
+	{
+		return;
+	}
+
+	AProtoPlayerState* ProtoPlayerState = nullptr;
+	if (const APawn* OwnerPawn = Cast<APawn>(OwningCharacter))
+	{
+		ProtoPlayerState = OwnerPawn->GetPlayerState<AProtoPlayerState>();
+	}
+
+	if (!IsValid(ProtoPlayerState))
+	{
+		return;
+	}
+
+	if (UProtoHumanComponent* HumanComponent = ProtoPlayerState->GetHumanComponent())
+	{
+		for (const FProtoHumanAttributeModifier& HumanModifier : WeaponData->HumanModifiers)
+		{
+			HumanComponent->AddModifierDelta(HumanModifier.HumanAttribute, HumanModifier.ModifierDelta * Sign);
+		}
+	}
+
+	if (UProtoTalentComponent* TalentComponent = ProtoPlayerState->GetTalentComponent())
+	{
+		for (const FProtoTalentModifier& TalentModifier : WeaponData->TalentModifiers)
+		{
+			TalentComponent->AddTalentModifierDelta(TalentModifier.TalentData, TalentModifier.ModifierDelta * Sign);
+		}
+	}
+}
+
+void UProtoEquipmentComponent::ApplyEquipmentModifiers(const UProtoArmorData* ArmorData, int32 Sign)
+{
+	if (!IsValid(ArmorData) || Sign == 0 || !IsValid(OwningCharacter))
+	{
+		return;
+	}
+
+	AProtoPlayerState* ProtoPlayerState = nullptr;
+	if (const APawn* OwnerPawn = Cast<APawn>(OwningCharacter))
+	{
+		ProtoPlayerState = OwnerPawn->GetPlayerState<AProtoPlayerState>();
+	}
+
+	if (!IsValid(ProtoPlayerState))
+	{
+		return;
+	}
+
+	if (UProtoHumanComponent* HumanComponent = ProtoPlayerState->GetHumanComponent())
+	{
+		for (const FProtoHumanAttributeModifier& HumanModifier : ArmorData->HumanModifiers)
+		{
+			HumanComponent->AddModifierDelta(HumanModifier.HumanAttribute, HumanModifier.ModifierDelta * Sign);
+		}
+	}
+
+	if (UProtoTalentComponent* TalentComponent = ProtoPlayerState->GetTalentComponent())
+	{
+		for (const FProtoTalentModifier& TalentModifier : ArmorData->TalentModifiers)
+		{
+			TalentComponent->AddTalentModifierDelta(TalentModifier.TalentData, TalentModifier.ModifierDelta * Sign);
+		}
+	}
+}
+
+void UProtoEquipmentComponent::ApplyAllEquippedArmorModifiers(int32 Sign)
+{
+	if (IsValid(EquippedFullBodyArmorData))
+	{
+		ApplyEquipmentModifiers(EquippedFullBodyArmorData, Sign);
+		return;
+	}
+
+	ApplyEquipmentModifiers(EquippedBodyArmorData, Sign);
+	ApplyEquipmentModifiers(EquippedHeadwearData, Sign);
+}
+
+bool UProtoEquipmentComponent::MeetsWeaponEquipRequirements(const UProtoWeaponData* WeaponData) const
+{
+	if (!IsValid(WeaponData) || !IsValid(OwningCharacter))
+	{
+		return false;
+	}
+
+	const APawn* OwnerPawn = Cast<APawn>(OwningCharacter);
+	if (!IsValid(OwnerPawn) || !OwnerPawn->IsPlayerControlled())
+	{
+		return true;
+	}
+
+	const AProtoPlayerState* ProtoPlayerState = OwnerPawn->GetPlayerState<AProtoPlayerState>();
+	if (!IsValid(ProtoPlayerState))
+	{
+		return true;
+	}
+
+	if (WeaponData->RequiredMuscle > 0)
+	{
+		const UProtoHumanComponent* HumanComponent = ProtoPlayerState->GetHumanComponent();
+		if (!IsValid(HumanComponent) || HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Muscle) < WeaponData->RequiredMuscle)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Equip weapon failed: %s requires Muscle %d."),
+				*GetNameSafe(WeaponData),
+				WeaponData->RequiredMuscle);
+			return false;
+		}
+	}
+
+	if (!WeaponData->RequiredTalentId.IsNone() && WeaponData->RequiredTalentValue > 0)
+	{
+		const UProtoTalentComponent* TalentComponent = ProtoPlayerState->GetTalentComponent();
+		if (!IsValid(TalentComponent) || TalentComponent->GetTalentValueById(WeaponData->RequiredTalentId) < WeaponData->RequiredTalentValue)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Equip weapon failed: %s requires talent %s %d."),
+				*GetNameSafe(WeaponData),
+				*WeaponData->RequiredTalentId.ToString(),
+				WeaponData->RequiredTalentValue);
+			return false;
+		}
+	}
+
+	return true;
 }
 
 void UProtoEquipmentComponent::NotifyEquippedWeaponChanged()

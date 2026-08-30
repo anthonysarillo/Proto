@@ -78,6 +78,9 @@ public:
 	void SetModifier(EProtoHumanAttribute HumanAttribute, int32 NewModifier);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Human")
+	void AddModifierDelta(EProtoHumanAttribute HumanAttribute, int32 ModifierDelta);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Human")
 	FProtoSavedHumanState MakeSaveData() const;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Human")

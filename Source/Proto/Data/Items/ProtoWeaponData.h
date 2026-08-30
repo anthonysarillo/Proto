@@ -6,6 +6,7 @@
 #include "Data/Items/ProtoItemData.h"
 #include "Types/ProtoAnimationTypes.h"
 #include "Types/ProtoItemTypes.h"
+#include "Types/ProtoStatModifierTypes.h"
 #include "ProtoWeaponData.generated.h"
 
 class UAnimMontage;
@@ -94,6 +95,12 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Requirements", meta=(ClampMin="0", ClampMax="10"))
 	int32 RequiredMuscle = 0;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Equip Effects")
+	TArray<FProtoHumanAttributeModifier> HumanModifiers;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Equip Effects")
+	TArray<FProtoTalentModifier> TalentModifiers;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Visual")
 	FName HolsteredSocketName = NAME_None;

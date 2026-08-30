@@ -112,6 +112,9 @@ private:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Perk", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	int32 LastRewardedEvenLevel = 0;
 
+	UPROPERTY(Transient)
+	TMap<TObjectPtr<UProtoPerkData>, int32> AppliedModifierRanks;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Level Up", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	int32 PerkPointsPerEvenLevel = 1;
 
@@ -131,5 +134,7 @@ private:
 	void SortPerks();
 	int32 FindPerkIndex(const UProtoPerkData* PerkData) const;
 	bool MeetsRequirements(const UProtoPerkData* PerkData) const;
+	void SyncPerkModifiers();
+	void ApplyPerkModifierDelta(UProtoPerkData* PerkData, int32 RankDelta);
 	void BroadcastPerkStateChanged();
 };

@@ -6,6 +6,7 @@
 #include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Combat/ProtoDamageTypes.h"
 #include "Engine/DataAsset.h"
+#include "Types/ProtoStatModifierTypes.h"
 #include "ProtoPerkData.generated.h"
 
 class UProtoTalentData;
@@ -72,4 +73,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Effects")
 	FProtoDamageModifierData DamageModifierPerRank;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Effects")
+	TArray<FProtoHumanAttributeModifier> HumanModifiersPerRank;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Effects")
+	TArray<FProtoTalentModifier> TalentModifiersPerRank;
 };

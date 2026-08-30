@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Types/ProtoItemTypes.h"
+#include "Types/ProtoStatModifierTypes.h"
 #include "ProtoArmorData.generated.h"
 
 UCLASS(BlueprintType)
@@ -40,6 +41,12 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Condition", meta=(ClampMin="0"))
 	float ConditionLossPerDamagePoint = 0.02f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Equip Effects")
+	TArray<FProtoHumanAttributeModifier> HumanModifiers;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Equip Effects")
+	TArray<FProtoTalentModifier> TalentModifiers;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Visual")
 	FName EquippedSocketName = NAME_None;

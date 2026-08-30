@@ -39,6 +39,23 @@ void UProtoHumanComponent::SetModifier(EProtoHumanAttribute HumanAttribute, int3
 	OnHumanAttributesChanged.Broadcast();
 }
 
+void UProtoHumanComponent::AddModifierDelta(EProtoHumanAttribute HumanAttribute, int32 ModifierDelta)
+{
+	if (ModifierDelta == 0)
+	{
+		return;
+	}
+
+	FProtoHumanAttributeValue& AttributeValue = GetMutableAttributeValue(HumanAttribute);
+	const int32 OldModifier = AttributeValue.Modifier;
+	AttributeValue.Modifier += ModifierDelta;
+	ClampAttributeValue(AttributeValue);
+	if (AttributeValue.Modifier != OldModifier)
+	{
+		OnHumanAttributesChanged.Broadcast();
+	}
+}
+
 FProtoSavedHumanState UProtoHumanComponent::MakeSaveData() const
 {
 	FProtoSavedHumanState SaveData;

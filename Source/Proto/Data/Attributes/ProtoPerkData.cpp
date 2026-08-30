@@ -38,5 +38,32 @@ TArray<FText> UProtoPerkData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "MissingTalentRequirementData", "Talent requirement has a required value but no TalentData."));
 	}
 
+	for (int32 Index = 0; Index < HumanModifiersPerRank.Num(); ++Index)
+	{
+		if (HumanModifiersPerRank[Index].ModifierDelta == 0)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoPerkData", "EmptyHumanModifier", "HumanModifiersPerRank[{0}] has no ModifierDelta."),
+				FText::AsNumber(Index)));
+		}
+	}
+
+	for (int32 Index = 0; Index < TalentModifiersPerRank.Num(); ++Index)
+	{
+		if (!IsValid(TalentModifiersPerRank[Index].TalentData))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoPerkData", "MissingTalentModifierData", "TalentModifiersPerRank[{0}] has no TalentData."),
+				FText::AsNumber(Index)));
+		}
+
+		if (TalentModifiersPerRank[Index].ModifierDelta == 0)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoPerkData", "EmptyTalentModifier", "TalentModifiersPerRank[{0}] has no ModifierDelta."),
+				FText::AsNumber(Index)));
+		}
+	}
+
 	return Warnings;
 }

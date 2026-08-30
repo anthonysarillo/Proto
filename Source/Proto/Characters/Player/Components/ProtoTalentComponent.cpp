@@ -48,7 +48,13 @@ void UProtoTalentComponent::InitializeTalentDependencies(UProtoProgressionCompon
 int32 UProtoTalentComponent::GetTalentValue(const UProtoTalentData* TalentData) const
 {
 	const int32 TalentIndex = FindTalentIndex(TalentData);
-	return Talents.IsValidIndex(TalentIndex) ? Talents[TalentIndex].Value : 0;
+	return Talents.IsValidIndex(TalentIndex) ? FMath::Clamp(Talents[TalentIndex].Value + Talents[TalentIndex].Modifier, 5, 100) : 0;
+}
+
+int32 UProtoTalentComponent::GetTalentModifier(const UProtoTalentData* TalentData) const
+{
+	const int32 TalentIndex = FindTalentIndex(TalentData);
+	return Talents.IsValidIndex(TalentIndex) ? Talents[TalentIndex].Modifier : 0;
 }
 
 int32 UProtoTalentComponent::GetTalentValueById(FName TalentId) const
@@ -62,7 +68,7 @@ int32 UProtoTalentComponent::GetTalentValueById(FName TalentId) const
 	{
 		if (IsValid(Talent.TalentData) && Talent.TalentData->TalentId == TalentId)
 		{
-			return Talent.Value;
+			return FMath::Clamp(Talent.Value + Talent.Modifier, 5, 100);
 		}
 	}
 
@@ -84,6 +90,33 @@ bool UProtoTalentComponent::SpendTalentPoint(UProtoTalentData* TalentData)
 
 	++Talents[TalentIndex].Value;
 	--AvailableTalentPoints;
+	BroadcastTalentStateChanged();
+	return true;
+}
+
+bool UProtoTalentComponent::AddTalentModifierDelta(UProtoTalentData* TalentData, int32 ModifierDelta)
+{
+	if (!IsValid(TalentData) || ModifierDelta == 0)
+	{
+		return false;
+	}
+
+	const int32 TalentIndex = FindTalentIndex(TalentData);
+	if (!Talents.IsValidIndex(TalentIndex))
+	{
+		return false;
+	}
+
+	const int32 OldModifier = Talents[TalentIndex].Modifier;
+	Talents[TalentIndex].Modifier = FMath::Clamp(
+		OldModifier + ModifierDelta,
+		5 - Talents[TalentIndex].Value,
+		100 - Talents[TalentIndex].Value);
+	if (Talents[TalentIndex].Modifier == OldModifier)
+	{
+		return false;
+	}
+
 	BroadcastTalentStateChanged();
 	return true;
 }
@@ -189,6 +222,7 @@ void UProtoTalentComponent::ApplySaveData(const FProtoSavedTalentState& SaveData
 		if (Talents.IsValidIndex(TalentIndex))
 		{
 			Talents[TalentIndex].Value = FMath::Clamp(SavedTalent.Value, 5, 100);
+			Talents[TalentIndex].Modifier = 0;
 		}
 	}
 
@@ -274,6 +308,7 @@ void UProtoTalentComponent::EnsureConfiguredTalents()
 		}
 
 		Talent.Value = FMath::Clamp(Talent.Value, 5, 100);
+		Talent.Modifier = FMath::Clamp(Talent.Modifier, 5 - Talent.Value, 100 - Talent.Value);
 	}
 
 	SortTalents();

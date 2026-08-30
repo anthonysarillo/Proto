@@ -2,6 +2,8 @@
 
 #include "Data/Items/ProtoWeaponData.h"
 
+#include "Data/Attributes/ProtoTalentData.h"
+
 UProtoWeaponData::UProtoWeaponData()
 {
 	ItemCategory = EProtoItemCategory::Weapon;
@@ -145,6 +147,33 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 	if (RequiredTalentValue > 0 && RequiredTalentId == NAME_None)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "TalentValueWithoutTalentId", "RequiredTalentValue is set but RequiredTalentId is None."));
+	}
+
+	for (int32 Index = 0; Index < HumanModifiers.Num(); ++Index)
+	{
+		if (HumanModifiers[Index].ModifierDelta == 0)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoWeaponValidation", "EmptyHumanModifier", "HumanModifiers[{0}] has no ModifierDelta."),
+				FText::AsNumber(Index)));
+		}
+	}
+
+	for (int32 Index = 0; Index < TalentModifiers.Num(); ++Index)
+	{
+		if (!IsValid(TalentModifiers[Index].TalentData))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoWeaponValidation", "MissingTalentModifierData", "TalentModifiers[{0}] has no TalentData."),
+				FText::AsNumber(Index)));
+		}
+
+		if (TalentModifiers[Index].ModifierDelta == 0)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoWeaponValidation", "EmptyTalentModifier", "TalentModifiers[{0}] has no ModifierDelta."),
+				FText::AsNumber(Index)));
+		}
 	}
 
 	if (WeaponAnimType != EProtoPlayerWeaponAnimType::Unarmed && !IsValid(WorldMesh))

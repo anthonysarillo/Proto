@@ -2,6 +2,8 @@
 
 #include "Data/Items/ProtoArmorData.h"
 
+#include "Data/Attributes/ProtoTalentData.h"
+
 UProtoArmorData::UProtoArmorData()
 {
 	ItemCategory = EProtoItemCategory::Armor;
@@ -49,6 +51,33 @@ TArray<FText> UProtoArmorData::ValidateData() const
 	if (ConditionLossPerDamagePoint < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoArmorValidation", "InvalidConditionLossPerDamagePoint", "ConditionLossPerDamagePoint cannot be negative."));
+	}
+
+	for (int32 Index = 0; Index < HumanModifiers.Num(); ++Index)
+	{
+		if (HumanModifiers[Index].ModifierDelta == 0)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoArmorValidation", "EmptyHumanModifier", "HumanModifiers[{0}] has no ModifierDelta."),
+				FText::AsNumber(Index)));
+		}
+	}
+
+	for (int32 Index = 0; Index < TalentModifiers.Num(); ++Index)
+	{
+		if (!IsValid(TalentModifiers[Index].TalentData))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoArmorValidation", "MissingTalentModifierData", "TalentModifiers[{0}] has no TalentData."),
+				FText::AsNumber(Index)));
+		}
+
+		if (TalentModifiers[Index].ModifierDelta == 0)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoArmorValidation", "EmptyTalentModifier", "TalentModifiers[{0}] has no ModifierDelta."),
+				FText::AsNumber(Index)));
+		}
 	}
 
 	if (IsValid(WorldMesh) && EquippedSocketName == NAME_None)

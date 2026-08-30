@@ -243,6 +243,10 @@ private:
 	void RefreshArmorVisualForData(UProtoArmorData* ArmorData, TObjectPtr<UStaticMeshComponent>& ArmorVisualComponent, FName ComponentName);
 	void ClearArmorVisual(UStaticMeshComponent* ArmorVisualComponent);
 	void RefreshArmorAttributes();
+	void ApplyEquipmentModifiers(const UProtoWeaponData* WeaponData, int32 Sign);
+	void ApplyEquipmentModifiers(const UProtoArmorData* ArmorData, int32 Sign);
+	void ApplyAllEquippedArmorModifiers(int32 Sign);
+	bool MeetsWeaponEquipRequirements(const UProtoWeaponData* WeaponData) const;
 	void SyncEquippedArmorConditionsFromInventory();
 	float GetArmorDamageResistanceMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const;
 	float GetArmorDamageThresholdMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const;

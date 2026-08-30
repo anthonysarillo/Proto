@@ -50,6 +50,7 @@ void UProtoPerkComponent::InitializePerkDependencies(UProtoProgressionComponent*
 		ProgressionComponent->OnPlayerLevelChanged.AddUniqueDynamic(this, &ThisClass::HandlePlayerLevelChanged);
 	}
 
+	SyncPerkModifiers();
 	BroadcastPerkStateChanged();
 }
 
@@ -115,6 +116,7 @@ bool UProtoPerkComponent::GrantPerkRank(UProtoPerkData* PerkData)
 
 	const int32 MaxRanks = IsValid(Perks[PerkIndex].PerkData) ? FMath::Max(1, Perks[PerkIndex].PerkData->MaxRanks) : 1;
 	Perks[PerkIndex].PurchasedRank = FMath::Clamp(Perks[PerkIndex].PurchasedRank + 1, 0, MaxRanks);
+	SyncPerkModifiers();
 	BroadcastPerkStateChanged();
 	return true;
 }
@@ -163,6 +165,7 @@ void UProtoPerkComponent::ApplySaveData(const FProtoSavedPerkState& SaveData)
 	}
 
 	SortPerks();
+	SyncPerkModifiers();
 	BroadcastPerkStateChanged();
 }
 
@@ -256,6 +259,57 @@ bool UProtoPerkComponent::MeetsRequirements(const UProtoPerkData* PerkData) cons
 	}
 
 	return true;
+}
+
+void UProtoPerkComponent::SyncPerkModifiers()
+{
+	if (!IsValid(HumanComponent) && !IsValid(TalentComponent))
+	{
+		return;
+	}
+
+	for (FProtoPerkState& Perk : Perks)
+	{
+		if (!IsValid(Perk.PerkData))
+		{
+			continue;
+		}
+
+		const int32 PurchasedRank = FMath::Clamp(Perk.PurchasedRank, 0, FMath::Max(1, Perk.PerkData->MaxRanks));
+		const int32 AppliedRank = AppliedModifierRanks.FindRef(Perk.PerkData);
+		const int32 RankDelta = PurchasedRank - AppliedRank;
+		if (RankDelta == 0)
+		{
+			continue;
+		}
+
+		ApplyPerkModifierDelta(Perk.PerkData, RankDelta);
+		AppliedModifierRanks.FindOrAdd(Perk.PerkData) = PurchasedRank;
+	}
+}
+
+void UProtoPerkComponent::ApplyPerkModifierDelta(UProtoPerkData* PerkData, int32 RankDelta)
+{
+	if (!IsValid(PerkData) || RankDelta == 0)
+	{
+		return;
+	}
+
+	if (IsValid(HumanComponent))
+	{
+		for (const FProtoHumanAttributeModifier& HumanModifier : PerkData->HumanModifiersPerRank)
+		{
+			HumanComponent->AddModifierDelta(HumanModifier.HumanAttribute, HumanModifier.ModifierDelta * RankDelta);
+		}
+	}
+
+	if (IsValid(TalentComponent))
+	{
+		for (const FProtoTalentModifier& TalentModifier : PerkData->TalentModifiersPerRank)
+		{
+			TalentComponent->AddTalentModifierDelta(TalentModifier.TalentData, TalentModifier.ModifierDelta * RankDelta);
+		}
+	}
 }
 
 void UProtoPerkComponent::BroadcastPerkStateChanged()

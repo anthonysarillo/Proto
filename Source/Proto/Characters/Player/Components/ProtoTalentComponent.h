@@ -20,6 +20,9 @@ struct FProtoTalentValue
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent", meta=(ClampMin="5", ClampMax="100"))
 	int32 Value = 5;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent")
+	int32 Modifier = 0;
 };
 
 USTRUCT(BlueprintType)
@@ -81,6 +84,9 @@ public:
 	int32 GetTalentValue(const UProtoTalentData* TalentData) const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Talent")
+	int32 GetTalentModifier(const UProtoTalentData* TalentData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Talent")
 	int32 GetTalentValueById(FName TalentId) const;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Talent")
@@ -91,6 +97,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Talent")
 	bool AddTalentValue(UProtoTalentData* TalentData, int32 Delta);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Talent")
+	bool AddTalentModifierDelta(UProtoTalentData* TalentData, int32 ModifierDelta);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Talent")
 	void ApplyCharacterCreationTagTalents(const TArray<UProtoTalentData*>& TagTalents);
