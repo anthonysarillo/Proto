@@ -3,6 +3,9 @@
 
 #include "ProtoPlayerState.h"
 
+#include "AbilitySystemComponent.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/ProtoCharacter.h"
 #include "Characters/Player/Components/ProtoChallengeComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
@@ -14,6 +17,7 @@
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Components/ProtoTribeComponent.h"
 #include "Data/Attributes/ProtoTalentData.h"
+#include "GAS/Attributes/ProtoAttributeSet.h"
 
 AProtoPlayerState::AProtoPlayerState()
 {
@@ -57,6 +61,23 @@ void AProtoPlayerState::BeginPlay()
 	{
 		TribeComponent->InitializeTribeDependencies(HonorComponent, RespectComponent);
 	}
+
+	if (IsValid(HumanComponent))
+	{
+		HumanComponent->OnHumanAttributesChanged.AddUniqueDynamic(this, &ThisClass::HandleHumanAttributesChanged);
+	}
+
+	RefreshPlayerDerivedStats();
+}
+
+void AProtoPlayerState::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (IsValid(HumanComponent))
+	{
+		HumanComponent->OnHumanAttributesChanged.RemoveDynamic(this, &ThisClass::HandleHumanAttributesChanged);
+	}
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void AProtoPlayerState::ApplyCharacterCreationData(const FProtoCharacterCreationData& CharacterCreationData)
@@ -82,4 +103,52 @@ void AProtoPlayerState::ApplyCharacterCreationData(const FProtoCharacterCreation
 
 		TalentComponent->ApplyCharacterCreationTagTalents(TagTalents);
 	}
+
+	RefreshPlayerDerivedStats();
+}
+
+void AProtoPlayerState::RefreshPlayerDerivedStats()
+{
+	if (!IsValid(HumanComponent))
+	{
+		return;
+	}
+
+	AProtoCharacter* ProtoCharacter = Cast<AProtoCharacter>(GetPawn());
+	if (!IsValid(ProtoCharacter))
+	{
+		return;
+	}
+
+	const int32 HeartValue = HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Heart);
+	const int32 MuscleValue = HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Muscle);
+	const int32 NerveValue = HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Nerve);
+
+	if (UAbilitySystemComponent* AbilitySystemComponent = ProtoCharacter->GetAbilitySystemComponent())
+	{
+		if (const UProtoAttributeSet* AttributeSet = ProtoCharacter->GetAttributeSet())
+		{
+			const float OldMaxHealth = FMath::Max(0.f, AttributeSet->GetMaxHealth());
+			const float OldHealth = FMath::Clamp(AttributeSet->GetHealth(), 0.f, OldMaxHealth);
+			const float HealthPercent = OldMaxHealth > 0.f ? OldHealth / OldMaxHealth : 1.f;
+			const float NewMaxHealth = FMath::Max(1.f, BaseMaxHealth + static_cast<float>(HeartValue) * MaxHealthPerHeart);
+			const float NewHealth = FMath::Clamp(NewMaxHealth * HealthPercent, 0.f, NewMaxHealth);
+
+			AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetMaxHealthAttribute(), NewMaxHealth);
+			AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetHealthAttribute(), NewHealth);
+			AbilitySystemComponent->SetNumericAttributeBase(
+				UProtoAttributeSet::GetCriticalChanceAttribute(),
+				FMath::Clamp(static_cast<float>(NerveValue) * CriticalChancePerNerve, 0.f, 1.f));
+		}
+	}
+
+	if (UProtoInventoryComponent* InventoryComponent = ProtoCharacter->GetInventoryComponent())
+	{
+		InventoryComponent->SetBackpackMax(FMath::Max(0.f, BaseBackpackMax + static_cast<float>(MuscleValue) * BackpackMaxPerMuscle));
+	}
+}
+
+void AProtoPlayerState::HandleHumanAttributesChanged()
+{
+	RefreshPlayerDerivedStats();
 }

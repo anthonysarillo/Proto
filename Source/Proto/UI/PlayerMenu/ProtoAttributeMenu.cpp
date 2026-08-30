@@ -2,6 +2,7 @@
 
 #include "UI/PlayerMenu/ProtoAttributeMenu.h"
 
+#include "Characters/ProtoCharacter.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Components/Button.h"
 #include "Components/WidgetSwitcher.h"
@@ -145,6 +146,9 @@ void UProtoAttributeMenu::RefreshConditionBinding()
 	if (IsValid(ConditionMenu))
 	{
 		ConditionMenu->SetConditionComponent(IsValid(PlayerState) ? PlayerState->GetConditionComponent() : nullptr);
+
+		const AProtoCharacter* ProtoCharacter = IsValid(PlayerState) ? Cast<AProtoCharacter>(PlayerState->GetPawn()) : nullptr;
+		ConditionMenu->SetAbilitySystemComponent(IsValid(ProtoCharacter) ? ProtoCharacter->GetAbilitySystemComponent() : nullptr);
 	}
 }
 

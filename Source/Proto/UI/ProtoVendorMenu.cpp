@@ -3,6 +3,7 @@
 #include "UI/ProtoVendorMenu.h"
 
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Components/ProtoTribeComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
@@ -12,6 +13,7 @@
 #include "Components/TextBlock.h"
 #include "Contact/ProtoContactableComponent.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Vendors/ProtoVendorData.h"
 #include "Data/World/ProtoTribeData.h"
 #include "World/Vendors/ProtoVendorComponent.h"
@@ -269,6 +271,49 @@ UProtoVendorData* UProtoVendorMenu::GetVendorData() const
 	return IsValid(VendorComponent) ? VendorComponent->GetVendorData() : nullptr;
 }
 
+int32 UProtoVendorMenu::GetPlayerTradeValue(const UProtoTalentData* TradeTalent) const
+{
+	const AProtoPlayerState* ProtoPlayerState = IsValid(BuyingCharacter)
+		? BuyingCharacter->GetPlayerState<AProtoPlayerState>()
+		: nullptr;
+	const UProtoTalentComponent* TalentComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetTalentComponent()
+		: nullptr;
+	return IsValid(TalentComponent) && IsValid(TradeTalent)
+		? TalentComponent->GetTalentValue(TradeTalent)
+		: 0;
+}
+
+float UProtoVendorMenu::GetTradeBuyPriceMultiplier() const
+{
+	const UProtoVendorData* CurrentVendorData = GetVendorData();
+	if (!IsValid(CurrentVendorData)
+		|| !CurrentVendorData->bUseTradeTalentPricing
+		|| !IsValid(CurrentVendorData->TradeTalent.Get()))
+	{
+		return 1.f;
+	}
+
+	const float TradeAlpha = FMath::Clamp(static_cast<float>(GetPlayerTradeValue(CurrentVendorData->TradeTalent.Get())) / 100.f, 0.f, 1.f);
+	const float BuyPercent = FMath::Lerp(CurrentVendorData->BuyPercentAtTradeZero, CurrentVendorData->BuyPercentAtTradeMax, TradeAlpha);
+	return FMath::Max(0.f, BuyPercent / 100.f);
+}
+
+float UProtoVendorMenu::GetTradeSellPriceMultiplier() const
+{
+	const UProtoVendorData* CurrentVendorData = GetVendorData();
+	if (!IsValid(CurrentVendorData)
+		|| !CurrentVendorData->bUseTradeTalentPricing
+		|| !IsValid(CurrentVendorData->TradeTalent.Get()))
+	{
+		return 1.f;
+	}
+
+	const float TradeAlpha = FMath::Clamp(static_cast<float>(GetPlayerTradeValue(CurrentVendorData->TradeTalent.Get())) / 100.f, 0.f, 1.f);
+	const float SellPercent = FMath::Lerp(CurrentVendorData->SellPercentAtTradeZero, CurrentVendorData->SellPercentAtTradeMax, TradeAlpha);
+	return FMath::Max(0.f, SellPercent / 100.f);
+}
+
 float UProtoVendorMenu::GetVendorTribePriceMultiplier() const
 {
 	const UProtoVendorData* CurrentVendorData = GetVendorData();
@@ -289,14 +334,14 @@ float UProtoVendorMenu::GetVendorTribePriceMultiplier() const
 int32 UProtoVendorMenu::CalculateBuyPrice(const FProtoInventoryEntry& InventoryEntry) const
 {
 	return IsValid(InventoryEntry.ItemData)
-		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(InventoryEntry.ItemData->Value) * BuyPriceMultiplier * GetVendorTribePriceMultiplier()))
+		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(InventoryEntry.ItemData->Value) * BuyPriceMultiplier * GetTradeBuyPriceMultiplier() * GetVendorTribePriceMultiplier()))
 		: 0;
 }
 
 int32 UProtoVendorMenu::CalculateSellPrice(const FProtoInventoryEntry& InventoryEntry) const
 {
 	return IsValid(InventoryEntry.ItemData)
-		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(InventoryEntry.ItemData->Value) * SellPriceMultiplier))
+		? FMath::Max(0, FMath::RoundToInt(static_cast<float>(InventoryEntry.ItemData->Value) * SellPriceMultiplier * GetTradeSellPriceMultiplier()))
 		: 0;
 }
 

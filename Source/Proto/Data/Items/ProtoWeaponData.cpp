@@ -176,6 +176,16 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 		}
 	}
 
+	for (int32 Index = 0; Index < GameplayEffects.Num(); ++Index)
+	{
+		if (!GameplayEffects[Index])
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoWeaponValidation", "MissingGameplayEffect", "GameplayEffects[{0}] is not set."),
+				FText::AsNumber(Index)));
+		}
+	}
+
 	if (WeaponAnimType != EProtoPlayerWeaponAnimType::Unarmed && !IsValid(WorldMesh))
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingWorldMesh", "Weapon uses a visible animation type but WorldMesh is missing."));

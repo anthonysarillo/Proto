@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Data/Items/ProtoItemData.h"
+#include "GameplayEffect.h"
 #include "Types/ProtoAnimationTypes.h"
 #include "Types/ProtoItemTypes.h"
 #include "Types/ProtoStatModifierTypes.h"
@@ -101,6 +102,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Equip Effects")
 	TArray<FProtoTalentModifier> TalentModifiers;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Equip Effects")
+	TArray<TSubclassOf<UGameplayEffect>> GameplayEffects;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Visual")
 	FName HolsteredSocketName = NAME_None;

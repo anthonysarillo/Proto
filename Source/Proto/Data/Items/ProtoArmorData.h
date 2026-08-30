@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Data/Items/ProtoItemData.h"
+#include "GameplayEffect.h"
 #include "Types/ProtoItemTypes.h"
 #include "Types/ProtoStatModifierTypes.h"
 #include "ProtoArmorData.generated.h"
@@ -47,6 +48,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Equip Effects")
 	TArray<FProtoTalentModifier> TalentModifiers;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Equip Effects")
+	TArray<TSubclassOf<UGameplayEffect>> GameplayEffects;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Armor|Visual")
 	FName EquippedSocketName = NAME_None;

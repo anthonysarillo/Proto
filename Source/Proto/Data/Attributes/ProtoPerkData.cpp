@@ -65,5 +65,15 @@ TArray<FText> UProtoPerkData::ValidateData() const
 		}
 	}
 
+	for (int32 Index = 0; Index < GameplayEffectsPerRank.Num(); ++Index)
+	{
+		if (!GameplayEffectsPerRank[Index])
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoPerkData", "MissingGameplayEffect", "GameplayEffectsPerRank[{0}] is not set."),
+				FText::AsNumber(Index)));
+		}
+	}
+
 	return Warnings;
 }

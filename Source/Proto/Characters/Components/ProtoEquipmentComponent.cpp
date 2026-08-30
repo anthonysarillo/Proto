@@ -2,6 +2,7 @@
 
 #include "Characters/Components/ProtoEquipmentComponent.h"
 
+#include "AbilitySystemComponent.h"
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
@@ -57,7 +58,9 @@ bool UProtoEquipmentComponent::EquipWeapon(UProtoWeaponData* WeaponData)
 	if (EquippedWeaponData != WeaponData)
 	{
 		ApplyEquipmentModifiers(EquippedWeaponData, -1);
+		RemoveActiveWeaponGameplayEffects();
 		ApplyEquipmentModifiers(WeaponData, 1);
+		ApplyWeaponGameplayEffects(WeaponData);
 	}
 
 	EquippedWeaponData = WeaponData;
@@ -91,7 +94,9 @@ bool UProtoEquipmentComponent::EquipWeaponFromInventoryEntry(const FProtoInvento
 	if (EquippedWeaponData != WeaponData)
 	{
 		ApplyEquipmentModifiers(EquippedWeaponData, -1);
+		RemoveActiveWeaponGameplayEffects();
 		ApplyEquipmentModifiers(WeaponData, 1);
+		ApplyWeaponGameplayEffects(WeaponData);
 	}
 
 	EquippedWeaponData = WeaponData;
@@ -132,6 +137,7 @@ void UProtoEquipmentComponent::UnequipWeapon()
 	}
 
 	ApplyEquipmentModifiers(EquippedWeaponData, -1);
+	RemoveActiveWeaponGameplayEffects();
 	EquippedWeaponData = nullptr;
 	EquippedWeaponClipAmmo = 0;
 	EquippedWeaponCondition = -1.f;
@@ -189,6 +195,7 @@ bool UProtoEquipmentComponent::EquipArmorFromInventoryEntry(const FProtoInventor
 	}
 
 	ApplyAllEquippedArmorModifiers(-1);
+	RemoveActiveArmorGameplayEffects();
 	switch (ArmorData->ArmorSlot)
 	{
 	case EProtoArmorSlot::Body:
@@ -218,6 +225,7 @@ bool UProtoEquipmentComponent::EquipArmorFromInventoryEntry(const FProtoInventor
 	}
 
 	ApplyAllEquippedArmorModifiers(1);
+	ApplyAllEquippedArmorGameplayEffects();
 	RefreshArmorAttributes();
 	RefreshArmorVisuals();
 	NotifyEquipmentChanged();
@@ -260,7 +268,9 @@ void UProtoEquipmentComponent::UnequipArmor(UProtoArmorData* ArmorData)
 
 	if (bChanged)
 	{
+		RemoveActiveArmorGameplayEffects();
 		ApplyEquipmentModifiers(ArmorData, -1);
+		ApplyAllEquippedArmorGameplayEffects();
 		RefreshArmorAttributes();
 		RefreshArmorVisuals();
 		NotifyEquipmentChanged();
@@ -566,6 +576,11 @@ FProtoSavedEquipmentState UProtoEquipmentComponent::MakeSaveData() const
 
 void UProtoEquipmentComponent::ApplySaveData(const FProtoSavedEquipmentState& SaveData)
 {
+	ApplyEquipmentModifiers(EquippedWeaponData, -1);
+	ApplyAllEquippedArmorModifiers(-1);
+	RemoveActiveWeaponGameplayEffects();
+	RemoveActiveArmorGameplayEffects();
+
 	EquippedWeaponData = nullptr;
 	EquippedWeaponClipAmmo = 0;
 	EquippedWeaponCondition = -1.f;
@@ -716,6 +731,99 @@ void UProtoEquipmentComponent::ApplyAllEquippedArmorModifiers(int32 Sign)
 
 	ApplyEquipmentModifiers(EquippedBodyArmorData, Sign);
 	ApplyEquipmentModifiers(EquippedHeadwearData, Sign);
+}
+
+void UProtoEquipmentComponent::ApplyGameplayEffects(const TArray<TSubclassOf<UGameplayEffect>>& GameplayEffects, TArray<FActiveGameplayEffectHandle>& OutActiveHandles)
+{
+	if (!IsValid(OwningCharacter))
+	{
+		return;
+	}
+
+	UAbilitySystemComponent* AbilitySystemComponent = OwningCharacter->GetAbilitySystemComponent();
+	if (!IsValid(AbilitySystemComponent))
+	{
+		return;
+	}
+
+	for (TSubclassOf<UGameplayEffect> GameplayEffectClass : GameplayEffects)
+	{
+		if (!GameplayEffectClass)
+		{
+			continue;
+		}
+
+		const FGameplayEffectContextHandle EffectContext = AbilitySystemComponent->MakeEffectContext();
+		const FGameplayEffectSpecHandle EffectSpec = AbilitySystemComponent->MakeOutgoingSpec(GameplayEffectClass, 1.f, EffectContext);
+		if (EffectSpec.IsValid())
+		{
+			const FActiveGameplayEffectHandle ActiveHandle = AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*EffectSpec.Data.Get());
+			if (ActiveHandle.IsValid())
+			{
+				OutActiveHandles.Add(ActiveHandle);
+			}
+		}
+	}
+}
+
+void UProtoEquipmentComponent::RemoveGameplayEffectHandles(TArray<FActiveGameplayEffectHandle>& ActiveHandles)
+{
+	if (!IsValid(OwningCharacter))
+	{
+		ActiveHandles.Reset();
+		return;
+	}
+
+	UAbilitySystemComponent* AbilitySystemComponent = OwningCharacter->GetAbilitySystemComponent();
+	if (IsValid(AbilitySystemComponent))
+	{
+		for (const FActiveGameplayEffectHandle& ActiveHandle : ActiveHandles)
+		{
+			if (ActiveHandle.IsValid())
+			{
+				AbilitySystemComponent->RemoveActiveGameplayEffect(ActiveHandle);
+			}
+		}
+	}
+
+	ActiveHandles.Reset();
+}
+
+void UProtoEquipmentComponent::ApplyWeaponGameplayEffects(const UProtoWeaponData* WeaponData)
+{
+	if (IsValid(WeaponData))
+	{
+		ApplyGameplayEffects(WeaponData->GameplayEffects, ActiveWeaponGameplayEffectHandles);
+	}
+}
+
+void UProtoEquipmentComponent::RemoveActiveWeaponGameplayEffects()
+{
+	RemoveGameplayEffectHandles(ActiveWeaponGameplayEffectHandles);
+}
+
+void UProtoEquipmentComponent::ApplyAllEquippedArmorGameplayEffects()
+{
+	if (IsValid(EquippedFullBodyArmorData))
+	{
+		ApplyGameplayEffects(EquippedFullBodyArmorData->GameplayEffects, ActiveArmorGameplayEffectHandles);
+		return;
+	}
+
+	if (IsValid(EquippedBodyArmorData))
+	{
+		ApplyGameplayEffects(EquippedBodyArmorData->GameplayEffects, ActiveArmorGameplayEffectHandles);
+	}
+
+	if (IsValid(EquippedHeadwearData))
+	{
+		ApplyGameplayEffects(EquippedHeadwearData->GameplayEffects, ActiveArmorGameplayEffectHandles);
+	}
+}
+
+void UProtoEquipmentComponent::RemoveActiveArmorGameplayEffects()
+{
+	RemoveGameplayEffectHandles(ActiveArmorGameplayEffectHandles);
 }
 
 bool UProtoEquipmentComponent::MeetsWeaponEquipRequirements(const UProtoWeaponData* WeaponData) const

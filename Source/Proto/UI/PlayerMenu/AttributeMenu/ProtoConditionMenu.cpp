@@ -2,9 +2,14 @@
 
 #include "UI/PlayerMenu/AttributeMenu/ProtoConditionMenu.h"
 
+#include "AbilitySystemComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
+#include "Components/ScrollBox.h"
+#include "Components/ScrollBoxSlot.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
+#include "GameplayEffect.h"
+#include "UI/PlayerMenu/AttributeMenu/ProtoActiveEffectEntry.h"
 
 void UProtoConditionMenu::NativeConstruct()
 {
@@ -24,6 +29,7 @@ void UProtoConditionMenu::NativeConstruct()
 	}
 
 	RefreshConditionValues();
+	RefreshActiveEffects();
 }
 
 void UProtoConditionMenu::NativeDestruct()
@@ -36,6 +42,30 @@ void UProtoConditionMenu::SetConditionComponent(UProtoConditionComponent* NewCon
 {
 	BindConditionComponent(NewConditionComponent);
 	RefreshConditionValues();
+}
+
+void UProtoConditionMenu::SetAbilitySystemComponent(UAbilitySystemComponent* NewAbilitySystemComponent)
+{
+	if (AbilitySystemComponent == NewAbilitySystemComponent)
+	{
+		return;
+	}
+
+	AbilitySystemComponent = NewAbilitySystemComponent;
+	ActiveEffectRefreshTimer = 0.f;
+	RefreshActiveEffects();
+}
+
+void UProtoConditionMenu::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	ActiveEffectRefreshTimer -= InDeltaTime;
+	if (ActiveEffectRefreshTimer <= 0.f)
+	{
+		ActiveEffectRefreshTimer = FMath::Max(0.05f, ActiveEffectRefreshInterval);
+		RefreshActiveEffects();
+	}
 }
 
 void UProtoConditionMenu::HandleConditionChanged(float Hunger, float Thirst, float Exhaustion)
@@ -58,6 +88,45 @@ void UProtoConditionMenu::RefreshConditionValues()
 	}
 
 	HandleConditionChanged(0.f, 0.f, 0.f);
+}
+
+void UProtoConditionMenu::RefreshActiveEffects()
+{
+	if (!IsValid(ActiveEffectsScrollBox))
+	{
+		return;
+	}
+
+	ActiveEffectsScrollBox->ClearChildren();
+
+	if (!IsValid(AbilitySystemComponent) || !ActiveEffectEntryClass)
+	{
+		return;
+	}
+
+	const TArray<FActiveGameplayEffectHandle> ActiveEffectHandles = AbilitySystemComponent->GetActiveEffects(FGameplayEffectQuery());
+	for (const FActiveGameplayEffectHandle& ActiveEffectHandle : ActiveEffectHandles)
+	{
+		const FActiveGameplayEffect* ActiveEffect = AbilitySystemComponent->GetActiveGameplayEffect(ActiveEffectHandle);
+		if (!ActiveEffect || !ActiveEffect->Spec.Def)
+		{
+			continue;
+		}
+
+		UProtoActiveEffectEntry* EffectEntry = CreateWidget<UProtoActiveEffectEntry>(GetOwningPlayer(), ActiveEffectEntryClass);
+		if (!IsValid(EffectEntry))
+		{
+			continue;
+		}
+
+		EffectEntry->SetActiveEffectText(GetActiveEffectNameText(*ActiveEffect), GetActiveEffectDurationText(*ActiveEffect));
+		if (UScrollBoxSlot* EffectSlot = Cast<UScrollBoxSlot>(ActiveEffectsScrollBox->AddChild(EffectEntry)))
+		{
+			EffectSlot->SetPadding(ActiveEffectEntryPadding);
+			EffectSlot->SetHorizontalAlignment(ActiveEffectEntryHorizontalAlignment);
+			EffectSlot->SetVerticalAlignment(ActiveEffectEntryVerticalAlignment);
+		}
+	}
 }
 
 void UProtoConditionMenu::BindConditionComponent(UProtoConditionComponent* NewConditionComponent)
@@ -98,4 +167,30 @@ void UProtoConditionMenu::SetConditionDisplay(UProgressBar* ProgressBar, UTextBl
 			FText::AsNumber(RoundedValue),
 			FText::AsNumber(RoundedMaxValue)));
 	}
+}
+
+FText UProtoConditionMenu::GetActiveEffectNameText(const FActiveGameplayEffect& ActiveEffect) const
+{
+	const UGameplayEffect* GameplayEffect = ActiveEffect.Spec.Def;
+	if (!IsValid(GameplayEffect))
+	{
+		return NSLOCTEXT("ProtoConditionMenu", "UnknownActiveEffectName", "Unknown Effect");
+	}
+
+	return GameplayEffect->GetClass()->GetDisplayNameText();
+}
+
+FText UProtoConditionMenu::GetActiveEffectDurationText(const FActiveGameplayEffect& ActiveEffect) const
+{
+	const float Duration = ActiveEffect.GetDuration();
+	if (Duration < 0.f)
+	{
+		return NSLOCTEXT("ProtoConditionMenu", "InfiniteActiveEffectDuration", "Permanent");
+	}
+
+	const UWorld* World = GetWorld();
+	const float RemainingTime = World ? ActiveEffect.GetTimeRemaining(World->GetTimeSeconds()) : Duration;
+	return FText::Format(
+		NSLOCTEXT("ProtoConditionMenu", "TimedActiveEffectDuration", "{0}s"),
+		FText::AsNumber(FMath::Max(0, FMath::CeilToInt(RemainingTime))));
 }

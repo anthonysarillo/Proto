@@ -27,7 +27,7 @@ void UProtoTalentEntry::NativeOnInitialized()
 	}
 }
 
-void UProtoTalentEntry::SetTalentEntry(UProtoTalentData* NewTalentData, int32 TalentValue, bool bShowPointButtons, bool bCanIncrease, bool bCanDecrease)
+void UProtoTalentEntry::SetTalentEntry(UProtoTalentData* NewTalentData, int32 TalentValue, int32 Modifier, bool bShowPointButtons, bool bCanIncrease, bool bCanDecrease)
 {
 	TalentData = NewTalentData;
 
@@ -39,6 +39,23 @@ void UProtoTalentEntry::SetTalentEntry(UProtoTalentData* NewTalentData, int32 Ta
 	if (IsValid(TalentValueText))
 	{
 		TalentValueText->SetText(FText::AsNumber(FMath::Clamp(TalentValue, 5, 100)));
+	}
+
+	if (IsValid(TalentModifierText))
+	{
+		if (Modifier == 0)
+		{
+			TalentModifierText->SetText(FText::GetEmpty());
+			TalentModifierText->SetVisibility(ESlateVisibility::Collapsed);
+		}
+		else
+		{
+			TalentModifierText->SetText(FText::Format(
+				NSLOCTEXT("ProtoTalentEntry", "ModifierFormat", "{0}{1}"),
+				FText::FromString(Modifier > 0 ? TEXT("+") : TEXT("")),
+				FText::AsNumber(Modifier)));
+			TalentModifierText->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		}
 	}
 
 	if (IsValid(PlusButton))

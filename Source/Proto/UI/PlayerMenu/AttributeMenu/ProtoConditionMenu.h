@@ -7,6 +7,9 @@
 #include "ProtoConditionMenu.generated.h"
 
 class UProgressBar;
+class UScrollBox;
+class UAbilitySystemComponent;
+class UProtoActiveEffectEntry;
 class UProtoConditionComponent;
 class UTextBlock;
 
@@ -18,9 +21,13 @@ class PROTO_API UProtoConditionMenu : public UUserWidget
 public:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Condition")
 	void SetConditionComponent(UProtoConditionComponent* NewConditionComponent);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Condition")
+	void SetAbilitySystemComponent(UAbilitySystemComponent* NewAbilitySystemComponent);
 
 private:
 	UPROPERTY(meta=(BindWidget))
@@ -50,6 +57,24 @@ private:
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> ExhaustionDescriptionText;
 
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UScrollBox> ActiveEffectsScrollBox;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoActiveEffectEntry> ActiveEffectEntryClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true"))
+	FMargin ActiveEffectEntryPadding = FMargin(0.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true"))
+	TEnumAsByte<EHorizontalAlignment> ActiveEffectEntryHorizontalAlignment = HAlign_Fill;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true"))
+	TEnumAsByte<EVerticalAlignment> ActiveEffectEntryVerticalAlignment = VAlign_Fill;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true", ClampMin="0.05"))
+	float ActiveEffectRefreshInterval = 0.25f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition", meta=(AllowPrivateAccess="true"))
 	FText HungerDescription = NSLOCTEXT("ProtoConditionMenu", "HungerDescription", "Hunger rises over time. Eat food to lower it.");
 
@@ -62,10 +87,19 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoConditionComponent> ConditionComponent;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
+
+	UPROPERTY(Transient)
+	float ActiveEffectRefreshTimer = 0.f;
+
 	UFUNCTION()
 	void HandleConditionChanged(float Hunger, float Thirst, float Exhaustion);
 
 	void RefreshConditionValues();
+	void RefreshActiveEffects();
 	void BindConditionComponent(UProtoConditionComponent* NewConditionComponent);
 	void SetConditionDisplay(UProgressBar* ProgressBar, UTextBlock* ValueText, float Value, float MaxValue) const;
+	FText GetActiveEffectNameText(const struct FActiveGameplayEffect& ActiveEffect) const;
+	FText GetActiveEffectDurationText(const struct FActiveGameplayEffect& ActiveEffect) const;
 };

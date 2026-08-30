@@ -2,6 +2,7 @@
 
 #include "Data/Vendors/ProtoVendorData.h"
 
+#include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Data/World/ProtoTribeData.h"
 
@@ -22,6 +23,24 @@ TArray<FText> UProtoVendorData::ValidateData() const
 	if (IsValid(TribeData.Get()) && !TribeData->TribeTag.IsValid())
 	{
 		Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "VendorTribeMissingTag", "TribeData is set but has no TribeTag."));
+	}
+
+	if (bUseTradeTalentPricing)
+	{
+		if (!IsValid(TradeTalent.Get()))
+		{
+			Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "MissingTradeTalent", "bUseTradeTalentPricing is true but TradeTalent is not set."));
+		}
+
+		if (BuyPercentAtTradeZero < BuyPercentAtTradeMax)
+		{
+			Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "InvalidBuyTradeRange", "BuyPercentAtTradeZero should be greater than or equal to BuyPercentAtTradeMax."));
+		}
+
+		if (SellPercentAtTradeZero > SellPercentAtTradeMax)
+		{
+			Warnings.Add(NSLOCTEXT("ProtoVendorValidation", "InvalidSellTradeRange", "SellPercentAtTradeZero should be less than or equal to SellPercentAtTradeMax."));
+		}
 	}
 
 	if (bCanRestock && RestockIntervalSeconds <= 0.f)

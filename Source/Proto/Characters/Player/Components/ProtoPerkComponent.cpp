@@ -2,11 +2,14 @@
 
 #include "Characters/Player/Components/ProtoPerkComponent.h"
 
+#include "AbilitySystemComponent.h"
+#include "Characters/ProtoCharacter.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Attributes/ProtoTalentData.h"
+#include "GameFramework/PlayerState.h"
 
 UProtoPerkComponent::UProtoPerkComponent()
 {
@@ -22,6 +25,7 @@ void UProtoPerkComponent::BeginPlay()
 
 void UProtoPerkComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	RemoveAllPerkGameplayEffects();
 	InitializePerkDependencies(nullptr, nullptr, nullptr);
 	Super::EndPlay(EndPlayReason);
 }
@@ -51,6 +55,7 @@ void UProtoPerkComponent::InitializePerkDependencies(UProtoProgressionComponent*
 	}
 
 	SyncPerkModifiers();
+	SyncPerkGameplayEffects();
 	BroadcastPerkStateChanged();
 }
 
@@ -166,6 +171,7 @@ void UProtoPerkComponent::ApplySaveData(const FProtoSavedPerkState& SaveData)
 
 	SortPerks();
 	SyncPerkModifiers();
+	SyncPerkGameplayEffects();
 	BroadcastPerkStateChanged();
 }
 
@@ -310,6 +316,115 @@ void UProtoPerkComponent::ApplyPerkModifierDelta(UProtoPerkData* PerkData, int32
 			TalentComponent->AddTalentModifierDelta(TalentModifier.TalentData, TalentModifier.ModifierDelta * RankDelta);
 		}
 	}
+}
+
+UAbilitySystemComponent* UProtoPerkComponent::GetOwnerAbilitySystemComponent() const
+{
+	const APlayerState* OwnerPlayerState = Cast<APlayerState>(GetOwner());
+	const APawn* OwnerPawn = IsValid(OwnerPlayerState) ? OwnerPlayerState->GetPawn() : nullptr;
+	const AProtoCharacter* OwnerCharacter = Cast<AProtoCharacter>(OwnerPawn);
+	return IsValid(OwnerCharacter) ? OwnerCharacter->GetAbilitySystemComponent() : nullptr;
+}
+
+void UProtoPerkComponent::SyncPerkGameplayEffects()
+{
+	UAbilitySystemComponent* AbilitySystemComponent = GetOwnerAbilitySystemComponent();
+	if (!IsValid(AbilitySystemComponent))
+	{
+		return;
+	}
+
+	for (FProtoPerkState& Perk : Perks)
+	{
+		if (!IsValid(Perk.PerkData))
+		{
+			continue;
+		}
+
+		const int32 PurchasedRank = FMath::Clamp(Perk.PurchasedRank, 0, FMath::Max(1, Perk.PerkData->MaxRanks));
+		const int32 ActiveRank = AppliedGameplayEffectRanks.FindRef(Perk.PerkData);
+		if (ActiveRank == PurchasedRank)
+		{
+			continue;
+		}
+
+		RemovePerkGameplayEffects(Perk.PerkData);
+		for (int32 RankIndex = 0; RankIndex < PurchasedRank; ++RankIndex)
+		{
+			ApplyPerkGameplayEffectRank(Perk.PerkData);
+		}
+		AppliedGameplayEffectRanks.FindOrAdd(Perk.PerkData) = PurchasedRank;
+	}
+}
+
+void UProtoPerkComponent::ApplyPerkGameplayEffectRank(UProtoPerkData* PerkData)
+{
+	if (!IsValid(PerkData) || PerkData->GameplayEffectsPerRank.IsEmpty())
+	{
+		return;
+	}
+
+	UAbilitySystemComponent* AbilitySystemComponent = GetOwnerAbilitySystemComponent();
+	if (!IsValid(AbilitySystemComponent))
+	{
+		return;
+	}
+
+	FProtoActivePerkGameplayEffects& ActiveEffects = ActivePerkGameplayEffectHandles.FindOrAdd(PerkData);
+	for (TSubclassOf<UGameplayEffect> GameplayEffectClass : PerkData->GameplayEffectsPerRank)
+	{
+		if (!GameplayEffectClass)
+		{
+			continue;
+		}
+
+		const FGameplayEffectContextHandle EffectContext = AbilitySystemComponent->MakeEffectContext();
+		const FGameplayEffectSpecHandle EffectSpec = AbilitySystemComponent->MakeOutgoingSpec(GameplayEffectClass, 1.f, EffectContext);
+		if (EffectSpec.IsValid())
+		{
+			const FActiveGameplayEffectHandle ActiveHandle = AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*EffectSpec.Data.Get());
+			if (ActiveHandle.IsValid())
+			{
+				ActiveEffects.Handles.Add(ActiveHandle);
+			}
+		}
+	}
+}
+
+void UProtoPerkComponent::RemovePerkGameplayEffects(UProtoPerkData* PerkData)
+{
+	FProtoActivePerkGameplayEffects* ActiveEffects = ActivePerkGameplayEffectHandles.Find(PerkData);
+	if (!ActiveEffects)
+	{
+		return;
+	}
+
+	UAbilitySystemComponent* AbilitySystemComponent = GetOwnerAbilitySystemComponent();
+	if (IsValid(AbilitySystemComponent))
+	{
+		for (const FActiveGameplayEffectHandle& ActiveHandle : ActiveEffects->Handles)
+		{
+			if (ActiveHandle.IsValid())
+			{
+				AbilitySystemComponent->RemoveActiveGameplayEffect(ActiveHandle);
+			}
+		}
+	}
+
+	ActivePerkGameplayEffectHandles.Remove(PerkData);
+	AppliedGameplayEffectRanks.Remove(PerkData);
+}
+
+void UProtoPerkComponent::RemoveAllPerkGameplayEffects()
+{
+	TArray<TObjectPtr<UProtoPerkData>> PerkDatas;
+	ActivePerkGameplayEffectHandles.GetKeys(PerkDatas);
+	for (TObjectPtr<UProtoPerkData> PerkData : PerkDatas)
+	{
+		RemovePerkGameplayEffects(PerkData.Get());
+	}
+	ActivePerkGameplayEffectHandles.Reset();
+	AppliedGameplayEffectRanks.Reset();
 }
 
 void UProtoPerkComponent::BroadcastPerkStateChanged()

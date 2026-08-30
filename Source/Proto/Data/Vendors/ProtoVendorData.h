@@ -7,6 +7,7 @@
 #include "ProtoVendorData.generated.h"
 
 class UProtoItemData;
+class UProtoTalentData;
 class UProtoTribeData;
 
 USTRUCT(BlueprintType)
@@ -44,6 +45,24 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Currency", meta=(ClampMin="0"))
 	int32 RestockCurrency = 0;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Pricing")
+	bool bUseTradeTalentPricing = true;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Pricing", meta=(EditCondition="bUseTradeTalentPricing"))
+	TObjectPtr<UProtoTalentData> TradeTalent = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Pricing", meta=(ClampMin="0", EditCondition="bUseTradeTalentPricing"))
+	float BuyPercentAtTradeZero = 155.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Pricing", meta=(ClampMin="0", EditCondition="bUseTradeTalentPricing"))
+	float BuyPercentAtTradeMax = 110.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Pricing", meta=(ClampMin="0", EditCondition="bUseTradeTalentPricing"))
+	float SellPercentAtTradeZero = 45.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Pricing", meta=(ClampMin="0", EditCondition="bUseTradeTalentPricing"))
+	float SellPercentAtTradeMax = 90.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Vendor|Restock")
 	bool bCanRestock = true;

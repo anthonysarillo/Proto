@@ -5,10 +5,12 @@
 #include "CoreMinimal.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Components/ActorComponent.h"
+#include "GameplayEffectTypes.h"
 #include "ProtoEquipmentComponent.generated.h"
 
 class AProtoCharacter;
 class UProtoArmorData;
+class UGameplayEffect;
 class UProtoItemData;
 class UProtoWeaponData;
 class UStaticMeshComponent;
@@ -233,6 +235,12 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<AProtoCharacter> OwningCharacter = nullptr;
 
+	UPROPERTY(Transient)
+	TArray<FActiveGameplayEffectHandle> ActiveWeaponGameplayEffectHandles;
+
+	UPROPERTY(Transient)
+	TArray<FActiveGameplayEffectHandle> ActiveArmorGameplayEffectHandles;
+
 	void NotifyEquippedWeaponChanged();
 	void NotifyWeaponAmmoChanged();
 	void NotifyWeaponConditionChanged();
@@ -246,6 +254,12 @@ private:
 	void ApplyEquipmentModifiers(const UProtoWeaponData* WeaponData, int32 Sign);
 	void ApplyEquipmentModifiers(const UProtoArmorData* ArmorData, int32 Sign);
 	void ApplyAllEquippedArmorModifiers(int32 Sign);
+	void ApplyGameplayEffects(const TArray<TSubclassOf<UGameplayEffect>>& GameplayEffects, TArray<FActiveGameplayEffectHandle>& OutActiveHandles);
+	void RemoveGameplayEffectHandles(TArray<FActiveGameplayEffectHandle>& ActiveHandles);
+	void ApplyWeaponGameplayEffects(const UProtoWeaponData* WeaponData);
+	void RemoveActiveWeaponGameplayEffects();
+	void ApplyAllEquippedArmorGameplayEffects();
+	void RemoveActiveArmorGameplayEffects();
 	bool MeetsWeaponEquipRequirements(const UProtoWeaponData* WeaponData) const;
 	void SyncEquippedArmorConditionsFromInventory();
 	float GetArmorDamageResistanceMultiplier(const UProtoArmorData* ArmorData, float ArmorCondition) const;

@@ -80,6 +80,16 @@ TArray<FText> UProtoArmorData::ValidateData() const
 		}
 	}
 
+	for (int32 Index = 0; Index < GameplayEffects.Num(); ++Index)
+	{
+		if (!GameplayEffects[Index])
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoArmorValidation", "MissingGameplayEffect", "GameplayEffects[{0}] is not set."),
+				FText::AsNumber(Index)));
+		}
+	}
+
 	if (IsValid(WorldMesh) && EquippedSocketName == NAME_None)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoArmorValidation", "MissingEquippedSocket", "WorldMesh is set but EquippedSocketName is None."));

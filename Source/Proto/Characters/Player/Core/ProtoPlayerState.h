@@ -57,9 +57,13 @@ public:
 	UProtoTribeComponent* GetTribeComponent() const { return TribeComponent; }
 
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|CharacterCreation")
 	void ApplyCharacterCreationData(const FProtoCharacterCreationData& CharacterCreationData);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Derived Stats")
+	void RefreshPlayerDerivedStats();
 
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
@@ -91,4 +95,22 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoTribeComponent> TribeComponent;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float BaseMaxHealth = 50.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float MaxHealthPerHeart = 10.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float BaseBackpackMax = 100.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float BackpackMaxPerMuscle = 10.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0", ClampMax="1"))
+	float CriticalChancePerNerve = 0.01f;
+
+	UFUNCTION()
+	void HandleHumanAttributesChanged();
 };

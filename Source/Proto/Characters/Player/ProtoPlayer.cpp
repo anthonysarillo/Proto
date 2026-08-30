@@ -13,6 +13,7 @@
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Components/ProtoPlayerSpringArmComponent.h"
 #include "Core/ProtoPlayerController.h"
+#include "Core/ProtoPlayerState.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -83,6 +84,11 @@ void AProtoPlayer::PossessedBy(AController* NewController)
 	Super::PossessedBy(NewController);
 	EnsureAttackAbilityGranted();
 	EnsureReloadAbilityGranted();
+
+	if (AProtoPlayerState* ProtoPlayerState = GetPlayerState<AProtoPlayerState>())
+	{
+		ProtoPlayerState->RefreshPlayerDerivedStats();
+	}
 }
 
 void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

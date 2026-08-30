@@ -4,8 +4,10 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "GameplayEffectTypes.h"
 #include "ProtoPerkComponent.generated.h"
 
+class UAbilitySystemComponent;
 class UProtoHumanComponent;
 class UProtoPerkData;
 class UProtoProgressionComponent;
@@ -21,6 +23,15 @@ struct FProtoPerkState
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Perk")
 	int32 PurchasedRank = 0;
+};
+
+USTRUCT()
+struct FProtoActivePerkGameplayEffects
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Transient)
+	TArray<FActiveGameplayEffectHandle> Handles;
 };
 
 USTRUCT(BlueprintType)
@@ -115,6 +126,12 @@ private:
 	UPROPERTY(Transient)
 	TMap<TObjectPtr<UProtoPerkData>, int32> AppliedModifierRanks;
 
+	UPROPERTY(Transient)
+	TMap<TObjectPtr<UProtoPerkData>, FProtoActivePerkGameplayEffects> ActivePerkGameplayEffectHandles;
+
+	UPROPERTY(Transient)
+	TMap<TObjectPtr<UProtoPerkData>, int32> AppliedGameplayEffectRanks;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Level Up", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	int32 PerkPointsPerEvenLevel = 1;
 
@@ -136,5 +153,10 @@ private:
 	bool MeetsRequirements(const UProtoPerkData* PerkData) const;
 	void SyncPerkModifiers();
 	void ApplyPerkModifierDelta(UProtoPerkData* PerkData, int32 RankDelta);
+	UAbilitySystemComponent* GetOwnerAbilitySystemComponent() const;
+	void SyncPerkGameplayEffects();
+	void ApplyPerkGameplayEffectRank(UProtoPerkData* PerkData);
+	void RemovePerkGameplayEffects(UProtoPerkData* PerkData);
+	void RemoveAllPerkGameplayEffects();
 	void BroadcastPerkStateChanged();
 };

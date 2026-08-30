@@ -21,7 +21,7 @@ public:
 	virtual void NativeOnInitialized() override;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Talent")
-	void SetTalentEntry(UProtoTalentData* NewTalentData, int32 TalentValue, bool bShowPointButtons, bool bCanIncrease, bool bCanDecrease);
+	void SetTalentEntry(UProtoTalentData* NewTalentData, int32 TalentValue, int32 Modifier, bool bShowPointButtons, bool bCanIncrease, bool bCanDecrease);
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|UI|Talent")
 	FOnProtoTalentEntryTalentEvent OnEntryHovered;
@@ -41,6 +41,9 @@ private:
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> TalentValueText;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UTextBlock> TalentModifierText;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UButton> PlusButton;
