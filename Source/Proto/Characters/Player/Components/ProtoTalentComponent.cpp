@@ -8,19 +8,65 @@
 
 namespace
 {
-	const FName Talent_Bomber(TEXT("Bomber"));
-	const FName Talent_CloseQuarters(TEXT("CloseQuarters"));
-	const FName Talent_Firearms(TEXT("Firearms"));
-	const FName Talent_Fisticuffs(TEXT("Fisticuffs"));
-	const FName Talent_Grit(TEXT("Grit"));
-	const FName Talent_Healing(TEXT("Healing"));
-	const FName Talent_Locksmith(TEXT("Locksmith"));
-	const FName Talent_Mend(TEXT("Mend"));
-	const FName Talent_Stealth(TEXT("Stealth"));
-	const FName Talent_Talk(TEXT("Talk"));
-	const FName Talent_Trade(TEXT("Trade"));
-
 	constexpr int32 HumanTalentModifierPerPoint = 2;
+	constexpr int32 CharacterCreationTaggedTalentBonusValue = 5;
+
+	FString MakeTalentLookupKey(FName TalentId)
+	{
+		if (TalentId.IsNone())
+		{
+			return FString();
+		}
+
+		FString LookupKey = TalentId.ToString();
+		LookupKey.ReplaceInline(TEXT("."), TEXT(""));
+		LookupKey.ReplaceInline(TEXT("_"), TEXT(""));
+		LookupKey.ReplaceInline(TEXT(" "), TEXT(""));
+		return LookupKey.ToLower();
+	}
+
+	FString MakeTalentLookupKey(const UProtoTalentData* TalentData)
+	{
+		if (!IsValid(TalentData))
+		{
+			return FString();
+		}
+
+		FString LookupKey = TalentData->TalentId.IsNone()
+			? FString()
+			: TalentData->TalentId.ToString();
+		LookupKey += TEXT(" ");
+		LookupKey += TalentData->DisplayName.ToString();
+		LookupKey.ReplaceInline(TEXT("."), TEXT(""));
+		LookupKey.ReplaceInline(TEXT("_"), TEXT(""));
+		LookupKey.ReplaceInline(TEXT(" "), TEXT(""));
+		return LookupKey.ToLower();
+	}
+
+	bool IsTalentKey(const FString& LookupKey, const TCHAR* ExpectedName)
+	{
+		return LookupKey == ExpectedName || LookupKey.EndsWith(ExpectedName);
+	}
+
+	bool DoTalentKeysMatch(const FString& A, const FString& B)
+	{
+		return !A.IsEmpty()
+			&& !B.IsEmpty()
+			&& (A == B || A.EndsWith(B) || B.EndsWith(A) || A.Contains(B) || B.Contains(A));
+	}
+
+	bool DoTalentDataAssetsMatch(const UProtoTalentData* A, const UProtoTalentData* B)
+	{
+		if (!IsValid(A) || !IsValid(B))
+		{
+			return false;
+		}
+
+		return A == B
+			|| (!A->TalentId.IsNone() && A->TalentId == B->TalentId)
+			|| DoTalentKeysMatch(MakeTalentLookupKey(A->TalentId), MakeTalentLookupKey(B->TalentId))
+			|| DoTalentKeysMatch(MakeTalentLookupKey(A), MakeTalentLookupKey(B));
+	}
 }
 
 UProtoTalentComponent::UProtoTalentComponent()
@@ -81,8 +127,8 @@ int32 UProtoTalentComponent::GetTalentValue(const UProtoTalentData* TalentData) 
 	}
 
 	return FMath::Clamp(
-		Talents[TalentIndex].Value + Talents[TalentIndex].Modifier + CalculateHumanTalentModifier(Talents[TalentIndex].TalentData->TalentId),
-		GetMinimumTalentValue(),
+		Talents[TalentIndex].Value + Talents[TalentIndex].Modifier + CalculateHumanTalentModifier(Talents[TalentIndex].TalentData),
+		0,
 		100);
 }
 
@@ -94,7 +140,7 @@ int32 UProtoTalentComponent::GetTalentModifier(const UProtoTalentData* TalentDat
 		return 0;
 	}
 
-	return Talents[TalentIndex].Modifier + CalculateHumanTalentModifier(Talents[TalentIndex].TalentData->TalentId);
+	return Talents[TalentIndex].Modifier + CalculateHumanTalentModifier(Talents[TalentIndex].TalentData);
 }
 
 int32 UProtoTalentComponent::GetTalentValueById(FName TalentId) const
@@ -106,9 +152,9 @@ int32 UProtoTalentComponent::GetTalentValueById(FName TalentId) const
 
 	for (const FProtoTalentValue& Talent : Talents)
 	{
-		if (IsValid(Talent.TalentData) && Talent.TalentData->TalentId == TalentId)
+		if (IsValid(Talent.TalentData) && DoTalentKeysMatch(MakeTalentLookupKey(Talent.TalentData), MakeTalentLookupKey(TalentId)))
 		{
-			return FMath::Clamp(Talent.Value + Talent.Modifier + CalculateHumanTalentModifier(TalentId), GetMinimumTalentValue(), 100);
+			return FMath::Clamp(Talent.Value + Talent.Modifier + CalculateHumanTalentModifier(Talent.TalentData), 0, 100);
 		}
 	}
 
@@ -150,7 +196,7 @@ bool UProtoTalentComponent::AddTalentModifierDelta(UProtoTalentData* TalentData,
 	const int32 OldModifier = Talents[TalentIndex].Modifier;
 	Talents[TalentIndex].Modifier = FMath::Clamp(
 		OldModifier + ModifierDelta,
-		GetMinimumTalentValue() - Talents[TalentIndex].Value,
+		-Talents[TalentIndex].Value,
 		100 - Talents[TalentIndex].Value);
 	if (Talents[TalentIndex].Modifier == OldModifier)
 	{
@@ -169,7 +215,7 @@ bool UProtoTalentComponent::RefundTalentPoint(UProtoTalentData* TalentData)
 	}
 
 	const int32 TalentIndex = FindTalentIndex(TalentData);
-	if (!Talents.IsValidIndex(TalentIndex) || Talents[TalentIndex].Value <= GetMinimumTalentValue())
+	if (!Talents.IsValidIndex(TalentIndex) || Talents[TalentIndex].Value <= 0)
 	{
 		return false;
 	}
@@ -194,7 +240,7 @@ bool UProtoTalentComponent::AddTalentValue(UProtoTalentData* TalentData, int32 D
 	}
 
 	const int32 OldValue = Talents[TalentIndex].Value;
-	Talents[TalentIndex].Value = FMath::Clamp(OldValue + Delta, GetMinimumTalentValue(), 100);
+	Talents[TalentIndex].Value = FMath::Clamp(OldValue + Delta, 0, 100);
 	if (Talents[TalentIndex].Value == OldValue)
 	{
 		return false;
@@ -206,6 +252,17 @@ bool UProtoTalentComponent::AddTalentValue(UProtoTalentData* TalentData, int32 D
 
 void UProtoTalentComponent::ApplyCharacterCreationTagTalents(const TArray<UProtoTalentData*>& TagTalents)
 {
+	bHasAppliedRuntimeTalentState = true;
+
+	for (FProtoTalentValue& Talent : Talents)
+	{
+		Talent.Value = 0;
+		Talent.Modifier = 0;
+	}
+
+	AvailableTalentPoints = 0;
+	LastRewardedEvenLevel = 0;
+
 	int32 AppliedCount = 0;
 	for (UProtoTalentData* TalentData : TagTalents)
 	{
@@ -217,11 +274,27 @@ void UProtoTalentComponent::ApplyCharacterCreationTagTalents(const TArray<UProto
 		const int32 TalentIndex = FindTalentIndex(TalentData);
 		if (!Talents.IsValidIndex(TalentIndex))
 		{
+			UE_LOG(LogTemp, Warning, TEXT("Character creation tagged talent skipped: %s was not found in TalentComponent Talents array."), *GetNameSafe(TalentData));
 			continue;
 		}
 
-		Talents[TalentIndex].Value = FMath::Clamp(Talents[TalentIndex].Value + TaggedTalentBonusValue, GetMinimumTalentValue(), 100);
+		Talents[TalentIndex].Value = FMath::Clamp(Talents[TalentIndex].Value + CharacterCreationTaggedTalentBonusValue, 0, 100);
+		UE_LOG(LogTemp, Log, TEXT("Character creation tagged talent applied: %s StoredValue=%d Bonus=%d FinalValue=%d."),
+			*GetNameSafe(TalentData),
+			Talents[TalentIndex].Value,
+			CharacterCreationTaggedTalentBonusValue,
+			GetTalentValue(Talents[TalentIndex].TalentData));
 		++AppliedCount;
+	}
+
+	if (IsValid(HumanComponent))
+	{
+		UE_LOG(LogTemp, Log, TEXT("Character creation talent human values: Heart=%d Utility=%d Muscle=%d Acumen=%d Nerve=%d."),
+			HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Heart),
+			HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Utility),
+			HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Muscle),
+			HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Acumen),
+			HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Nerve));
 	}
 
 	BroadcastTalentStateChanged();
@@ -252,6 +325,7 @@ FProtoSavedTalentState UProtoTalentComponent::MakeSaveData() const
 void UProtoTalentComponent::ApplySaveData(const FProtoSavedTalentState& SaveData)
 {
 	EnsureConfiguredTalents();
+	bHasAppliedRuntimeTalentState = true;
 	AvailableTalentPoints = FMath::Max(0, SaveData.AvailableTalentPoints);
 	LastRewardedEvenLevel = FMath::Max(0, SaveData.LastRewardedEvenLevel);
 
@@ -261,7 +335,7 @@ void UProtoTalentComponent::ApplySaveData(const FProtoSavedTalentState& SaveData
 		const int32 TalentIndex = FindTalentIndex(TalentData);
 		if (Talents.IsValidIndex(TalentIndex))
 		{
-			Talents[TalentIndex].Value = FMath::Clamp(SavedTalent.Value, GetMinimumTalentValue(), 100);
+			Talents[TalentIndex].Value = FMath::Clamp(SavedTalent.Value, 0, 100);
 			Talents[TalentIndex].Modifier = 0;
 		}
 	}
@@ -334,46 +408,47 @@ int32 UProtoTalentComponent::FindTalentIndex(const UProtoTalentData* TalentData)
 
 	return Talents.IndexOfByPredicate([TalentData](const FProtoTalentValue& Talent)
 	{
-		return Talent.TalentData == TalentData;
+		return DoTalentDataAssetsMatch(Talent.TalentData, TalentData);
 	});
 }
 
-int32 UProtoTalentComponent::GetMinimumTalentValue() const
+int32 UProtoTalentComponent::CalculateHumanTalentModifier(const UProtoTalentData* TalentData) const
 {
-	return 2;
-}
-
-int32 UProtoTalentComponent::CalculateHumanTalentModifier(FName TalentId) const
-{
-	if (!IsValid(HumanComponent) || TalentId.IsNone())
+	if (!IsValid(HumanComponent) || !IsValid(TalentData))
 	{
 		return 0;
 	}
 
+	const FString TalentKey = MakeTalentLookupKey(TalentData);
 	int32 Modifier = HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Nerve) * HumanTalentModifierPerPoint;
 
-	if (TalentId == Talent_Grit
-		|| TalentId == Talent_Firearms
-		|| TalentId == Talent_Fisticuffs)
+	auto GetMatchingHumanModifier = [this](EProtoHumanAttribute HumanAttribute)
 	{
-		Modifier += HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Heart) * HumanTalentModifierPerPoint;
+		return HumanComponent->GetEffectiveValue(HumanAttribute) * HumanTalentModifierPerPoint;
+	};
+
+	if (IsTalentKey(TalentKey, TEXT("grit"))
+		|| IsTalentKey(TalentKey, TEXT("firearms"))
+		|| IsTalentKey(TalentKey, TEXT("fisticuffs")))
+	{
+		Modifier += GetMatchingHumanModifier(EProtoHumanAttribute::Heart);
 	}
-	else if (TalentId == Talent_Bomber
-		|| TalentId == Talent_Locksmith
-		|| TalentId == Talent_Mend)
+	else if (IsTalentKey(TalentKey, TEXT("bomber"))
+		|| IsTalentKey(TalentKey, TEXT("locksmith"))
+		|| IsTalentKey(TalentKey, TEXT("mend")))
 	{
-		Modifier += HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Utility) * HumanTalentModifierPerPoint;
+		Modifier += GetMatchingHumanModifier(EProtoHumanAttribute::Utility);
 	}
-	else if (TalentId == Talent_CloseQuarters
-		|| TalentId == Talent_Stealth)
+	else if (IsTalentKey(TalentKey, TEXT("closequarters"))
+		|| IsTalentKey(TalentKey, TEXT("stealth")))
 	{
-		Modifier += HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Muscle) * HumanTalentModifierPerPoint;
+		Modifier += GetMatchingHumanModifier(EProtoHumanAttribute::Muscle);
 	}
-	else if (TalentId == Talent_Healing
-		|| TalentId == Talent_Talk
-		|| TalentId == Talent_Trade)
+	else if (IsTalentKey(TalentKey, TEXT("healing"))
+		|| IsTalentKey(TalentKey, TEXT("talk"))
+		|| IsTalentKey(TalentKey, TEXT("trade")))
 	{
-		Modifier += HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Acumen) * HumanTalentModifierPerPoint;
+		Modifier += GetMatchingHumanModifier(EProtoHumanAttribute::Acumen);
 	}
 
 	return Modifier;
@@ -388,13 +463,11 @@ void UProtoTalentComponent::EnsureConfiguredTalents()
 			continue;
 		}
 
-		if (Talent.Value < GetMinimumTalentValue())
+		if (!bHasAppliedRuntimeTalentState)
 		{
-			Talent.Value = Talent.TalentData->StartingValue;
+			Talent.Value = 0;
 		}
-
-		Talent.Value = FMath::Clamp(Talent.Value, GetMinimumTalentValue(), 100);
-		Talent.Modifier = FMath::Clamp(Talent.Modifier, GetMinimumTalentValue() - Talent.Value, 100 - Talent.Value);
+		Talent.Modifier = FMath::Clamp(Talent.Modifier, -Talent.Value, 100 - Talent.Value);
 	}
 
 	SortTalents();

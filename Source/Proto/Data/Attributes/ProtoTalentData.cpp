@@ -16,9 +16,9 @@ TArray<FText> UProtoTalentData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoTalentValidation", "MissingDisplayName", "DisplayName is empty."));
 	}
 
-	if (StartingValue < 5 || StartingValue > 100)
+	if (StartingValue < 0 || StartingValue > 100)
 	{
-		Warnings.Add(NSLOCTEXT("ProtoTalentValidation", "InvalidStartingValue", "StartingValue must be between 5 and 100."));
+		Warnings.Add(NSLOCTEXT("ProtoTalentValidation", "InvalidStartingValue", "StartingValue must be between 0 and 100."));
 	}
 
 	return Warnings;

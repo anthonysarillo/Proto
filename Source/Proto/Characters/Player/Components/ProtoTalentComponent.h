@@ -18,8 +18,8 @@ struct FProtoTalentValue
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent")
 	TObjectPtr<UProtoTalentData> TalentData = nullptr;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent", meta=(ClampMin="2", ClampMax="100"))
-	int32 Value = 5;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent", meta=(ClampMin="0", ClampMax="100"))
+	int32 Value = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent")
 	int32 Modifier = 0;
@@ -120,8 +120,8 @@ private:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Talent", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	int32 LastRewardedEvenLevel = 0;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Talent|Character Creation", meta=(AllowPrivateAccess="true", ClampMin="0", ClampMax="100"))
-	int32 TaggedTalentBonusValue = 15;
+	UPROPERTY(Transient)
+	bool bHasAppliedRuntimeTalentState = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Talent|Character Creation", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	int32 MaxTaggedTalents = 3;
@@ -148,8 +148,7 @@ private:
 	int32 CalculateTalentPointsForLevel(int32 Level) const;
 	void SortTalents();
 	int32 FindTalentIndex(const UProtoTalentData* TalentData) const;
-	int32 GetMinimumTalentValue() const;
-	int32 CalculateHumanTalentModifier(FName TalentId) const;
+	int32 CalculateHumanTalentModifier(const UProtoTalentData* TalentData) const;
 	void EnsureConfiguredTalents();
 	void BroadcastTalentStateChanged();
 };

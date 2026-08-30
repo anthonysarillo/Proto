@@ -84,6 +84,11 @@ void AProtoPlayerState::ApplyCharacterCreationData(const FProtoCharacterCreation
 {
 	SetPlayerName(CharacterCreationData.CharacterName);
 
+	if (IsValid(TalentComponent))
+	{
+		TalentComponent->InitializeTalentDependencies(ProgressionComponent, HumanComponent);
+	}
+
 	if (IsValid(HumanComponent))
 	{
 		HumanComponent->ApplySaveData(CharacterCreationData.HumanState);

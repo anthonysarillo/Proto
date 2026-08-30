@@ -24,8 +24,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Talent")
 	FText Description;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Talent", meta=(ClampMin="2", ClampMax="100"))
-	int32 StartingValue = 5;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Talent", meta=(ClampMin="0", ClampMax="100"))
+	int32 StartingValue = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Talent")
 	int32 SortOrder = 0;

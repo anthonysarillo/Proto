@@ -38,7 +38,7 @@ void UProtoTalentEntry::SetTalentEntry(UProtoTalentData* NewTalentData, int32 Ta
 
 	if (IsValid(TalentValueText))
 	{
-		TalentValueText->SetText(FText::AsNumber(FMath::Clamp(TalentValue, 2, 100)));
+		TalentValueText->SetText(FText::AsNumber(FMath::Clamp(TalentValue, 0, 100)));
 	}
 
 	if (IsValid(TalentModifierText))

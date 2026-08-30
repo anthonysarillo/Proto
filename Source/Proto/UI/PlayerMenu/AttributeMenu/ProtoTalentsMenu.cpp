@@ -63,7 +63,7 @@ void UProtoTalentsMenu::RefreshTalents()
 
 		const int32 PendingDelta = GetPendingDelta(TalentValue.TalentData);
 		const int32 DisplayedValue = GetDisplayedTalentValue(TalentValue);
-		const bool bCanIncrease = PendingAvailableTalentPoints > 0 && TalentValue.Value + PendingDelta < 100;
+		const bool bCanIncrease = PendingAvailableTalentPoints > 0 && DisplayedValue < 100;
 		const bool bCanDecrease = PendingDelta > 0;
 		TalentEntry->SetTalentEntry(
 			TalentValue.TalentData,
@@ -267,5 +267,5 @@ int32 UProtoTalentsMenu::GetDisplayedTalentValue(const FProtoTalentValue& Talent
 		return 0;
 	}
 
-	return FMath::Clamp(TalentComponent->GetTalentValue(TalentValue.TalentData) + GetPendingDelta(TalentValue.TalentData), 2, 100);
+	return FMath::Clamp(TalentComponent->GetTalentValue(TalentValue.TalentData) + GetPendingDelta(TalentValue.TalentData), 0, 100);
 }
