@@ -21,6 +21,7 @@ class UProtoInventoryEntryWidget;
 class UProtoQuantityPopup;
 class UProtoQuickSlotPopup;
 class UProtoReadablePopup;
+class UProtoRepairSourcePopup;
 class UProtoWeaponData;
 class UScrollBox;
 class UTextBlock;
@@ -66,6 +67,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Drop")
 	TSubclassOf<UProtoDropOrMendPopup> DropOrMendPopupClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Repair")
+	TSubclassOf<UProtoRepairSourcePopup> RepairSourcePopupClass;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Quick Slot")
 	TSubclassOf<UProtoQuickSlotPopup> QuickSlotPopupClass;
@@ -138,6 +142,12 @@ private:
 	TObjectPtr<UProtoDropOrMendPopup> ActiveDropOrMendPopup;
 
 	UPROPERTY(Transient)
+	FProtoInventoryEntry PendingRepairTargetInventoryEntry;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoRepairSourcePopup> ActiveRepairSourcePopup;
+
+	UPROPERTY(Transient)
 	FProtoInventoryEntry PendingQuickSlotInventoryEntry;
 
 	UPROPERTY(Transient)
@@ -154,10 +164,13 @@ private:
 	void ShowDropConfirmation(FProtoInventoryEntry InventoryEntry);
 	void ShowDropQuantityPopup(FProtoInventoryEntry InventoryEntry);
 	void ShowDropOrMendPopup(FProtoInventoryEntry InventoryEntry);
+	void ShowRepairSourcePopup(FProtoInventoryEntry InventoryEntry);
 	void ShowQuickSlotPopup(FProtoInventoryEntry InventoryEntry);
 	void ShowReadablePopup(UProtoCollectibleData* CollectibleData);
 	bool CanAddInventoryEntryToQuickSlot(const FProtoInventoryEntry& InventoryEntry) const;
+	bool CanMendInventoryEntry(const FProtoInventoryEntry& InventoryEntry) const;
 	bool TryMendInventoryEntry(const FProtoInventoryEntry& InventoryEntry);
+	bool TryMendInventoryEntryWithSource(const FProtoInventoryEntry& TargetInventoryEntry, const FProtoInventoryEntry& SourceInventoryEntry);
 	void DropPendingInventoryEntry();
 
 	UFUNCTION()
@@ -216,6 +229,12 @@ private:
 
 	UFUNCTION()
 	void HandleDropOrMendCanceled();
+
+	UFUNCTION()
+	void HandleRepairSourceSelected(FProtoInventoryEntry SourceInventoryEntry);
+
+	UFUNCTION()
+	void HandleRepairSourceCanceled();
 
 	UFUNCTION()
 	void HandleQuickSlotSelected(int32 SlotIndex);

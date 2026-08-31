@@ -3,7 +3,9 @@
 
 #include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 
+#include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Items/ProtoProvisionData.h"
 
@@ -40,7 +42,16 @@ bool UProtoActiveEffectComponent::ApplyProvisionActiveEffect(UProtoProvisionData
 		return false;
 	}
 
-	return ApplyProvisionActiveEffectWithDuration(ProvisionData, ProvisionData->EffectDurationSeconds);
+	float EffectDurationSeconds = ProvisionData->EffectDurationSeconds;
+	if (const AProtoPlayerState* ProtoPlayerState = Cast<AProtoPlayerState>(GetOwner()))
+	{
+		if (const UProtoPerkComponent* PerkComponent = ProtoPlayerState->GetPerkComponent())
+		{
+			EffectDurationSeconds *= PerkComponent->GetDrugActiveEffectDurationMultiplier(ProvisionData);
+		}
+	}
+
+	return ApplyProvisionActiveEffectWithDuration(ProvisionData, EffectDurationSeconds);
 }
 
 void UProtoActiveEffectComponent::HandleProvisionConsumedForDependency(UProtoProvisionData* ProvisionData)

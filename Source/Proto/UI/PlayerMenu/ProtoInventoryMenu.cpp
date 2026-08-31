@@ -20,6 +20,7 @@
 #include "UI/Popups/ProtoQuantityPopup.h"
 #include "UI/Popups/ProtoQuickSlotPopup.h"
 #include "UI/Popups/ProtoReadablePopup.h"
+#include "UI/Popups/ProtoRepairSourcePopup.h"
 #include "Kismet/GameplayStatics.h"
 
 void UProtoInventoryMenu::NativeOnInitialized()
@@ -68,6 +69,18 @@ void UProtoInventoryMenu::NativeDestruct()
 	{
 		ActiveReadablePopup->RemoveFromParent();
 		ActiveReadablePopup = nullptr;
+	}
+
+	if (IsValid(ActiveDropOrMendPopup))
+	{
+		ActiveDropOrMendPopup->RemoveFromParent();
+		ActiveDropOrMendPopup = nullptr;
+	}
+
+	if (IsValid(ActiveRepairSourcePopup))
+	{
+		ActiveRepairSourcePopup->RemoveFromParent();
+		ActiveRepairSourcePopup = nullptr;
 	}
 
 	Super::NativeDestruct();
@@ -408,7 +421,7 @@ void UProtoInventoryMenu::ShowDropOrMendPopup(FProtoInventoryEntry InventoryEntr
 	const bool bCanMend = IsValid(InventoryComponent)
 		&& IsValid(InventoryEntry.ItemData)
 		&& InventoryComponent->GetItemCondition(InventoryEntry.ItemData) >= 0.f
-		&& IsValid(InventoryComponent->FindMenderProvisionForItem(InventoryEntry.ItemData));
+		&& CanMendInventoryEntry(InventoryEntry);
 	if (!bCanMend && !bCanAddToQuickSlot)
 	{
 		ShowDropQuantityPopup(InventoryEntry);
@@ -463,6 +476,38 @@ void UProtoInventoryMenu::ShowQuickSlotPopup(FProtoInventoryEntry InventoryEntry
 	ActiveQuickSlotPopup->AddToViewport(100);
 }
 
+void UProtoInventoryMenu::ShowRepairSourcePopup(FProtoInventoryEntry InventoryEntry)
+{
+	if (!IsValid(InventoryComponent) || !RepairSourcePopupClass || !InventoryEntryClass)
+	{
+		return;
+	}
+
+	const TArray<FProtoInventoryEntry> SourceInventoryEntries = InventoryComponent->GetMendSourceEntriesForItem(InventoryEntry);
+	if (SourceInventoryEntries.IsEmpty())
+	{
+		return;
+	}
+
+	if (IsValid(ActiveRepairSourcePopup))
+	{
+		ActiveRepairSourcePopup->RemoveFromParent();
+	}
+
+	PendingRepairTargetInventoryEntry = InventoryEntry;
+	ActiveRepairSourcePopup = CreateWidget<UProtoRepairSourcePopup>(GetOwningPlayer(), RepairSourcePopupClass);
+	if (!IsValid(ActiveRepairSourcePopup))
+	{
+		PendingRepairTargetInventoryEntry = FProtoInventoryEntry();
+		return;
+	}
+
+	ActiveRepairSourcePopup->ConfigureRepairSources(SourceInventoryEntries, InventoryEntryClass, EquipmentComponent);
+	ActiveRepairSourcePopup->OnSourceSelected.AddUniqueDynamic(this, &ThisClass::HandleRepairSourceSelected);
+	ActiveRepairSourcePopup->OnCanceled.AddUniqueDynamic(this, &ThisClass::HandleRepairSourceCanceled);
+	ActiveRepairSourcePopup->AddToViewport(100);
+}
+
 void UProtoInventoryMenu::ShowReadablePopup(UProtoCollectibleData* CollectibleData)
 {
 	if (!IsValid(CollectibleData) || !CollectibleData->IsReadable())
@@ -506,7 +551,10 @@ bool UProtoInventoryMenu::TryMendInventoryEntry(const FProtoInventoryEntry& Inve
 	}
 
 	UProtoProvisionData* MenderProvisionData = InventoryComponent->FindMenderProvisionForItem(InventoryEntry.ItemData);
-	if (!IsValid(MenderProvisionData) || !InventoryComponent->UseMenderProvisionOnItem(MenderProvisionData, InventoryEntry.ItemData))
+	const bool bMended = IsValid(MenderProvisionData)
+		? InventoryComponent->UseMenderProvisionOnItem(MenderProvisionData, InventoryEntry.ItemData)
+		: InventoryComponent->UseSimilarItemToMend(InventoryEntry);
+	if (!bMended)
 	{
 		return false;
 	}
@@ -532,6 +580,60 @@ bool UProtoInventoryMenu::TryMendInventoryEntry(const FProtoInventoryEntry& Inve
 
 	RefreshInventory();
 	return true;
+}
+
+bool UProtoInventoryMenu::TryMendInventoryEntryWithSource(
+	const FProtoInventoryEntry& TargetInventoryEntry,
+	const FProtoInventoryEntry& SourceInventoryEntry)
+{
+	if (!IsValid(InventoryComponent) || !IsValid(EquipmentComponent) || !IsValid(TargetInventoryEntry.ItemData) || !IsValid(SourceInventoryEntry.ItemData))
+	{
+		return false;
+	}
+
+	bool bMended = false;
+	if (UProtoProvisionData* ProvisionData = Cast<UProtoProvisionData>(SourceInventoryEntry.ItemData))
+	{
+		bMended = InventoryComponent->UseMenderProvisionOnItem(ProvisionData, TargetInventoryEntry.ItemData);
+	}
+	else
+	{
+		bMended = InventoryComponent->UseSimilarItemToMendWithSource(TargetInventoryEntry, SourceInventoryEntry);
+	}
+
+	if (!bMended)
+	{
+		return false;
+	}
+
+	FProtoInventoryEntry UpdatedEntry;
+	if (InventoryComponent->GetInventoryEntry(TargetInventoryEntry.ItemData, UpdatedEntry))
+	{
+		if (UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(UpdatedEntry.ItemData))
+		{
+			if (EquipmentComponent->GetEquippedWeaponData() == WeaponData)
+			{
+				EquipmentComponent->EquipWeaponFromInventoryEntry(UpdatedEntry);
+			}
+		}
+		else if (UProtoArmorData* ArmorData = Cast<UProtoArmorData>(UpdatedEntry.ItemData))
+		{
+			if (EquipmentComponent->IsItemEquipped(ArmorData))
+			{
+				EquipmentComponent->EquipArmorFromInventoryEntry(UpdatedEntry);
+			}
+		}
+	}
+
+	RefreshInventory();
+	return true;
+}
+
+bool UProtoInventoryMenu::CanMendInventoryEntry(const FProtoInventoryEntry& InventoryEntry) const
+{
+	return IsValid(InventoryComponent)
+		&& IsValid(InventoryEntry.ItemData)
+		&& !InventoryComponent->GetMendSourceEntriesForItem(InventoryEntry).IsEmpty();
 }
 
 bool UProtoInventoryMenu::CanAddInventoryEntryToQuickSlot(const FProtoInventoryEntry& InventoryEntry) const
@@ -702,7 +804,7 @@ void UProtoInventoryMenu::HandleDropOrMendDrop()
 
 void UProtoInventoryMenu::HandleDropOrMendMend()
 {
-	TryMendInventoryEntry(PendingDropOrMendInventoryEntry);
+	ShowRepairSourcePopup(PendingDropOrMendInventoryEntry);
 	PendingDropOrMendInventoryEntry = FProtoInventoryEntry();
 	ActiveDropOrMendPopup = nullptr;
 }
@@ -718,6 +820,19 @@ void UProtoInventoryMenu::HandleDropOrMendCanceled()
 {
 	PendingDropOrMendInventoryEntry = FProtoInventoryEntry();
 	ActiveDropOrMendPopup = nullptr;
+}
+
+void UProtoInventoryMenu::HandleRepairSourceSelected(FProtoInventoryEntry SourceInventoryEntry)
+{
+	TryMendInventoryEntryWithSource(PendingRepairTargetInventoryEntry, SourceInventoryEntry);
+	PendingRepairTargetInventoryEntry = FProtoInventoryEntry();
+	ActiveRepairSourcePopup = nullptr;
+}
+
+void UProtoInventoryMenu::HandleRepairSourceCanceled()
+{
+	PendingRepairTargetInventoryEntry = FProtoInventoryEntry();
+	ActiveRepairSourcePopup = nullptr;
 }
 
 void UProtoInventoryMenu::HandleQuickSlotSelected(int32 SlotIndex)

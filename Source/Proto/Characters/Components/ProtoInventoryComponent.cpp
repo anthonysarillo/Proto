@@ -471,6 +471,14 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 	bool bAppliedEffect = false;
 	UAbilitySystemComponent* AbilitySystemComponent = OwningCharacter->GetAbilitySystemComponent();
 	const UProtoAttributeSet* AttributeSet = OwningCharacter->GetAttributeSet();
+	AProtoPlayerState* ProtoPlayerState = nullptr;
+	if (const APawn* OwnerPawn = Cast<APawn>(OwningCharacter))
+	{
+		ProtoPlayerState = OwnerPawn->GetPlayerState<AProtoPlayerState>();
+	}
+	const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetPerkComponent()
+		: nullptr;
 
 	if (IsValid(AbilitySystemComponent))
 	{
@@ -488,6 +496,18 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 				EffectContext);
 			if (EffectSpec.IsValid())
 			{
+				if (IsValid(PerkComponent))
+				{
+					const float DurationMultiplier = PerkComponent->GetDrugActiveEffectDurationMultiplier(ProvisionData);
+					if (!FMath::IsNearlyEqual(DurationMultiplier, 1.f))
+					{
+						const float Duration = EffectSpec.Data->GetDuration();
+						if (Duration > 0.f)
+						{
+							EffectSpec.Data->SetDuration(Duration * DurationMultiplier, true);
+						}
+					}
+				}
 				AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*EffectSpec.Data.Get());
 				bAppliedEffect = true;
 			}
@@ -498,19 +518,10 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 	{
 		if (IsValid(AbilitySystemComponent) && IsValid(AttributeSet))
 		{
-			AProtoPlayerState* HealthPlayerState = nullptr;
-			if (const APawn* OwnerPawn = Cast<APawn>(OwningCharacter))
-			{
-				HealthPlayerState = OwnerPawn->GetPlayerState<AProtoPlayerState>();
-			}
-
 			float HealthDelta = ProvisionData->HealthDelta;
-			if (HealthDelta > 0.f && IsValid(HealthPlayerState))
+			if (HealthDelta > 0.f && IsValid(PerkComponent))
 			{
-				if (const UProtoPerkComponent* PerkComponent = HealthPlayerState->GetPerkComponent())
-				{
-					HealthDelta *= PerkComponent->GetFirstAidHealthRestoredMultiplier(ProvisionData);
-				}
+				HealthDelta *= PerkComponent->GetFirstAidHealthRestoredMultiplier(ProvisionData);
 			}
 
 			const float OldHealth = AttributeSet->GetHealth();
@@ -524,12 +535,6 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 				bAppliedEffect = true;
 			}
 		}
-	}
-
-	AProtoPlayerState* ProtoPlayerState = nullptr;
-	if (const APawn* OwnerPawn = Cast<APawn>(OwningCharacter))
-	{
-		ProtoPlayerState = OwnerPawn->GetPlayerState<AProtoPlayerState>();
 	}
 
 	if (IsValid(ProtoPlayerState))
@@ -707,6 +712,114 @@ bool UProtoInventoryComponent::UseMenderProvisionOnItem(UProtoProvisionData* Pro
 	return true;
 }
 
+bool UProtoInventoryComponent::UseSimilarItemToMend(const FProtoInventoryEntry& TargetInventoryEntry)
+{
+	if (!CanUseSimilarItemToMend(TargetInventoryEntry))
+	{
+		return false;
+	}
+
+	const int32 TargetIndex = FindMatchingItemIndex(TargetInventoryEntry);
+	const int32 SourceIndex = FindSimilarMendItemIndex(TargetInventoryEntry);
+	if (!Items.IsValidIndex(TargetIndex) || !Items.IsValidIndex(SourceIndex) || TargetIndex == SourceIndex)
+	{
+		return false;
+	}
+
+	const float MaxCondition = GetMaxCondition(TargetInventoryEntry.ItemData);
+	if (MaxCondition <= 0.f || Items[TargetIndex].Condition >= MaxCondition)
+	{
+		return false;
+	}
+
+	UProtoItemData* SourceItemData = Items[SourceIndex].ItemData;
+	const float SourceMaxCondition = GetMaxCondition(SourceItemData);
+	const float SourceCondition = SourceMaxCondition > 0.f
+		? FMath::Clamp(Items[SourceIndex].Condition, 0.f, SourceMaxCondition)
+		: 0.f;
+	const float RepairAmount = SourceMaxCondition > 0.f
+		? MaxCondition * FMath::Clamp(SourceCondition / SourceMaxCondition, 0.f, 1.f)
+		: 0.f;
+	if (RepairAmount <= 0.f)
+	{
+		return false;
+	}
+
+	const float OldCondition = Items[TargetIndex].Condition;
+	const float NewCondition = FMath::Clamp(Items[TargetIndex].Condition + RepairAmount, 0.f, MaxCondition);
+	Items[TargetIndex].Condition = NewCondition;
+	Items.RemoveAt(SourceIndex);
+	ClearQuickSlotsForMissingItem(SourceItemData);
+	BroadcastInventoryChanged();
+
+	UE_LOG(LogTemp, Log, TEXT("Inventory used similar item %s to mend %s. Condition %.2f -> %.2f/%.2f SourceCondition=%.2f/%.2f RepairAmount=%.2f."),
+		*GetNameSafe(SourceItemData),
+		*GetNameSafe(TargetInventoryEntry.ItemData.Get()),
+		OldCondition,
+		NewCondition,
+		MaxCondition,
+		SourceCondition,
+		SourceMaxCondition,
+		RepairAmount);
+
+	return true;
+}
+
+bool UProtoInventoryComponent::UseSimilarItemToMendWithSource(
+	const FProtoInventoryEntry& TargetInventoryEntry,
+	const FProtoInventoryEntry& SourceInventoryEntry)
+{
+	if (!CanUseSimilarItemToMendWithSource(TargetInventoryEntry, SourceInventoryEntry))
+	{
+		return false;
+	}
+
+	const int32 TargetIndex = FindMatchingItemIndex(TargetInventoryEntry);
+	const int32 SourceIndex = FindMatchingItemIndex(SourceInventoryEntry);
+	if (!Items.IsValidIndex(TargetIndex) || !Items.IsValidIndex(SourceIndex) || TargetIndex == SourceIndex)
+	{
+		return false;
+	}
+
+	const float MaxCondition = GetMaxCondition(TargetInventoryEntry.ItemData);
+	if (MaxCondition <= 0.f || Items[TargetIndex].Condition >= MaxCondition)
+	{
+		return false;
+	}
+
+	UProtoItemData* SourceItemData = Items[SourceIndex].ItemData;
+	const float SourceMaxCondition = GetMaxCondition(SourceItemData);
+	const float SourceCondition = SourceMaxCondition > 0.f
+		? FMath::Clamp(Items[SourceIndex].Condition, 0.f, SourceMaxCondition)
+		: 0.f;
+	const float RepairAmount = SourceMaxCondition > 0.f
+		? MaxCondition * FMath::Clamp(SourceCondition / SourceMaxCondition, 0.f, 1.f)
+		: 0.f;
+	if (RepairAmount <= 0.f)
+	{
+		return false;
+	}
+
+	const float OldCondition = Items[TargetIndex].Condition;
+	const float NewCondition = FMath::Clamp(Items[TargetIndex].Condition + RepairAmount, 0.f, MaxCondition);
+	Items[TargetIndex].Condition = NewCondition;
+	Items.RemoveAt(SourceIndex);
+	ClearQuickSlotsForMissingItem(SourceItemData);
+	BroadcastInventoryChanged();
+
+	UE_LOG(LogTemp, Log, TEXT("Inventory used selected similar item %s to mend %s. Condition %.2f -> %.2f/%.2f SourceCondition=%.2f/%.2f RepairAmount=%.2f."),
+		*GetNameSafe(SourceItemData),
+		*GetNameSafe(TargetInventoryEntry.ItemData.Get()),
+		OldCondition,
+		NewCondition,
+		MaxCondition,
+		SourceCondition,
+		SourceMaxCondition,
+		RepairAmount);
+
+	return true;
+}
+
 UProtoProvisionData* UProtoInventoryComponent::FindMenderProvisionForItem(UProtoItemData* TargetItemData) const
 {
 	if (!IsValid(TargetItemData))
@@ -737,6 +850,115 @@ UProtoProvisionData* UProtoInventoryComponent::FindMenderProvisionForItem(UProto
 	}
 
 	return nullptr;
+}
+
+bool UProtoInventoryComponent::CanUseSimilarItemToMend(const FProtoInventoryEntry& TargetInventoryEntry) const
+{
+	if (!DoesOwnerHaveSimilarItemMendingPerk()
+		|| !IsValid(TargetInventoryEntry.ItemData)
+		|| GetMaxCondition(TargetInventoryEntry.ItemData) <= 0.f
+		|| TargetInventoryEntry.Condition < 0.f)
+	{
+		return false;
+	}
+
+	const float MaxCondition = GetMaxCondition(TargetInventoryEntry.ItemData);
+	return TargetInventoryEntry.Condition < MaxCondition
+		&& Items.IsValidIndex(FindMatchingItemIndex(TargetInventoryEntry))
+		&& Items.IsValidIndex(FindSimilarMendItemIndex(TargetInventoryEntry));
+}
+
+bool UProtoInventoryComponent::CanUseSimilarItemToMendWithSource(
+	const FProtoInventoryEntry& TargetInventoryEntry,
+	const FProtoInventoryEntry& SourceInventoryEntry) const
+{
+	if (!DoesOwnerHaveSimilarItemMendingPerk()
+		|| !IsValid(TargetInventoryEntry.ItemData)
+		|| !IsValid(SourceInventoryEntry.ItemData)
+		|| TargetInventoryEntry.Condition < 0.f
+		|| GetMaxCondition(TargetInventoryEntry.ItemData) <= 0.f)
+	{
+		return false;
+	}
+
+	const int32 TargetIndex = FindMatchingItemIndex(TargetInventoryEntry);
+	const int32 SourceIndex = FindMatchingItemIndex(SourceInventoryEntry);
+	if (!Items.IsValidIndex(TargetIndex) || !Items.IsValidIndex(SourceIndex) || TargetIndex == SourceIndex)
+	{
+		return false;
+	}
+
+	return TargetInventoryEntry.Condition < GetMaxCondition(TargetInventoryEntry.ItemData)
+		&& SourceInventoryEntry.Condition > 0.f
+		&& AreSimilarMendItems(TargetInventoryEntry.ItemData, SourceInventoryEntry.ItemData);
+}
+
+TArray<FProtoInventoryEntry> UProtoInventoryComponent::GetSimilarMendSourceEntries(const FProtoInventoryEntry& TargetInventoryEntry) const
+{
+	TArray<FProtoInventoryEntry> SourceEntries;
+	if (!DoesOwnerHaveSimilarItemMendingPerk()
+		|| !IsValid(TargetInventoryEntry.ItemData)
+		|| TargetInventoryEntry.Condition < 0.f
+		|| TargetInventoryEntry.Condition >= GetMaxCondition(TargetInventoryEntry.ItemData))
+	{
+		return SourceEntries;
+	}
+
+	const int32 TargetIndex = FindMatchingItemIndex(TargetInventoryEntry);
+	if (!Items.IsValidIndex(TargetIndex))
+	{
+		return SourceEntries;
+	}
+
+	for (int32 Index = 0; Index < Items.Num(); ++Index)
+	{
+		const FProtoInventoryEntry& SourceInventoryEntry = Items[Index];
+		if (Index != TargetIndex
+			&& SourceInventoryEntry.Quantity > 0
+			&& SourceInventoryEntry.Condition > 0.f
+			&& AreSimilarMendItems(TargetInventoryEntry.ItemData, SourceInventoryEntry.ItemData))
+		{
+			SourceEntries.Add(SourceInventoryEntry);
+		}
+	}
+
+	return SourceEntries;
+}
+
+TArray<FProtoInventoryEntry> UProtoInventoryComponent::GetMendSourceEntriesForItem(const FProtoInventoryEntry& TargetInventoryEntry) const
+{
+	TArray<FProtoInventoryEntry> SourceEntries;
+	if (!IsValid(TargetInventoryEntry.ItemData)
+		|| TargetInventoryEntry.Condition < 0.f
+		|| TargetInventoryEntry.Condition >= GetMaxCondition(TargetInventoryEntry.ItemData))
+	{
+		return SourceEntries;
+	}
+
+	const bool bTargetIsWeapon = IsValid(Cast<UProtoWeaponData>(TargetInventoryEntry.ItemData));
+	const bool bTargetIsArmor = IsValid(Cast<UProtoArmorData>(TargetInventoryEntry.ItemData));
+	if (!bTargetIsWeapon && !bTargetIsArmor)
+	{
+		return SourceEntries;
+	}
+
+	for (const FProtoInventoryEntry& InventoryEntry : Items)
+	{
+		UProtoProvisionData* ProvisionData = Cast<UProtoProvisionData>(InventoryEntry.ItemData);
+		if (!IsValid(ProvisionData) || InventoryEntry.Quantity <= 0)
+		{
+			continue;
+		}
+
+		if ((bTargetIsWeapon && ProvisionData->MenderType == EProtoProvisionMenderType::Weapon)
+			|| (bTargetIsArmor && ProvisionData->MenderType == EProtoProvisionMenderType::Armor))
+		{
+			SourceEntries.Add(InventoryEntry);
+		}
+	}
+
+	SourceEntries.Append(GetSimilarMendSourceEntries(TargetInventoryEntry));
+	return SourceEntries;
 }
 
 bool UProtoInventoryComponent::UseAddictionMenderOnDependency(UProtoActiveEffectComponent* ActiveEffectComponent,
@@ -1189,6 +1411,89 @@ bool UProtoInventoryComponent::CanAssignQuickSlotItem(UProtoItemData* ItemData) 
 	default:
 		return false;
 	}
+}
+
+bool UProtoInventoryComponent::DoesOwnerHaveSimilarItemMendingPerk() const
+{
+	const APawn* OwnerPawn = Cast<APawn>(OwningCharacter);
+	const AProtoPlayerState* ProtoPlayerState = IsValid(OwnerPawn)
+		? OwnerPawn->GetPlayerState<AProtoPlayerState>()
+		: nullptr;
+	const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetPerkComponent()
+		: nullptr;
+	return IsValid(PerkComponent) && PerkComponent->CanMendItemsWithSimilarItems();
+}
+
+bool UProtoInventoryComponent::AreSimilarMendItems(UProtoItemData* TargetItemData, UProtoItemData* SourceItemData) const
+{
+	if (!IsValid(TargetItemData) || !IsValid(SourceItemData))
+	{
+		return false;
+	}
+
+	const UProtoWeaponData* TargetWeaponData = Cast<UProtoWeaponData>(TargetItemData);
+	const UProtoWeaponData* SourceWeaponData = Cast<UProtoWeaponData>(SourceItemData);
+	if (IsValid(TargetWeaponData) || IsValid(SourceWeaponData))
+	{
+		return IsValid(TargetWeaponData)
+			&& IsValid(SourceWeaponData)
+			&& SourceWeaponData->WeaponItemType == TargetWeaponData->WeaponItemType;
+	}
+
+	const UProtoArmorData* TargetArmorData = Cast<UProtoArmorData>(TargetItemData);
+	const UProtoArmorData* SourceArmorData = Cast<UProtoArmorData>(SourceItemData);
+	if (!IsValid(TargetArmorData) || !IsValid(SourceArmorData) || SourceArmorData->ArmorSlot != TargetArmorData->ArmorSlot)
+	{
+		return false;
+	}
+
+	if (TargetArmorData->ArmorSlot == EProtoArmorSlot::Headwear)
+	{
+		return SourceArmorData->HeadwearType == TargetArmorData->HeadwearType;
+	}
+
+	if (TargetArmorData->ArmorSlot == EProtoArmorSlot::Body || TargetArmorData->ArmorSlot == EProtoArmorSlot::FullBody)
+	{
+		return SourceArmorData->BodyArmorType == TargetArmorData->BodyArmorType;
+	}
+
+	return false;
+}
+
+int32 UProtoInventoryComponent::FindSimilarMendItemIndex(const FProtoInventoryEntry& TargetInventoryEntry) const
+{
+	if (!IsValid(TargetInventoryEntry.ItemData))
+	{
+		return INDEX_NONE;
+	}
+
+	const int32 TargetIndex = FindMatchingItemIndex(TargetInventoryEntry);
+	if (!Items.IsValidIndex(TargetIndex))
+	{
+		return INDEX_NONE;
+	}
+
+	if (!IsValid(Cast<UProtoWeaponData>(TargetInventoryEntry.ItemData))
+		&& !IsValid(Cast<UProtoArmorData>(TargetInventoryEntry.ItemData)))
+	{
+		return INDEX_NONE;
+	}
+
+	for (int32 Index = 0; Index < Items.Num(); ++Index)
+	{
+		if (Index == TargetIndex || !IsValid(Items[Index].ItemData) || Items[Index].Quantity <= 0)
+		{
+			continue;
+		}
+
+		if (AreSimilarMendItems(TargetInventoryEntry.ItemData, Items[Index].ItemData))
+		{
+			return Index;
+		}
+	}
+
+	return INDEX_NONE;
 }
 
 void UProtoInventoryComponent::ClearQuickSlotsForMissingItem(UProtoItemData* ItemData)

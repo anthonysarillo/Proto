@@ -497,6 +497,36 @@ bool UProtoPerkComponent::CanFastTravelWhenOverBackpack() const
 	return false;
 }
 
+bool UProtoPerkComponent::CanMendItemsWithSimilarItems() const
+{
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (IsValid(Perk.PerkData)
+			&& Perk.PurchasedRank > 0
+			&& Perk.PerkData->GameplayModifierPerRank.bCanMendItemsWithSimilarItems)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool UProtoPerkComponent::DoesNotTriggerPlacedExplosives() const
+{
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (IsValid(Perk.PerkData)
+			&& Perk.PurchasedRank > 0
+			&& Perk.PerkData->GameplayModifierPerRank.bDoesNotTriggerPlacedExplosives)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
 float UProtoPerkComponent::GetExplosiveAreaOfEffectMultiplier() const
 {
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::ExplosiveAreaOfEffectMultiplier);
@@ -510,6 +540,16 @@ float UProtoPerkComponent::GetFirstAidHealthRestoredMultiplier(const UProtoProvi
 	}
 
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::FirstAidHealthRestoredMultiplier);
+}
+
+float UProtoPerkComponent::GetDrugActiveEffectDurationMultiplier(const UProtoProvisionData* ProvisionData) const
+{
+	if (!IsValid(ProvisionData) || ProvisionData->ProvisionItemType != EProtoProvisionItemType::Drug)
+	{
+		return 1.f;
+	}
+
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::DrugActiveEffectDurationMultiplier);
 }
 
 float UProtoPerkComponent::GetBlockedTargetDamageMultiplier(const UProtoWeaponData* WeaponData) const

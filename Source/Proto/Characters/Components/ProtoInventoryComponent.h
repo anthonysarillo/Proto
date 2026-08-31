@@ -129,8 +129,26 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Provision")
 	bool UseMenderProvisionOnItem(UProtoProvisionData* ProvisionData, UProtoItemData* TargetItemData);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Repair")
+	bool UseSimilarItemToMend(const FProtoInventoryEntry& TargetInventoryEntry);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Repair")
+	bool UseSimilarItemToMendWithSource(const FProtoInventoryEntry& TargetInventoryEntry, const FProtoInventoryEntry& SourceInventoryEntry);
+
 	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Provision")
 	UProtoProvisionData* FindMenderProvisionForItem(UProtoItemData* TargetItemData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Repair")
+	bool CanUseSimilarItemToMend(const FProtoInventoryEntry& TargetInventoryEntry) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Repair")
+	bool CanUseSimilarItemToMendWithSource(const FProtoInventoryEntry& TargetInventoryEntry, const FProtoInventoryEntry& SourceInventoryEntry) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Repair")
+	TArray<FProtoInventoryEntry> GetSimilarMendSourceEntries(const FProtoInventoryEntry& TargetInventoryEntry) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Repair")
+	TArray<FProtoInventoryEntry> GetMendSourceEntriesForItem(const FProtoInventoryEntry& TargetInventoryEntry) const;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Provision")
 	bool UseAddictionMenderOnDependency(UProtoActiveEffectComponent* ActiveEffectComponent, UProtoProvisionData* DependencyProvisionData);
@@ -274,6 +292,9 @@ private:
 	static float GetMaxCondition(UProtoItemData* ItemData);
 	bool IsValidQuickSlotIndex(int32 SlotIndex) const;
 	bool CanAssignQuickSlotItem(UProtoItemData* ItemData) const;
+	bool DoesOwnerHaveSimilarItemMendingPerk() const;
+	bool AreSimilarMendItems(UProtoItemData* TargetItemData, UProtoItemData* SourceItemData) const;
+	int32 FindSimilarMendItemIndex(const FProtoInventoryEntry& TargetInventoryEntry) const;
 	void ClearQuickSlotsForMissingItem(UProtoItemData* ItemData);
 	void QueueInventoryGameplayMessage(const FText& Message) const;
 };

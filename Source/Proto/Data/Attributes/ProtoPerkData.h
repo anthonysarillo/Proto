@@ -95,11 +95,20 @@ struct FProtoPerkGameplayModifierData
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
 	bool bCanFastTravelWhenOverBackpack = false;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
+	bool bCanMendItemsWithSimilarItems = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
+	bool bDoesNotTriggerPlacedExplosives = false;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float ExplosiveAreaOfEffectMultiplier = 1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float FirstAidHealthRestoredMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float DrugActiveEffectDurationMultiplier = 1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
 	TArray<EProtoWeaponItemType> BlockedTargetDamageWeaponTypes;

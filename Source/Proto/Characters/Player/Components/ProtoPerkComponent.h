@@ -164,10 +164,19 @@ public:
 	bool CanFastTravelWhenOverBackpack() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	bool CanMendItemsWithSimilarItems() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	bool DoesNotTriggerPlacedExplosives() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetExplosiveAreaOfEffectMultiplier() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetFirstAidHealthRestoredMultiplier(const UProtoProvisionData* ProvisionData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetDrugActiveEffectDurationMultiplier(const UProtoProvisionData* ProvisionData) const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetBlockedTargetDamageMultiplier(const UProtoWeaponData* WeaponData) const;

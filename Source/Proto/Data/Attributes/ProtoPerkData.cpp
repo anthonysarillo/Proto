@@ -79,6 +79,11 @@ TArray<FText> UProtoPerkData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidFirstAidHealthRestoredMultiplier", "FirstAidHealthRestoredMultiplier cannot be negative."));
 	}
 
+	if (GameplayModifierPerRank.DrugActiveEffectDurationMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidDrugActiveEffectDurationMultiplier", "DrugActiveEffectDurationMultiplier cannot be negative."));
+	}
+
 	if (GameplayModifierPerRank.BlockedTargetDamageMultiplier < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidBlockedTargetDamageMultiplier", "BlockedTargetDamageMultiplier cannot be negative."));
