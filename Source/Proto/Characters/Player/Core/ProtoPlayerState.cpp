@@ -159,7 +159,8 @@ void AProtoPlayerState::RefreshPlayerDerivedStats()
 			const float OldMaxHealth = FMath::Max(0.f, AttributeSet->GetMaxHealth());
 			const float OldHealth = FMath::Clamp(AttributeSet->GetHealth(), 0.f, OldMaxHealth);
 			const float PreservedHealthPercent = OldMaxHealth > 0.f ? OldHealth / OldMaxHealth : 1.f;
-			const float NewMaxHealth = FMath::Max(1.f, BaseMaxHealth + static_cast<float>(HeartValue) * MaxHealthPerHeart);
+			const float PerkHealthMax = IsValid(PerkComponent) ? PerkComponent->GetHealthMaxGranted() : 0.f;
+			const float NewMaxHealth = FMath::Max(1.f, BaseMaxHealth + static_cast<float>(HeartValue) * MaxHealthPerHeart + PerkHealthMax);
 			const float NewHealth = FMath::Clamp(NewMaxHealth * PreservedHealthPercent, 0.f, NewMaxHealth);
 
 			AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetMaxHealthAttribute(), NewMaxHealth);

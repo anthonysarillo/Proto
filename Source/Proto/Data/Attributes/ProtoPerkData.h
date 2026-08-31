@@ -13,6 +13,7 @@
 
 class UProtoTalentData;
 class UProtoItemData;
+class UProtoProvisionData;
 
 USTRUCT(BlueprintType)
 struct FProtoPerkHumanRequirement
@@ -87,6 +88,24 @@ struct FProtoPerkGameplayModifierData
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float CriticalDamageAgainstCreaturesMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float HealthMaxGranted = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
+	bool bCanFastTravelWhenOverBackpack = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float ExplosiveAreaOfEffectMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float FirstAidHealthRestoredMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
+	TArray<EProtoWeaponItemType> BlockedTargetDamageWeaponTypes;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float BlockedTargetDamageMultiplier = 1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
 	TArray<EProtoWeaponItemType> SneakCriticalWeaponTypes;

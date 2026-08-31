@@ -7,6 +7,7 @@
 #include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
@@ -497,9 +498,24 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 	{
 		if (IsValid(AbilitySystemComponent) && IsValid(AttributeSet))
 		{
+			AProtoPlayerState* HealthPlayerState = nullptr;
+			if (const APawn* OwnerPawn = Cast<APawn>(OwningCharacter))
+			{
+				HealthPlayerState = OwnerPawn->GetPlayerState<AProtoPlayerState>();
+			}
+
+			float HealthDelta = ProvisionData->HealthDelta;
+			if (HealthDelta > 0.f && IsValid(HealthPlayerState))
+			{
+				if (const UProtoPerkComponent* PerkComponent = HealthPlayerState->GetPerkComponent())
+				{
+					HealthDelta *= PerkComponent->GetFirstAidHealthRestoredMultiplier(ProvisionData);
+				}
+			}
+
 			const float OldHealth = AttributeSet->GetHealth();
 			const float NewHealth = FMath::Clamp(
-				OldHealth + ProvisionData->HealthDelta,
+				OldHealth + HealthDelta,
 				0.f,
 				AttributeSet->GetMaxHealth());
 			if (!FMath::IsNearlyEqual(OldHealth, NewHealth))

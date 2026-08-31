@@ -64,6 +64,26 @@ TArray<FText> UProtoPerkData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidCreatureCriticalMultiplier", "CriticalDamageAgainstCreaturesMultiplier cannot be negative."));
 	}
 
+	if (GameplayModifierPerRank.HealthMaxGranted < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidHealthMaxGranted", "HealthMaxGranted cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.ExplosiveAreaOfEffectMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidExplosiveAreaOfEffectMultiplier", "ExplosiveAreaOfEffectMultiplier cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.FirstAidHealthRestoredMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidFirstAidHealthRestoredMultiplier", "FirstAidHealthRestoredMultiplier cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.BlockedTargetDamageMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidBlockedTargetDamageMultiplier", "BlockedTargetDamageMultiplier cannot be negative."));
+	}
+
 	if (GameplayModifierPerRank.SpreadMultiplierWhileAimingOrMoving < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidAimingMovingSpreadMultiplier", "SpreadMultiplierWhileAimingOrMoving cannot be negative."));

@@ -12,6 +12,7 @@ class UAbilitySystemComponent;
 class UProtoInventoryComponent;
 class UProtoHumanComponent;
 class UProtoPerkData;
+class UProtoProvisionData;
 class UProtoProgressionComponent;
 class UProtoTalentComponent;
 class UProtoWeaponData;
@@ -155,6 +156,21 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetCriticalDamageAgainstCreaturesMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetHealthMaxGranted() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	bool CanFastTravelWhenOverBackpack() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetExplosiveAreaOfEffectMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetFirstAidHealthRestoredMultiplier(const UProtoProvisionData* ProvisionData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetBlockedTargetDamageMultiplier(const UProtoWeaponData* WeaponData) const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetSneakCriticalDamageMultiplier(const UProtoWeaponData* WeaponData) const;

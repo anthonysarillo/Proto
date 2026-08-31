@@ -249,7 +249,21 @@ namespace
 			&& ProtoPlayerController->HasWorldStatus(EProtoWorldStatusType::Combat);
 	}
 
-	FProtoDamageModifiers MakeCharacterDamageModifiers(const AProtoCharacter* DamageSource, const UProtoWeaponData* WeaponData, const FProtoDamageModifiers& BaseModifiers)
+	bool IsCharacterBlocking(const AProtoCharacter* Character)
+	{
+		if (const AProtoPlayer* Player = Cast<AProtoPlayer>(Character))
+		{
+			return Player->IsBlocking();
+		}
+
+		return false;
+	}
+
+	FProtoDamageModifiers MakeCharacterDamageModifiers(
+		const AProtoCharacter* DamageSource,
+		const AProtoCharacter* DamageTarget,
+		const UProtoWeaponData* WeaponData,
+		const FProtoDamageModifiers& BaseModifiers)
 	{
 		FProtoDamageModifiers DamageModifiers = BaseModifiers;
 		if (!IsValid(DamageSource) || !IsValid(WeaponData))
@@ -297,6 +311,11 @@ namespace
 				if (IsPlayerSneakCritical(DamageSource))
 				{
 					DamageModifiers.SneakCriticalDamageMultiplier *= PerkComponent->GetSneakCriticalDamageMultiplier(WeaponData);
+				}
+
+				if (IsCharacterBlocking(DamageTarget))
+				{
+					DamageModifiers.DamageMultiplier *= PerkComponent->GetBlockedTargetDamageMultiplier(WeaponData);
 				}
 			}
 		}
@@ -624,7 +643,7 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 	Result.TargetCharacter = const_cast<AProtoCharacter*>(DamageTarget);
 	Result.WeaponData = const_cast<UProtoWeaponData*>(WeaponData);
 
-	const FProtoDamageModifiers ResolvedModifiers = MakeCharacterDamageModifiers(DamageSource, WeaponData, DamageModifiers);
+	const FProtoDamageModifiers ResolvedModifiers = MakeCharacterDamageModifiers(DamageSource, DamageTarget, WeaponData, DamageModifiers);
 
 	Result.PerkModifier = FMath::Max(0.f, ResolvedModifiers.PerkModifier);
 	Result.DamageMultiplier = FMath::Max(0.f, ResolvedModifiers.DamageMultiplier);

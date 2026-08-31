@@ -11,6 +11,7 @@
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/Items/ProtoProvisionData.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "GameFramework/PlayerState.h"
 
@@ -466,6 +467,77 @@ float UProtoPerkComponent::GetThrowableExplosiveRangeMultiplier() const
 float UProtoPerkComponent::GetCriticalDamageAgainstCreaturesMultiplier() const
 {
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::CriticalDamageAgainstCreaturesMultiplier);
+}
+
+float UProtoPerkComponent::GetHealthMaxGranted() const
+{
+	float HealthMaxGranted = 0.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (IsValid(Perk.PerkData) && Perk.PurchasedRank > 0)
+		{
+			HealthMaxGranted += FMath::Max(0.f, Perk.PerkData->GameplayModifierPerRank.HealthMaxGranted) * Perk.PurchasedRank;
+		}
+	}
+	return FMath::Max(0.f, HealthMaxGranted);
+}
+
+bool UProtoPerkComponent::CanFastTravelWhenOverBackpack() const
+{
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (IsValid(Perk.PerkData)
+			&& Perk.PurchasedRank > 0
+			&& Perk.PerkData->GameplayModifierPerRank.bCanFastTravelWhenOverBackpack)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+float UProtoPerkComponent::GetExplosiveAreaOfEffectMultiplier() const
+{
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::ExplosiveAreaOfEffectMultiplier);
+}
+
+float UProtoPerkComponent::GetFirstAidHealthRestoredMultiplier(const UProtoProvisionData* ProvisionData) const
+{
+	if (!IsValid(ProvisionData) || !ProvisionData->bIsFirstAidKit)
+	{
+		return 1.f;
+	}
+
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::FirstAidHealthRestoredMultiplier);
+}
+
+float UProtoPerkComponent::GetBlockedTargetDamageMultiplier(const UProtoWeaponData* WeaponData) const
+{
+	if (!IsValid(WeaponData))
+	{
+		return 1.f;
+	}
+
+	float Multiplier = 1.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (!IsValid(Perk.PerkData) || Perk.PurchasedRank <= 0)
+		{
+			continue;
+		}
+
+		const FProtoPerkGameplayModifierData& ModifierData = Perk.PerkData->GameplayModifierPerRank;
+		if (!ModifierData.BlockedTargetDamageWeaponTypes.Contains(WeaponData->WeaponItemType))
+		{
+			continue;
+		}
+
+		const float PerRankMultiplier = FMath::Max(0.f, ModifierData.BlockedTargetDamageMultiplier);
+		Multiplier *= FMath::Pow(PerRankMultiplier, Perk.PurchasedRank);
+	}
+
+	return FMath::Max(0.f, Multiplier);
 }
 
 float UProtoPerkComponent::GetSneakCriticalDamageMultiplier(const UProtoWeaponData* WeaponData) const

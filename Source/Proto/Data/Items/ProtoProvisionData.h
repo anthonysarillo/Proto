@@ -54,6 +54,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Specialty")
 	EProtoProvisionMenderType MenderType = EProtoProvisionMenderType::None;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Specialty")
+	bool bIsFirstAidKit = false;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Use")
 	float HealthDelta = 0.f;
 

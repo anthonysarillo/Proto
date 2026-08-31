@@ -6,7 +6,11 @@
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Components/TextBlock.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/ProtoCharacter.h"
+#include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Data/Locations/ProtoLocationData.h"
 #include "Kismet/GameplayStatics.h"
 #include "Subsystems/ProtoWorldRegistrySubsystem.h"
@@ -196,6 +200,24 @@ bool UProtoMapMenu::CanFastTravelToLocation(UProtoLocationData* LocationData, FT
 	if (LocationData->FastTravelMapName.IsNone())
 	{
 		OutFailureReason = NSLOCTEXT("ProtoMapMenu", "FastTravelMissingMap", "That location has no fast travel destination.");
+		return false;
+	}
+
+	const AProtoCharacter* OwningCharacter = Cast<AProtoCharacter>(GetOwningPlayerPawn());
+	const UProtoInventoryComponent* InventoryComponent = IsValid(OwningCharacter)
+		? OwningCharacter->GetInventoryComponent()
+		: nullptr;
+	const AProtoPlayerState* ProtoPlayerState = IsValid(OwningCharacter)
+		? OwningCharacter->GetPlayerState<AProtoPlayerState>()
+		: nullptr;
+	const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetPerkComponent()
+		: nullptr;
+	if (IsValid(InventoryComponent)
+		&& InventoryComponent->IsBackpackFullOrOver()
+		&& (!IsValid(PerkComponent) || !PerkComponent->CanFastTravelWhenOverBackpack()))
+	{
+		OutFailureReason = NSLOCTEXT("ProtoMapMenu", "FastTravelOverBackpack", "You are carrying too much to fast travel.");
 		return false;
 	}
 
