@@ -76,6 +76,11 @@ void UProtoStatHeader::SetCurrency(int32 Currency)
 
 void UProtoStatHeader::RefreshStats()
 {
+	if (!IsVisible())
+	{
+		return;
+	}
+
 	switch (HeaderMode)
 	{
 	case EProtoStatHeaderMode::Attribute:

@@ -76,6 +76,11 @@ void UProtoConditionMenu::NativeTick(const FGeometry& MyGeometry, float InDeltaT
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
 
+	if (!IsVisible())
+	{
+		return;
+	}
+
 	ActiveEffectRefreshTimer -= InDeltaTime;
 	if (ActiveEffectRefreshTimer <= 0.f)
 	{

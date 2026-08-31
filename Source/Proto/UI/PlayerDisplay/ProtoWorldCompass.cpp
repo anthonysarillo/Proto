@@ -23,6 +23,12 @@ void UProtoWorldCompass::NativeOnInitialized()
 	EnsureDirectionTextWidgets();
 }
 
+void UProtoWorldCompassMarker::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	CacheMarkerStyleImages();
+}
+
 void UProtoWorldCompassMarker::SetMarkerViewData(const FProtoCompassMarkerViewData& NewMarkerViewData, bool bBlinkVisible)
 {
 	FLinearColor MarkerColor = NewMarkerViewData.MarkerColor;
@@ -36,11 +42,13 @@ void UProtoWorldCompassMarker::SetMarkerViewData(const FProtoCompassMarkerViewDa
 	ApplyMarkerStyleToImages(MarkerColor, NewMarkerViewData.bUseMarkerColor, NewMarkerViewData.bHollow);
 }
 
-void UProtoWorldCompassMarker::ApplyMarkerStyleToImages(FLinearColor MarkerColor, bool bUseMarkerColor, bool bHollow)
+void UProtoWorldCompassMarker::CacheMarkerStyleImages()
 {
+	MarkerStyleImages.Reset();
+
 	if (IsValid(MarkerImage))
 	{
-		ApplyMarkerStyleToImage(MarkerImage, MarkerColor, bUseMarkerColor, bHollow);
+		MarkerStyleImages.Add(MarkerImage);
 	}
 
 	if (!WidgetTree)
@@ -48,14 +56,27 @@ void UProtoWorldCompassMarker::ApplyMarkerStyleToImages(FLinearColor MarkerColor
 		return;
 	}
 
-	WidgetTree->ForEachWidget([MarkerColor, bUseMarkerColor, bHollow, this](UWidget* Widget)
+	WidgetTree->ForEachWidget([this](UWidget* Widget)
 	{
 		UImage* ImageWidget = Cast<UImage>(Widget);
 		if (IsValid(ImageWidget) && ImageWidget != MarkerImage)
 		{
-			ApplyMarkerStyleToImage(ImageWidget, MarkerColor, bUseMarkerColor, bHollow);
+			MarkerStyleImages.Add(ImageWidget);
 		}
 	});
+}
+
+void UProtoWorldCompassMarker::ApplyMarkerStyleToImages(FLinearColor MarkerColor, bool bUseMarkerColor, bool bHollow)
+{
+	if (MarkerStyleImages.IsEmpty())
+	{
+		CacheMarkerStyleImages();
+	}
+
+	for (UImage* ImageWidget : MarkerStyleImages)
+	{
+		ApplyMarkerStyleToImage(ImageWidget, MarkerColor, bUseMarkerColor, bHollow);
+	}
 }
 
 void UProtoWorldCompassMarker::ApplyMarkerStyleToImage(UImage* ImageWidget, FLinearColor MarkerColor, bool bUseMarkerColor, bool bHollow)

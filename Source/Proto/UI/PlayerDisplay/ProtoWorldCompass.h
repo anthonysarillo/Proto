@@ -19,6 +19,8 @@ class PROTO_API UProtoWorldCompassMarker : public UUserWidget
 	GENERATED_BODY()
 
 public:
+	virtual void NativeOnInitialized() override;
+
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Compass")
 	void SetMarkerViewData(const FProtoCompassMarkerViewData& NewMarkerViewData, bool bBlinkVisible);
 
@@ -29,8 +31,12 @@ private:
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UImage> MarkerImage;
 
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UImage>> MarkerStyleImages;
+
 	TMap<TWeakObjectPtr<UImage>, FSlateBrush> MarkerImageBaseBrushes;
 
+	void CacheMarkerStyleImages();
 	void ApplyMarkerStyleToImages(FLinearColor MarkerColor, bool bUseMarkerColor, bool bHollow);
 	void ApplyMarkerStyleToImage(UImage* ImageWidget, FLinearColor MarkerColor, bool bUseMarkerColor, bool bHollow);
 	FSlateBrush GetOrCacheMarkerImageBaseBrush(UImage* ImageWidget);

@@ -92,8 +92,8 @@ private:
 	UPROPERTY(Transient)
 	EProtoStatHeaderMode HeaderMode = EProtoStatHeaderMode::Inventory;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Stats|Performance", meta=(AllowPrivateAccess="true", ClampMin="0.01"))
-	float RefreshRate = 0.25f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Stats|Performance", meta=(AllowPrivateAccess="true", ClampMin="0.1"))
+	float RefreshRate = 0.5f;
 
 	FTimerHandle RefreshTimerHandle;
 

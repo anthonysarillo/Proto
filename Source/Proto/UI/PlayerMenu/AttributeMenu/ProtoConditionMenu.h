@@ -82,8 +82,8 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true"))
 	TEnumAsByte<EVerticalAlignment> ActiveEffectEntryVerticalAlignment = VAlign_Fill;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true", ClampMin="0.05"))
-	float ActiveEffectRefreshInterval = 0.25f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true", ClampMin="0.1"))
+	float ActiveEffectRefreshInterval = 1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true"))
 	TSubclassOf<UProtoAddictionCurePopup> AddictionCurePopupClass;
