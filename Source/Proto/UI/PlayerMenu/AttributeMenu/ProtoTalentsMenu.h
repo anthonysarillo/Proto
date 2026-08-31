@@ -76,6 +76,9 @@ private:
 	int32 PendingAvailableTalentPoints = 0;
 
 	UPROPERTY(Transient)
+	int32 PendingAvailableSpecializedTalentPicks = 0;
+
+	UPROPERTY(Transient)
 	bool bApplyingPendingTalentChanges = false;
 
 	UFUNCTION()

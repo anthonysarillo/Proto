@@ -47,7 +47,9 @@ void UProtoTalentsMenu::RefreshTalents()
 		return;
 	}
 
-	const bool bShowPointButtons = PendingAvailableTalentPoints > 0 || !PendingTalentDeltas.IsEmpty();
+	const bool bShowPointButtons = PendingAvailableTalentPoints > 0
+		|| PendingAvailableSpecializedTalentPicks > 0
+		|| !PendingTalentDeltas.IsEmpty();
 	for (const FProtoTalentValue& TalentValue : TalentComponent->GetTalents())
 	{
 		if (!IsValid(TalentValue.TalentData))
@@ -63,7 +65,7 @@ void UProtoTalentsMenu::RefreshTalents()
 
 		const int32 PendingDelta = GetPendingDelta(TalentValue.TalentData);
 		const int32 DisplayedValue = GetDisplayedTalentValue(TalentValue);
-		const bool bCanIncrease = PendingAvailableTalentPoints > 0 && DisplayedValue < 100;
+		const bool bCanIncrease = (PendingAvailableTalentPoints > 0 || PendingAvailableSpecializedTalentPicks > 0) && DisplayedValue < 100;
 		const bool bCanDecrease = PendingDelta > 0;
 		TalentEntry->SetTalentEntry(
 			TalentValue.TalentData,
@@ -113,7 +115,7 @@ void UProtoTalentsMenu::HandleTalentEntryHovered(UProtoTalentData* TalentData)
 
 void UProtoTalentsMenu::HandleTalentEntryPlusClicked(UProtoTalentData* TalentData)
 {
-	if (!IsValid(TalentComponent) || !IsValid(TalentData) || PendingAvailableTalentPoints <= 0)
+	if (!IsValid(TalentComponent) || !IsValid(TalentData) || (PendingAvailableTalentPoints <= 0 && PendingAvailableSpecializedTalentPicks <= 0))
 	{
 		return;
 	}
@@ -122,6 +124,17 @@ void UProtoTalentsMenu::HandleTalentEntryPlusClicked(UProtoTalentData* TalentDat
 	const int32 PendingDelta = GetPendingDelta(TalentData);
 	if (CurrentValue + PendingDelta >= 100)
 	{
+		return;
+	}
+
+	if (PendingAvailableTalentPoints <= 0 && PendingAvailableSpecializedTalentPicks > 0)
+	{
+		if (TalentComponent->SpecializeTalent(TalentData))
+		{
+			HandleTalentEntryHovered(TalentData);
+			ResetPendingTalentChanges();
+			RefreshTalents();
+		}
 		return;
 	}
 
@@ -222,9 +235,14 @@ void UProtoTalentsMenu::RefreshAvailableTalentPoints()
 {
 	if (IsValid(AvailableTalentPointsText))
 	{
-		AvailableTalentPointsText->SetText(FText::Format(
-			NSLOCTEXT("ProtoTalentsMenu", "AvailablePointsFormat", "Talent Points: {0}"),
-			FText::AsNumber(PendingAvailableTalentPoints)));
+		AvailableTalentPointsText->SetText(PendingAvailableSpecializedTalentPicks > 0
+			? FText::Format(
+				NSLOCTEXT("ProtoTalentsMenu", "AvailableSpecializedPointsFormat", "Talent Points: {0}  Specialize: {1}"),
+				FText::AsNumber(PendingAvailableTalentPoints),
+				FText::AsNumber(PendingAvailableSpecializedTalentPicks))
+			: FText::Format(
+				NSLOCTEXT("ProtoTalentsMenu", "AvailablePointsFormat", "Talent Points: {0}"),
+				FText::AsNumber(PendingAvailableTalentPoints)));
 	}
 }
 
@@ -232,6 +250,7 @@ void UProtoTalentsMenu::ResetPendingTalentChanges()
 {
 	PendingTalentDeltas.Reset();
 	PendingAvailableTalentPoints = IsValid(TalentComponent) ? TalentComponent->GetAvailableTalentPoints() : 0;
+	PendingAvailableSpecializedTalentPicks = IsValid(TalentComponent) ? TalentComponent->GetAvailableSpecializedTalentPicks() : 0;
 }
 
 void UProtoTalentsMenu::ShowAcceptTalentChangesPopup()

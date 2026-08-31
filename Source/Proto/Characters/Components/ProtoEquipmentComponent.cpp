@@ -868,12 +868,15 @@ bool UProtoEquipmentComponent::MeetsWeaponEquipRequirements(const UProtoWeaponDa
 
 	if (WeaponData->RequiredMuscle > 0)
 	{
+		const UProtoPerkComponent* PerkComponent = ProtoPlayerState->GetPerkComponent();
+		const int32 RequirementReduction = IsValid(PerkComponent) ? PerkComponent->GetWeaponMuscleRequirementReduction() : 0;
+		const int32 EffectiveRequiredMuscle = FMath::Max(0, WeaponData->RequiredMuscle - RequirementReduction);
 		const UProtoHumanComponent* HumanComponent = ProtoPlayerState->GetHumanComponent();
-		if (!IsValid(HumanComponent) || HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Muscle) < WeaponData->RequiredMuscle)
+		if (EffectiveRequiredMuscle > 0 && (!IsValid(HumanComponent) || HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Muscle) < EffectiveRequiredMuscle))
 		{
 			UE_LOG(LogTemp, Warning, TEXT("Equip weapon failed: %s requires Muscle %d."),
 				*GetNameSafe(WeaponData),
-				WeaponData->RequiredMuscle);
+				EffectiveRequiredMuscle);
 			return false;
 		}
 	}

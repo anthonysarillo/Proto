@@ -356,6 +356,12 @@ void UProtoPerkComponent::ApplyPerkModifierDelta(UProtoPerkData* PerkData, int32
 		{
 			TalentComponent->AddTalentModifierDelta(TalentModifier.TalentData, TalentModifier.ModifierDelta * RankDelta);
 		}
+
+		const int32 SpecializedTalentPicks = PerkData->GameplayModifierPerRank.SpecializedTalentPicksGranted * RankDelta;
+		if (SpecializedTalentPicks != 0)
+		{
+			TalentComponent->AddSpecializedTalentPicks(SpecializedTalentPicks, PerkData->GameplayModifierPerRank.SpecializedTalentBonus);
+		}
 	}
 }
 
@@ -469,6 +475,11 @@ float UProtoPerkComponent::GetCriticalDamageAgainstCreaturesMultiplier() const
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::CriticalDamageAgainstCreaturesMultiplier);
 }
 
+float UProtoPerkComponent::GetCriticalHitDamageMultiplier() const
+{
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::CriticalHitDamageMultiplier);
+}
+
 float UProtoPerkComponent::GetHealthMaxGranted() const
 {
 	float HealthMaxGranted = 0.f;
@@ -550,6 +561,29 @@ float UProtoPerkComponent::GetDrugActiveEffectDurationMultiplier(const UProtoPro
 	}
 
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::DrugActiveEffectDurationMultiplier);
+}
+
+float UProtoPerkComponent::GetDrugDependencyChanceMultiplier(const UProtoProvisionData* ProvisionData) const
+{
+	if (!IsValid(ProvisionData) || ProvisionData->ProvisionItemType != EProtoProvisionItemType::Drug)
+	{
+		return 1.f;
+	}
+
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::DrugDependencyChanceMultiplier);
+}
+
+int32 UProtoPerkComponent::GetWeaponMuscleRequirementReduction() const
+{
+	int32 RequirementReduction = 0;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (IsValid(Perk.PerkData) && Perk.PurchasedRank > 0)
+		{
+			RequirementReduction += FMath::Max(0, Perk.PerkData->GameplayModifierPerRank.WeaponMuscleRequirementReduction) * Perk.PurchasedRank;
+		}
+	}
+	return FMath::Max(0, RequirementReduction);
 }
 
 float UProtoPerkComponent::GetBlockedTargetDamageMultiplier(const UProtoWeaponData* WeaponData) const

@@ -158,6 +158,9 @@ public:
 	float GetCriticalDamageAgainstCreaturesMultiplier() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetCriticalHitDamageMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetHealthMaxGranted() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
@@ -177,6 +180,12 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetDrugActiveEffectDurationMultiplier(const UProtoProvisionData* ProvisionData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetDrugDependencyChanceMultiplier(const UProtoProvisionData* ProvisionData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	int32 GetWeaponMuscleRequirementReduction() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetBlockedTargetDamageMultiplier(const UProtoWeaponData* WeaponData) const;

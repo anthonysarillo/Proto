@@ -73,6 +73,9 @@ struct FProtoDamageModifiers
 	float CriticalDamageAgainstCreaturesMultiplier = 1.f;
 
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Proto|Damage")
+	float CriticalHitDamageMultiplier = 1.f;
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Proto|Damage")
 	float SneakCriticalDamageMultiplier = 1.f;
 
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Proto|Damage")
@@ -140,6 +143,9 @@ struct FProtoDamageResult
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
 	float CriticalDamageAgainstCreaturesMultiplier = 1.f;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
+	float CriticalHitDamageMultiplier = 1.f;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
 	float DamageResistance = 0.f;

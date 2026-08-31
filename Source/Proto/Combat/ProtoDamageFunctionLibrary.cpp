@@ -308,6 +308,8 @@ namespace
 						PerkState.PurchasedRank);
 				}
 
+				DamageModifiers.CriticalHitDamageMultiplier *= PerkComponent->GetCriticalHitDamageMultiplier();
+
 				if (IsPlayerSneakCritical(DamageSource))
 				{
 					DamageModifiers.SneakCriticalDamageMultiplier *= PerkComponent->GetSneakCriticalDamageMultiplier(WeaponData);
@@ -655,6 +657,7 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 	Result.CriticalChanceBonus = FMath::Max(0.f, ResolvedModifiers.CriticalChanceBonus);
 	Result.CriticalHitMultiplierBonus = FMath::Max(0.f, ResolvedModifiers.CriticalHitMultiplierBonus);
 	Result.CriticalDamageAgainstCreaturesMultiplier = FMath::Max(0.f, ResolvedModifiers.CriticalDamageAgainstCreaturesMultiplier);
+	Result.CriticalHitDamageMultiplier = FMath::Max(0.f, ResolvedModifiers.CriticalHitDamageMultiplier);
 	Result.DamageThresholdIgnored = FMath::Max(0.f, ResolvedModifiers.DamageThresholdIgnoreFlat);
 	Result.DeathImpulseMultiplier = FMath::Max(0.f, ResolvedModifiers.DeathImpulseMultiplier);
 
@@ -692,6 +695,7 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 	if (Result.bCriticalHit)
 	{
 		float CriticalDamageMultiplier = FMath::Max(1.f, WeaponData->CriticalHitMultiplier + Result.CriticalHitMultiplierBonus);
+		CriticalDamageMultiplier *= Result.CriticalHitDamageMultiplier;
 		if (DamageTarget && DamageTarget->IsA<AProtoCreature>() && IsPlayerInCombat(DamageSource))
 		{
 			CriticalDamageMultiplier *= Result.CriticalDamageAgainstCreaturesMultiplier;

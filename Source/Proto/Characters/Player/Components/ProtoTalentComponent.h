@@ -49,6 +49,12 @@ struct FProtoSavedTalentState
 	int32 AvailableTalentPoints = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent")
+	int32 AvailableSpecializedTalentPicks = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent")
+	int32 SpecializedTalentBonus = 15;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Talent")
 	int32 LastRewardedEvenLevel = 0;
 };
 
@@ -81,6 +87,9 @@ public:
 	int32 GetAvailableTalentPoints() const { return AvailableTalentPoints; }
 
 	UFUNCTION(BlueprintPure, Category="Proto|Talent")
+	int32 GetAvailableSpecializedTalentPicks() const { return AvailableSpecializedTalentPicks; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Talent")
 	int32 GetTalentValue(const UProtoTalentData* TalentData) const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Talent")
@@ -97,6 +106,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Talent")
 	bool AddTalentValue(UProtoTalentData* TalentData, int32 Delta);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Talent")
+	bool SpecializeTalent(UProtoTalentData* TalentData);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Talent")
+	void AddSpecializedTalentPicks(int32 PickDelta, int32 NewSpecializedTalentBonus);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Talent")
 	bool AddTalentModifierDelta(UProtoTalentData* TalentData, int32 ModifierDelta);
@@ -116,6 +131,12 @@ private:
 
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Talent", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	int32 AvailableTalentPoints = 0;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Talent", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	int32 AvailableSpecializedTalentPicks = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Talent", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	int32 SpecializedTalentBonus = 15;
 
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Talent", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	int32 LastRewardedEvenLevel = 0;

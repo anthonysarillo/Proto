@@ -258,6 +258,50 @@ bool UProtoTalentComponent::AddTalentValue(UProtoTalentData* TalentData, int32 D
 	return true;
 }
 
+bool UProtoTalentComponent::SpecializeTalent(UProtoTalentData* TalentData)
+{
+	if (!IsValid(TalentData) || AvailableSpecializedTalentPicks <= 0 || SpecializedTalentBonus <= 0)
+	{
+		return false;
+	}
+
+	const int32 TalentIndex = FindTalentIndex(TalentData);
+	if (!Talents.IsValidIndex(TalentIndex) || Talents[TalentIndex].Value >= 100)
+	{
+		return false;
+	}
+
+	const int32 OldValue = Talents[TalentIndex].Value;
+	Talents[TalentIndex].Value = FMath::Clamp(OldValue + SpecializedTalentBonus, 0, 100);
+	if (Talents[TalentIndex].Value == OldValue)
+	{
+		return false;
+	}
+
+	--AvailableSpecializedTalentPicks;
+	UE_LOG(LogTemp, Log, TEXT("Specialized talent applied: %s Bonus=%d FinalValue=%d."),
+		*GetNameSafe(TalentData),
+		SpecializedTalentBonus,
+		GetTalentValue(Talents[TalentIndex].TalentData));
+	BroadcastTalentStateChanged();
+	return true;
+}
+
+void UProtoTalentComponent::AddSpecializedTalentPicks(int32 PickDelta, int32 NewSpecializedTalentBonus)
+{
+	if (PickDelta == 0)
+	{
+		return;
+	}
+
+	AvailableSpecializedTalentPicks = FMath::Max(0, AvailableSpecializedTalentPicks + PickDelta);
+	if (NewSpecializedTalentBonus > 0)
+	{
+		SpecializedTalentBonus = NewSpecializedTalentBonus;
+	}
+	BroadcastTalentStateChanged();
+}
+
 void UProtoTalentComponent::ApplyCharacterCreationTagTalents(const TArray<UProtoTalentData*>& TagTalents)
 {
 	bHasAppliedRuntimeTalentState = true;
@@ -269,6 +313,7 @@ void UProtoTalentComponent::ApplyCharacterCreationTagTalents(const TArray<UProto
 	}
 
 	AvailableTalentPoints = 0;
+	AvailableSpecializedTalentPicks = 0;
 	LastRewardedEvenLevel = 0;
 
 	int32 AppliedCount = 0;
@@ -312,6 +357,8 @@ FProtoSavedTalentState UProtoTalentComponent::MakeSaveData() const
 {
 	FProtoSavedTalentState SaveData;
 	SaveData.AvailableTalentPoints = AvailableTalentPoints;
+	SaveData.AvailableSpecializedTalentPicks = AvailableSpecializedTalentPicks;
+	SaveData.SpecializedTalentBonus = SpecializedTalentBonus;
 	SaveData.LastRewardedEvenLevel = LastRewardedEvenLevel;
 
 	for (const FProtoTalentValue& Talent : Talents)
@@ -335,6 +382,8 @@ void UProtoTalentComponent::ApplySaveData(const FProtoSavedTalentState& SaveData
 	EnsureConfiguredTalents();
 	bHasAppliedRuntimeTalentState = true;
 	AvailableTalentPoints = FMath::Max(0, SaveData.AvailableTalentPoints);
+	AvailableSpecializedTalentPicks = FMath::Max(0, SaveData.AvailableSpecializedTalentPicks);
+	SpecializedTalentBonus = SaveData.SpecializedTalentBonus > 0 ? SaveData.SpecializedTalentBonus : 15;
 	LastRewardedEvenLevel = FMath::Max(0, SaveData.LastRewardedEvenLevel);
 
 	for (const FProtoSavedTalentValue& SavedTalent : SaveData.Talents)

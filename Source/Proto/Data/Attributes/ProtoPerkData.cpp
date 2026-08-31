@@ -64,6 +64,11 @@ TArray<FText> UProtoPerkData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidCreatureCriticalMultiplier", "CriticalDamageAgainstCreaturesMultiplier cannot be negative."));
 	}
 
+	if (GameplayModifierPerRank.CriticalHitDamageMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidCriticalHitDamageMultiplier", "CriticalHitDamageMultiplier cannot be negative."));
+	}
+
 	if (GameplayModifierPerRank.HealthMaxGranted < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidHealthMaxGranted", "HealthMaxGranted cannot be negative."));
@@ -82,6 +87,26 @@ TArray<FText> UProtoPerkData::ValidateData() const
 	if (GameplayModifierPerRank.DrugActiveEffectDurationMultiplier < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidDrugActiveEffectDurationMultiplier", "DrugActiveEffectDurationMultiplier cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.DrugDependencyChanceMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidDrugDependencyChanceMultiplier", "DrugDependencyChanceMultiplier cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.WeaponMuscleRequirementReduction < 0)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidWeaponMuscleRequirementReduction", "WeaponMuscleRequirementReduction cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.SpecializedTalentPicksGranted < 0)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidSpecializedTalentPicksGranted", "SpecializedTalentPicksGranted cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.SpecializedTalentBonus < 0)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidSpecializedTalentBonus", "SpecializedTalentBonus cannot be negative."));
 	}
 
 	if (GameplayModifierPerRank.BlockedTargetDamageMultiplier < 0.f)

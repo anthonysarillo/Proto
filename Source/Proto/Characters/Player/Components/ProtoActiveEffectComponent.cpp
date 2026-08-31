@@ -75,7 +75,17 @@ void UProtoActiveEffectComponent::HandleProvisionConsumedForDependency(UProtoPro
 		return;
 	}
 
-	if (ProvisionData->DependencyChance <= 0.f || FMath::FRand() > FMath::Clamp(ProvisionData->DependencyChance, 0.f, 1.f))
+	float EffectiveDependencyChance = ProvisionData->DependencyChance;
+	if (const AProtoPlayerState* ProtoPlayerState = Cast<AProtoPlayerState>(GetOwner()))
+	{
+		if (const UProtoPerkComponent* PerkComponent = ProtoPlayerState->GetPerkComponent())
+		{
+			EffectiveDependencyChance *= PerkComponent->GetDrugDependencyChanceMultiplier(ProvisionData);
+		}
+	}
+
+	EffectiveDependencyChance = FMath::Clamp(EffectiveDependencyChance, 0.f, 1.f);
+	if (EffectiveDependencyChance <= 0.f || FMath::FRand() > EffectiveDependencyChance)
 	{
 		return;
 	}
