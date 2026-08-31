@@ -13,6 +13,7 @@ class UProtoHumanComponent;
 class UProtoPerkData;
 class UProtoProgressionComponent;
 class UProtoTalentComponent;
+class UProtoWeaponData;
 
 USTRUCT(BlueprintType)
 struct FProtoPerkState
@@ -126,6 +127,15 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetReloadTimeMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	int32 GetBonusTalentPointsOnLevelUp() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetSpreadMultiplier(const UProtoWeaponData* WeaponData, bool bAiming, bool bMoving) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetLightArmorOrNoArmorMovementSpeedMultiplier() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetThrowableExplosiveVelocityMultiplier() const;

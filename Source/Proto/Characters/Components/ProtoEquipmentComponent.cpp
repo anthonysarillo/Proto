@@ -8,6 +8,7 @@
 #include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
+#include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -409,7 +410,18 @@ float UProtoEquipmentComponent::GetEffectiveEquippedWeaponSpread() const
 
 	const float LowConditionAlpha = GetEquippedWeaponLowConditionAlpha();
 	const float SpreadMultiplier = FMath::Lerp(1.f, FMath::Max(1.f, EquippedWeaponData->ZeroConditionSpreadMultiplier), LowConditionAlpha);
-	return FMath::Max(0.f, EquippedWeaponData->Spread * SpreadMultiplier);
+	float PerkSpreadMultiplier = 1.f;
+	if (IsValid(OwningCharacter))
+	{
+		const AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(OwningCharacter);
+		const AProtoPlayerState* ProtoPlayerState = OwningCharacter->GetPlayerState<AProtoPlayerState>();
+		const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState) ? ProtoPlayerState->GetPerkComponent() : nullptr;
+		const bool bAiming = IsValid(ProtoPlayer) && ProtoPlayer->IsAiming();
+		const bool bMoving = OwningCharacter->GetVelocity().SizeSquared2D() > FMath::Square(10.f);
+		PerkSpreadMultiplier = IsValid(PerkComponent) ? PerkComponent->GetSpreadMultiplier(EquippedWeaponData, bAiming, bMoving) : 1.f;
+	}
+
+	return FMath::Max(0.f, EquippedWeaponData->Spread * SpreadMultiplier * FMath::Max(0.f, PerkSpreadMultiplier));
 }
 
 float UProtoEquipmentComponent::GetEffectiveEquippedWeaponReloadTime() const

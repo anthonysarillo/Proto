@@ -182,6 +182,9 @@ private:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Player|Movement", meta=(AllowPrivateAccess="true"))
 	float ConditionMovementSpeedMultiplier = 1.f;
 
+	UFUNCTION()
+	void HandleEquipmentChanged();
+
 	void RefreshMovementSpeeds();
 	
 	void Move(const FInputActionValue& InputActionValue);

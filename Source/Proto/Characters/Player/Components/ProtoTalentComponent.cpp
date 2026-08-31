@@ -3,7 +3,9 @@
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 
 #include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Data/Attributes/ProtoTalentData.h"
 
 namespace
@@ -385,7 +387,11 @@ int32 UProtoTalentComponent::CalculateTalentPointsForLevel(int32 Level) const
 	const int32 AcumenValue = IsValid(HumanComponent)
 		? HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Acumen)
 		: 5;
-	return FMath::Max(0, BaseTalentPointsPerEvenLevel + (AcumenValue * TalentPointsPerAcumen));
+
+	const AProtoPlayerState* ProtoPlayerState = Cast<AProtoPlayerState>(GetOwner());
+	const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState) ? ProtoPlayerState->GetPerkComponent() : nullptr;
+	const int32 PerkTalentPoints = IsValid(PerkComponent) ? PerkComponent->GetBonusTalentPointsOnLevelUp() : 0;
+	return FMath::Max(0, BaseTalentPointsPerEvenLevel + (AcumenValue * TalentPointsPerAcumen) + PerkTalentPoints);
 }
 
 void UProtoTalentComponent::SortTalents()

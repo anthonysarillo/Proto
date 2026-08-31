@@ -48,6 +48,16 @@ TArray<FText> UProtoPerkData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidCreatureCriticalMultiplier", "CriticalDamageAgainstCreaturesMultiplier cannot be negative."));
 	}
 
+	if (GameplayModifierPerRank.SpreadMultiplierWhileAimingOrMoving < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidAimingMovingSpreadMultiplier", "SpreadMultiplierWhileAimingOrMoving cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.LightArmorOrNoArmorMovementSpeedMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidLightArmorMovementMultiplier", "LightArmorOrNoArmorMovementSpeedMultiplier cannot be negative."));
+	}
+
 	if (HumanRequirement.bRequiresHumanAttribute && HumanRequirement.RequiredValue < 1)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidHumanRequirement", "Human requirement must be at least 1 when enabled."));

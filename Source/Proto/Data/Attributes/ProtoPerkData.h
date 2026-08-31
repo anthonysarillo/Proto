@@ -7,6 +7,7 @@
 #include "Combat/ProtoDamageTypes.h"
 #include "Engine/DataAsset.h"
 #include "GameplayEffect.h"
+#include "Types/ProtoItemTypes.h"
 #include "Types/ProtoStatModifierTypes.h"
 #include "ProtoPerkData.generated.h"
 
@@ -48,6 +49,9 @@ struct FProtoPerkGameplayModifierData
 	int32 HumanAttributePointsGranted = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	int32 BonusTalentPointsOnLevelUp = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float ExperienceGainedMultiplierBonus = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
@@ -61,6 +65,15 @@ struct FProtoPerkGameplayModifierData
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float CriticalDamageAgainstCreaturesMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
+	TArray<EProtoWeaponItemType> SpreadModifierWeaponTypes;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float SpreadMultiplierWhileAimingOrMoving = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float LightArmorOrNoArmorMovementSpeedMultiplier = 1.f;
 };
 
 UCLASS(BlueprintType)

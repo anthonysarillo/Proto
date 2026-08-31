@@ -11,9 +11,11 @@
 #include "Components/ProtoQuestComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Components/ProtoPlayerSpringArmComponent.h"
 #include "Core/ProtoPlayerController.h"
 #include "Core/ProtoPlayerState.h"
+#include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "Types/ProtoWorldStatusTypes.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -78,6 +80,11 @@ AProtoPlayer::AProtoPlayer()
 void AProtoPlayer::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
+
+	if (UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent())
+	{
+		CharacterEquipment->OnEquipmentChanged.AddUniqueDynamic(this, &ThisClass::HandleEquipmentChanged);
+	}
 }
 
 void AProtoPlayer::PossessedBy(AController* NewController)
@@ -89,6 +96,10 @@ void AProtoPlayer::PossessedBy(AController* NewController)
 	if (AProtoPlayerState* ProtoPlayerState = GetPlayerState<AProtoPlayerState>())
 	{
 		ProtoPlayerState->RefreshPlayerDerivedStats();
+		if (UProtoPerkComponent* PerkComponent = ProtoPlayerState->GetPerkComponent())
+		{
+			PerkComponent->OnPerksChanged.AddUniqueDynamic(this, &ThisClass::HandleEquipmentChanged);
+		}
 	}
 }
 
@@ -870,6 +881,11 @@ void AProtoPlayer::HandleConditionChanged(float NewConditionMovementSpeedMultipl
 	RefreshMovementSpeeds();
 }
 
+void AProtoPlayer::HandleEquipmentChanged()
+{
+	RefreshMovementSpeeds();
+}
+
 void AProtoPlayer::RefreshMovementSpeeds()
 {
 	UCharacterMovementComponent* MovementComponent = GetCharacterMovement();
@@ -893,8 +909,25 @@ void AProtoPlayer::RefreshMovementSpeeds()
 		CrouchedWalkSpeed = FMath::Min(CrouchedWalkSpeed, AimingWalkSpeed);
 	}
 
-	MovementComponent->MaxWalkSpeed = WalkSpeed * ConditionMovementSpeedMultiplier;
-	MovementComponent->MaxWalkSpeedCrouched = CrouchedWalkSpeed * ConditionMovementSpeedMultiplier;
+	float ArmorPerkMovementMultiplier = 1.f;
+	const UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent();
+	const UProtoArmorData* BodyArmorData = IsValid(CharacterEquipment) ? CharacterEquipment->GetEquippedBodyArmorData() : nullptr;
+	const UProtoArmorData* FullBodyArmorData = IsValid(CharacterEquipment) ? CharacterEquipment->GetEquippedFullBodyArmorData() : nullptr;
+	const bool bNoBodyArmor = !IsValid(BodyArmorData) && !IsValid(FullBodyArmorData);
+	const bool bWearingLightBodyArmor =
+		(IsValid(BodyArmorData) && BodyArmorData->BodyArmorType == EProtoBodyArmorType::Light)
+		|| (IsValid(FullBodyArmorData) && FullBodyArmorData->BodyArmorType == EProtoBodyArmorType::Light);
+
+	if (bNoBodyArmor || bWearingLightBodyArmor)
+	{
+		const AProtoPlayerState* ProtoPlayerState = GetPlayerState<AProtoPlayerState>();
+		const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState) ? ProtoPlayerState->GetPerkComponent() : nullptr;
+		ArmorPerkMovementMultiplier = IsValid(PerkComponent) ? PerkComponent->GetLightArmorOrNoArmorMovementSpeedMultiplier() : 1.f;
+	}
+
+	const float FinalMovementMultiplier = ConditionMovementSpeedMultiplier * FMath::Max(0.f, ArmorPerkMovementMultiplier);
+	MovementComponent->MaxWalkSpeed = WalkSpeed * FinalMovementMultiplier;
+	MovementComponent->MaxWalkSpeedCrouched = CrouchedWalkSpeed * FinalMovementMultiplier;
 }
 
 void AProtoPlayer::ToggleQuickSave()

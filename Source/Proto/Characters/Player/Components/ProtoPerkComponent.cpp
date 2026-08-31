@@ -9,6 +9,7 @@
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Attributes/ProtoTalentData.h"
+#include "Data/Items/ProtoWeaponData.h"
 #include "GameFramework/PlayerState.h"
 
 UProtoPerkComponent::UProtoPerkComponent()
@@ -358,6 +359,52 @@ float UProtoPerkComponent::GetReloadTimeMultiplier() const
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::ReloadTimeMultiplier);
 }
 
+int32 UProtoPerkComponent::GetBonusTalentPointsOnLevelUp() const
+{
+	int32 BonusTalentPoints = 0;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (IsValid(Perk.PerkData) && Perk.PurchasedRank > 0)
+		{
+			BonusTalentPoints += FMath::Max(0, Perk.PerkData->GameplayModifierPerRank.BonusTalentPointsOnLevelUp) * Perk.PurchasedRank;
+		}
+	}
+	return FMath::Max(0, BonusTalentPoints);
+}
+
+float UProtoPerkComponent::GetSpreadMultiplier(const UProtoWeaponData* WeaponData, bool bAiming, bool bMoving) const
+{
+	if (!IsValid(WeaponData) || (!bAiming && !bMoving))
+	{
+		return 1.f;
+	}
+
+	float SpreadMultiplier = 1.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (!IsValid(Perk.PerkData) || Perk.PurchasedRank <= 0)
+		{
+			continue;
+		}
+
+		const FProtoPerkGameplayModifierData& ModifierData = Perk.PerkData->GameplayModifierPerRank;
+		if (!ModifierData.SpreadModifierWeaponTypes.Contains(WeaponData->WeaponItemType))
+		{
+			continue;
+		}
+
+		const float PerRankMultiplier = FMath::Max(0.f, ModifierData.SpreadMultiplierWhileAimingOrMoving);
+		SpreadMultiplier *= FMath::Pow(PerRankMultiplier, Perk.PurchasedRank);
+	}
+
+	return FMath::Max(0.f, SpreadMultiplier);
+}
+
+float UProtoPerkComponent::GetLightArmorOrNoArmorMovementSpeedMultiplier() const
+{
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::LightArmorOrNoArmorMovementSpeedMultiplier);
+}
+
 float UProtoPerkComponent::GetThrowableExplosiveVelocityMultiplier() const
 {
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::ThrowableExplosiveVelocityMultiplier);
@@ -383,7 +430,8 @@ float UProtoPerkComponent::GetStackedGameplayMultiplier(float FProtoPerkGameplay
 			continue;
 		}
 
-		const float PerRankMultiplier = FMath::Max(0.f, Perk.PerkData->GameplayModifierPerRank.*MultiplierMember);
+		const FProtoPerkGameplayModifierData& ModifierData = Perk.PerkData->GameplayModifierPerRank;
+		const float PerRankMultiplier = FMath::Max(0.f, ModifierData.*MultiplierMember);
 		Multiplier *= FMath::Pow(PerRankMultiplier, Perk.PurchasedRank);
 	}
 
