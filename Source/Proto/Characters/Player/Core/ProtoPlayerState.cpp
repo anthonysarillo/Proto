@@ -180,7 +180,8 @@ void AProtoPlayerState::RefreshPlayerDerivedStats()
 
 	if (UProtoInventoryComponent* InventoryComponent = ProtoCharacter->GetInventoryComponent())
 	{
-		InventoryComponent->SetBackpackMax(FMath::Max(0.f, BaseBackpackMax + static_cast<float>(MuscleValue) * BackpackMaxPerMuscle));
+		const float PerkBackpackMax = IsValid(PerkComponent) ? PerkComponent->GetBackpackMaxGranted() : 0.f;
+		InventoryComponent->SetBackpackMax(FMath::Max(0.f, BaseBackpackMax + static_cast<float>(MuscleValue) * BackpackMaxPerMuscle + PerkBackpackMax));
 	}
 }
 

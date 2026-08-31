@@ -6,6 +6,7 @@
 #include "Characters/Player/Components/ProtoEventComponent.h"
 #include "Characters/Player/Components/ProtoHonorComponent.h"
 #include "Characters/Player/Components/ProtoQuestComponent.h"
+#include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoRespectComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
@@ -13,6 +14,7 @@
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
 #include "Components/Button.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
@@ -271,6 +273,8 @@ void UProtoConversationMenu::StartConversation(AActor* NewSpeakerActor, UProtoCo
 	ConversationData = NewConversationData;
 	bPendingEndAfterSpeakerLine = false;
 	bPendingOpenVendorAfterSpeakerLine = false;
+	bPendingIntimidateSpeakerOnClose = false;
+	PendingIntimidationFleeSeconds = 0.f;
 
 	if (GetWorld())
 	{
@@ -293,6 +297,8 @@ void UProtoConversationMenu::StartConversation(AActor* NewSpeakerActor, UProtoCo
 
 void UProtoConversationMenu::EndConversation()
 {
+	ApplyPendingConversationIntimidation();
+
 	if (GetWorld())
 	{
 		GetWorld()->GetTimerManager().ClearTimer(SpeakerLineTimerHandle);
@@ -307,6 +313,8 @@ void UProtoConversationMenu::EndConversation()
 	ReturnToParentTopicIdAfterSpeakerLine = NAME_None;
 	bPendingEndAfterSpeakerLine = false;
 	bPendingOpenVendorAfterSpeakerLine = false;
+	bPendingIntimidateSpeakerOnClose = false;
+	PendingIntimidationFleeSeconds = 0.f;
 	SpeakerActor = nullptr;
 	ConversationData = nullptr;
 	OnConversationClosed.Broadcast();
@@ -802,6 +810,16 @@ void UProtoConversationMenu::ApplyTopicActions(const FProtoConversationTopic& To
 		UProtoRewardFunctionLibrary::ApplyRewardBundle(ProtoPlayer, Topic.RewardBundle, ProtoPlayer, SpeakerActor);
 	}
 
+	if (Topic.bIntimidatesSpeaker && IsValid(ProtoPlayerState))
+	{
+		const UProtoPerkComponent* PerkComponent = ProtoPlayerState->GetPerkComponent();
+		if (IsValid(PerkComponent) && PerkComponent->CanUseConversationIntimidation())
+		{
+			bPendingIntimidateSpeakerOnClose = true;
+			PendingIntimidationFleeSeconds = PerkComponent->GetConversationIntimidationFleeSeconds();
+		}
+	}
+
 	UProtoQuestComponent* QuestComponent = IsValid(ProtoPlayer)
 		? ProtoPlayer->GetQuestComponent()
 		: nullptr;
@@ -833,6 +851,25 @@ void UProtoConversationMenu::ApplyTopicActions(const FProtoConversationTopic& To
 		break;
 	default:
 		break;
+	}
+}
+
+void UProtoConversationMenu::ApplyPendingConversationIntimidation()
+{
+	if (!bPendingIntimidateSpeakerOnClose)
+	{
+		return;
+	}
+
+	AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController();
+	AActor* IntimidatingActor = IsValid(ProtoPlayerController) ? ProtoPlayerController->GetPawn() : nullptr;
+	APawn* SpeakerPawn = Cast<APawn>(SpeakerActor.Get());
+	AProtoNonPlayerController* NonPlayerController = IsValid(SpeakerPawn)
+		? Cast<AProtoNonPlayerController>(SpeakerPawn->GetController())
+		: nullptr;
+	if (IsValid(NonPlayerController))
+	{
+		NonPlayerController->NotifyIntimidationFleeTarget(IntimidatingActor, PendingIntimidationFleeSeconds);
 	}
 }
 

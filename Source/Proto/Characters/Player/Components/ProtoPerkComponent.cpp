@@ -372,6 +372,11 @@ float UProtoPerkComponent::GetReloadTimeMultiplier() const
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::ReloadTimeMultiplier);
 }
 
+float UProtoPerkComponent::GetReadyHolsterMontagePlayRateMultiplier() const
+{
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::ReadyHolsterMontagePlayRateMultiplier);
+}
+
 int32 UProtoPerkComponent::GetBonusTalentPointsOnLevelUp() const
 {
 	int32 BonusTalentPoints = 0;
@@ -416,6 +421,19 @@ float UProtoPerkComponent::GetSpreadMultiplier(const UProtoWeaponData* WeaponDat
 float UProtoPerkComponent::GetLightArmorOrNoArmorMovementSpeedMultiplier() const
 {
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::LightArmorOrNoArmorMovementSpeedMultiplier);
+}
+
+float UProtoPerkComponent::GetBackpackMaxGranted() const
+{
+	float BackpackMaxGranted = 0.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (IsValid(Perk.PerkData) && Perk.PurchasedRank > 0)
+		{
+			BackpackMaxGranted += FMath::Max(0.f, Perk.PerkData->GameplayModifierPerRank.BackpackMaxGranted) * Perk.PurchasedRank;
+		}
+	}
+	return FMath::Max(0.f, BackpackMaxGranted);
 }
 
 float UProtoPerkComponent::GetThrowableExplosiveVelocityMultiplier() const
@@ -475,6 +493,33 @@ float UProtoPerkComponent::GetDamageThresholdGranted() const
 	return FMath::Max(0.f, DamageThreshold);
 }
 
+float UProtoPerkComponent::GetDamageThresholdBonusAgainstWeapon(const UProtoWeaponData* WeaponData) const
+{
+	if (!IsValid(WeaponData))
+	{
+		return 0.f;
+	}
+
+	float DamageThreshold = 0.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (!IsValid(Perk.PerkData) || Perk.PurchasedRank <= 0)
+		{
+			continue;
+		}
+
+		const FProtoPerkGameplayModifierData& ModifierData = Perk.PerkData->GameplayModifierPerRank;
+		if (!ModifierData.DamageThresholdBonusWeaponTypes.Contains(WeaponData->WeaponItemType))
+		{
+			continue;
+		}
+
+		DamageThreshold += FMath::Max(0.f, ModifierData.DamageThresholdBonusAgainstWeaponTypes) * Perk.PurchasedRank;
+	}
+
+	return FMath::Max(0.f, DamageThreshold);
+}
+
 float UProtoPerkComponent::GetCurrencyLootMultiplier() const
 {
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::CurrencyLootMultiplier);
@@ -493,6 +538,39 @@ float UProtoPerkComponent::GetAmmoLootQuantityMultiplier() const
 float UProtoPerkComponent::GetAmmoLootChanceMultiplier() const
 {
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::AmmoLootChanceMultiplier);
+}
+
+bool UProtoPerkComponent::CanUseConversationIntimidation() const
+{
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (IsValid(Perk.PerkData)
+			&& Perk.PurchasedRank > 0
+			&& Perk.PerkData->GameplayModifierPerRank.bEnablesConversationIntimidation)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+float UProtoPerkComponent::GetConversationIntimidationFleeSeconds() const
+{
+	float FleeSeconds = 0.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (!IsValid(Perk.PerkData)
+			|| Perk.PurchasedRank <= 0
+			|| !Perk.PerkData->GameplayModifierPerRank.bEnablesConversationIntimidation)
+		{
+			continue;
+		}
+
+		FleeSeconds = FMath::Max(FleeSeconds, Perk.PerkData->GameplayModifierPerRank.ConversationIntimidationFleeSeconds);
+	}
+
+	return FMath::Max(0.f, FleeSeconds);
 }
 
 float UProtoPerkComponent::GetStackedGameplayMultiplier(float FProtoPerkGameplayModifierData::* MultiplierMember) const

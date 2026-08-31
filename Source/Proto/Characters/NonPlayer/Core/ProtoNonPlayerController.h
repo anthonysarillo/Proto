@@ -90,6 +90,9 @@ public:
 	void NotifyCrimeFleeTarget(AActor* CriminalActor);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")
+	void NotifyIntimidationFleeTarget(AActor* IntimidatingActor, float FleeSeconds);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")
 	void NotifyAllyTarget(AProtoCharacter* AllyCharacter, AActor* ThreatActor);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|NonPlayer|Behavior")
@@ -176,6 +179,7 @@ private:
 	float LastAllyAlertTime = -1000.f;
 	float LastMoveCommandTime = -1000.f;
 	float LastWarningTime = -1000.f;
+	float ForcedFleeEndTime = -1000.f;
 	int32 NextDefaultAttackMontageIndex = 0;
 	bool bPropagatingAllyAlert = false;
 	bool bLastMoveCommandWasActor = false;
@@ -188,6 +192,7 @@ private:
 	void UpdateBehaviorBrain(float DeltaTime);
 	AProtoCharacter* FindBestBehaviorTarget() const;
 	void HandleBehaviorTarget(AProtoCharacter* TargetCharacter);
+	bool IsForcedFleeActive() const;
 	void SetBehaviorState(EProtoNonPlayerBehaviorState NewBehaviorState);
 	void MarkTargetSeen(AProtoCharacter* TargetCharacter);
 	void AlertNearbyAllies(AProtoCharacter* ThreatCharacter);

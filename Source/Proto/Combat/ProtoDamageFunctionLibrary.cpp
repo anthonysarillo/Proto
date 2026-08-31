@@ -523,7 +523,7 @@ namespace
 			}
 		}
 
-		UE_LOG(LogTemp, Log, TEXT("Weapon damage applied. Source=%s Target=%s Weapon=%s Distance=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f Final=%.2f Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f CritChanceBonus=%.2f CritHitBonus=%.2f DR=%.2f DT=%.2f DTIgnored=%.2f CritChance=%.2f Crit=%s Bone=%s Impulse=%.2f ImpulseMult=%.2f."),
+		UE_LOG(LogTemp, Log, TEXT("Weapon damage applied. Source=%s Target=%s Weapon=%s Distance=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f Final=%.2f Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f CritChanceBonus=%.2f CritHitBonus=%.2f DR=%.2f DT=%.2f ConditionalDT=%.2f DTIgnored=%.2f CritChance=%.2f Crit=%s Bone=%s Impulse=%.2f ImpulseMult=%.2f."),
 			*GetNameSafe(DamageSource),
 			*GetNameSafe(DamageTarget),
 			*GetNameSafe(WeaponData),
@@ -541,6 +541,7 @@ namespace
 			OutDamageResult.CriticalHitMultiplierBonus,
 			OutDamageResult.DamageResistance,
 			OutDamageResult.DamageThreshold,
+			OutDamageResult.ConditionalDamageThresholdBonus,
 			OutDamageResult.DamageThresholdIgnored,
 			OutDamageResult.CriticalChance,
 			OutDamageResult.bCriticalHit ? TEXT("true") : TEXT("false"),
@@ -555,7 +556,7 @@ namespace
 			const float SourceWeaponConditionPercent = IsValid(SourceEquipmentComponent) ? SourceEquipmentComponent->GetEquippedWeaponConditionPercent() : 1.f;
 			const float TargetArmorConditionPercent = IsValid(TargetEquipmentComponent) ? TargetEquipmentComponent->GetLowestEquippedArmorConditionPercent() : 1.f;
 
-			UE_LOG(LogTemp, Log, TEXT("Damage debug: Weapon=%s Type=%d Source=%s Target=%s Distance=%.2f EffectiveRange=%.2f MaxRange=%.2f RangeMultiplier=%.2f WeaponCondition=%.2f ArmorCondition=%.2f Base=%.2f PreDefense=%.2f Final=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f."),
+			UE_LOG(LogTemp, Log, TEXT("Damage debug: Weapon=%s Type=%d Source=%s Target=%s Distance=%.2f EffectiveRange=%.2f MaxRange=%.2f RangeMultiplier=%.2f WeaponCondition=%.2f ArmorCondition=%.2f Base=%.2f PreDefense=%.2f Final=%.2f DR=%.2f DT=%.2f ConditionalDT=%.2f CritChance=%.2f Crit=%s Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f."),
 				*GetNameSafe(WeaponData),
 				static_cast<int32>(WeaponData->WeaponItemType),
 				*GetNameSafe(DamageSource),
@@ -571,6 +572,7 @@ namespace
 				OutDamageResult.FinalDamage,
 				OutDamageResult.DamageResistance,
 				OutDamageResult.DamageThreshold,
+				OutDamageResult.ConditionalDamageThresholdBonus,
 				OutDamageResult.CriticalChance,
 				OutDamageResult.bCriticalHit ? TEXT("true") : TEXT("false"),
 				OutDamageResult.PerkModifier,
@@ -649,8 +651,18 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 	{
 		if (const UProtoAttributeSet* AttributeSet = DamageTarget->GetAttributeSet())
 		{
+			float ConditionalDamageThresholdBonus = 0.f;
+			if (const AProtoPlayerState* TargetPlayerState = DamageTarget->GetPlayerState<AProtoPlayerState>())
+			{
+				if (const UProtoPerkComponent* TargetPerkComponent = TargetPlayerState->GetPerkComponent())
+				{
+					ConditionalDamageThresholdBonus = TargetPerkComponent->GetDamageThresholdBonusAgainstWeapon(WeaponData);
+				}
+			}
+
+			Result.ConditionalDamageThresholdBonus = ConditionalDamageThresholdBonus;
 			Result.DamageResistance = FMath::Clamp(AttributeSet->GetDamageResistance(), 0.f, 0.8f);
-			Result.DamageThreshold = FMath::Max(0.f, AttributeSet->GetDamageThreshold() - Result.DamageThresholdIgnored);
+			Result.DamageThreshold = FMath::Max(0.f, AttributeSet->GetDamageThreshold() + ConditionalDamageThresholdBonus - Result.DamageThresholdIgnored);
 		}
 	}
 

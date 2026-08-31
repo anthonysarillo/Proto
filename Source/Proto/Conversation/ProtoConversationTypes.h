@@ -155,6 +155,9 @@ struct FProtoConversationTopic
 	bool bOpensVendor = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation")
+	bool bIntimidatesSpeaker = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation")
 	bool bSelectOnce = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation", meta=(EditCondition="bSelectOnce"))

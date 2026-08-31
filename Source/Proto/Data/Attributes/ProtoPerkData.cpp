@@ -34,6 +34,11 @@ TArray<FText> UProtoPerkData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidReloadTimeMultiplier", "ReloadTimeMultiplier cannot be negative."));
 	}
 
+	if (GameplayModifierPerRank.ReadyHolsterMontagePlayRateMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidReadyHolsterMultiplier", "ReadyHolsterMontagePlayRateMultiplier cannot be negative."));
+	}
+
 	if (GameplayModifierPerRank.ThrowableExplosiveVelocityMultiplier < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidThrowableVelocityMultiplier", "ThrowableExplosiveVelocityMultiplier cannot be negative."));
@@ -59,6 +64,11 @@ TArray<FText> UProtoPerkData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidLightArmorMovementMultiplier", "LightArmorOrNoArmorMovementSpeedMultiplier cannot be negative."));
 	}
 
+	if (GameplayModifierPerRank.BackpackMaxGranted < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidBackpackMaxGranted", "BackpackMaxGranted cannot be negative."));
+	}
+
 	if (GameplayModifierPerRank.SneakCriticalDamageMultiplier < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidSneakCriticalDamageMultiplier", "SneakCriticalDamageMultiplier cannot be negative."));
@@ -67,6 +77,11 @@ TArray<FText> UProtoPerkData::ValidateData() const
 	if (GameplayModifierPerRank.DamageThresholdGranted < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidDamageThresholdGranted", "DamageThresholdGranted cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.DamageThresholdBonusAgainstWeaponTypes < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidConditionalDamageThresholdGranted", "DamageThresholdBonusAgainstWeaponTypes cannot be negative."));
 	}
 
 	if (GameplayModifierPerRank.CurrencyLootMultiplier < 0.f)
@@ -87,6 +102,11 @@ TArray<FText> UProtoPerkData::ValidateData() const
 	if (GameplayModifierPerRank.AmmoLootChanceMultiplier < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidAmmoLootChanceMultiplier", "AmmoLootChanceMultiplier cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.ConversationIntimidationFleeSeconds < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidConversationIntimidationFleeSeconds", "ConversationIntimidationFleeSeconds cannot be negative."));
 	}
 
 	for (int32 Index = 0; Index < GameplayModifierPerRank.ItemsGrantedOnPurchase.Num(); ++Index)

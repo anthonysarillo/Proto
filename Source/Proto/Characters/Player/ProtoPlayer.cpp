@@ -737,6 +737,9 @@ float AProtoPlayer::PlayDrawHolsterMontage(bool bDrawing)
 	float StartPosition = 0.f;
 	float SignedPlayRate = PlayRate;
 	bool bUsingReverseFallback = false;
+	const AProtoPlayerState* ProtoPlayerState = GetPlayerState<AProtoPlayerState>();
+	const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState) ? ProtoPlayerState->GetPerkComponent() : nullptr;
+	const float ReadyHolsterPlayRateMultiplier = IsValid(PerkComponent) ? PerkComponent->GetReadyHolsterMontagePlayRateMultiplier() : 1.f;
 
 	if (!bDrawing)
 	{
@@ -754,6 +757,9 @@ float AProtoPlayer::PlayDrawHolsterMontage(bool bDrawing)
 			bUsingReverseFallback = true;
 		}
 	}
+
+	PlayRate *= FMath::Max(0.01f, ReadyHolsterPlayRateMultiplier);
+	SignedPlayRate = FMath::Sign(SignedPlayRate) * PlayRate;
 
 	const float MontageDuration = AnimInstance->Montage_Play(
 		MontageToPlay,

@@ -130,6 +130,9 @@ public:
 	float GetReloadTimeMultiplier() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetReadyHolsterMontagePlayRateMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	int32 GetBonusTalentPointsOnLevelUp() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
@@ -137,6 +140,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetLightArmorOrNoArmorMovementSpeedMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetBackpackMaxGranted() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetThrowableExplosiveVelocityMultiplier() const;
@@ -154,6 +160,9 @@ public:
 	float GetDamageThresholdGranted() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetDamageThresholdBonusAgainstWeapon(const UProtoWeaponData* WeaponData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetCurrencyLootMultiplier() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
@@ -164,6 +173,12 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetAmmoLootChanceMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	bool CanUseConversationIntimidation() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetConversationIntimidationFleeSeconds() const;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Perk")
 	FProtoSavedPerkState MakeSaveData() const;

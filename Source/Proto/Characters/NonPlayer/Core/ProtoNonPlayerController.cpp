@@ -526,6 +526,28 @@ void AProtoNonPlayerController::NotifyCrimeFleeTarget(AActor* CriminalActor)
 		*GetNameSafe(CriminalCharacter));
 }
 
+void AProtoNonPlayerController::NotifyIntimidationFleeTarget(AActor* IntimidatingActor, float FleeSeconds)
+{
+	AProtoCharacter* IntimidatingCharacter = Cast<AProtoCharacter>(IntimidatingActor);
+	if (!IsValidBehaviorTarget(IntimidatingCharacter) || !GetWorld())
+	{
+		return;
+	}
+
+	CurrentBehaviorTarget = IntimidatingCharacter;
+	ForcedFleeEndTime = GetWorld()->GetTimeSeconds() + FMath::Max(0.f, FleeSeconds);
+	LastDamagedThreatTime = GetWorld()->GetTimeSeconds();
+	MarkTargetSeen(IntimidatingCharacter);
+	TimeUntilNextBehaviorThink = 0.f;
+	SetBehaviorState(EProtoNonPlayerBehaviorState::Fleeing);
+	MoveAwayFromActor(IntimidatingCharacter);
+
+	UE_LOG(LogTemp, Log, TEXT("NonPlayer %s fleeing from intimidation by %s for %.2f seconds."),
+		*GetNameSafe(GetPawn()),
+		*GetNameSafe(IntimidatingCharacter),
+		FMath::Max(0.f, FleeSeconds));
+}
+
 void AProtoNonPlayerController::NotifyAllyTarget(AProtoCharacter* AllyCharacter, AActor* ThreatActor)
 {
 	AProtoCharacter* ThreatCharacter = Cast<AProtoCharacter>(ThreatActor);
@@ -640,7 +662,7 @@ void AProtoNonPlayerController::UpdateBehaviorBrain(float DeltaTime)
 
 	UpdateObservedPlayerDetectionStatus();
 
-	if (!ControlledBehavior->IsAggressive() && !ControlledBehavior->CanWarn() && !ControlledBehavior->CanFlee())
+	if (!ControlledBehavior->IsAggressive() && !ControlledBehavior->CanWarn() && !ControlledBehavior->CanFlee() && !IsForcedFleeActive())
 	{
 		CurrentBehaviorTarget.Reset();
 		SetBehaviorState(EProtoNonPlayerBehaviorState::Idle);
@@ -763,6 +785,13 @@ void AProtoNonPlayerController::HandleBehaviorTarget(AProtoCharacter* TargetChar
 
 	SetFocus(TargetCharacter, EAIFocusPriority::Gameplay);
 
+	if (IsForcedFleeActive())
+	{
+		SetBehaviorState(EProtoNonPlayerBehaviorState::Fleeing);
+		MoveAwayFromActor(TargetCharacter);
+		return;
+	}
+
 	if (ShouldFleeFromActor(TargetCharacter))
 	{
 		SetBehaviorState(EProtoNonPlayerBehaviorState::Fleeing);
@@ -817,6 +846,11 @@ void AProtoNonPlayerController::HandleBehaviorTarget(AProtoCharacter* TargetChar
 	ClearFocus(EAIFocusPriority::Gameplay);
 	StopMovement();
 	ClearCachedMoveCommand();
+}
+
+bool AProtoNonPlayerController::IsForcedFleeActive() const
+{
+	return GetWorld() && GetWorld()->GetTimeSeconds() < ForcedFleeEndTime;
 }
 
 void AProtoNonPlayerController::SetBehaviorState(EProtoNonPlayerBehaviorState NewBehaviorState)

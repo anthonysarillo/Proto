@@ -59,6 +59,9 @@ struct FProtoPerkGameplayModifierData
 	float ReloadTimeMultiplier = 1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float ReadyHolsterMontagePlayRateMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float ThrowableExplosiveVelocityMultiplier = 1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
@@ -83,7 +86,16 @@ struct FProtoPerkGameplayModifierData
 	float LightArmorOrNoArmorMovementSpeedMultiplier = 1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float BackpackMaxGranted = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float DamageThresholdGranted = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
+	TArray<EProtoWeaponItemType> DamageThresholdBonusWeaponTypes;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float DamageThresholdBonusAgainstWeaponTypes = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float CurrencyLootMultiplier = 1.f;
@@ -99,6 +111,12 @@ struct FProtoPerkGameplayModifierData
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
 	TArray<TObjectPtr<UProtoItemData>> ItemsGrantedOnPurchase;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Conversation")
+	bool bEnablesConversationIntimidation = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Conversation", meta=(EditCondition="bEnablesConversationIntimidation", ClampMin="0"))
+	float ConversationIntimidationFleeSeconds = 5.f;
 };
 
 UCLASS(BlueprintType)

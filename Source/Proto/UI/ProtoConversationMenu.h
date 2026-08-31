@@ -132,6 +132,8 @@ private:
 	FTimerHandle SpeakerLineTimerHandle;
 	bool bPendingEndAfterSpeakerLine = false;
 	bool bPendingOpenVendorAfterSpeakerLine = false;
+	bool bPendingIntimidateSpeakerOnClose = false;
+	float PendingIntimidationFleeSeconds = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Conversation|Speaker Line", meta=(AllowPrivateAccess="true", ClampMin="0.001"))
 	float SpeakerLineSecondsPerCharacter = 0.045f;
@@ -156,6 +158,7 @@ private:
 	bool HasInventoryItem(const UProtoItemData* ItemData, int32 RequiredQuantity) const;
 	bool DoesQuestMatchStatus(bool bFoundQuest, const FProtoActiveQuest& Quest, EProtoConversationQuestStatusCondition RequiredStatus, int32 RequiredStageNumber) const;
 	void ApplyTopicActions(const FProtoConversationTopic& Topic);
+	void ApplyPendingConversationIntimidation();
 
 	UFUNCTION()
 	void HandleResponseClicked(FProtoConversationTopic ResponseTopic);

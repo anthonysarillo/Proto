@@ -151,6 +151,9 @@ struct FProtoDamageResult
 	float DamageThresholdIgnored = 0.f;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
+	float ConditionalDamageThresholdBonus = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
 	float CriticalChance = 0.f;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage|Impact")
