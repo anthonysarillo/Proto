@@ -42,6 +42,18 @@ struct FProtoPerkTalentRequirement
 };
 
 USTRUCT(BlueprintType)
+struct FProtoPerkLowHealthHumanOverride
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Low Health")
+	EProtoHumanAttribute HumanAttribute = EProtoHumanAttribute::Muscle;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Low Health", meta=(ClampMin="1", ClampMax="10"))
+	int32 MinimumEffectiveValue = 10;
+};
+
+USTRUCT(BlueprintType)
 struct FProtoPerkGameplayModifierData
 {
 	GENERATED_BODY()
@@ -54,6 +66,12 @@ struct FProtoPerkGameplayModifierData
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float ExperienceGainedMultiplierBonus = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0", ClampMax="1"))
+	float CriticalChanceGranted = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	int32 InstantLevelsGrantedOnPurchase = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float ReloadTimeMultiplier = 1.f;
@@ -96,6 +114,18 @@ struct FProtoPerkGameplayModifierData
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float DamageThresholdBonusAgainstWeaponTypes = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Low Health", meta=(ClampMin="0", ClampMax="1"))
+	float LowHealthThresholdPercent = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Low Health", meta=(ClampMin="0"))
+	float LowHealthDamageThresholdGranted = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Low Health")
+	TArray<FProtoPerkLowHealthHumanOverride> LowHealthHumanOverrides;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Low Health")
+	FText LowHealthGameplayPopupMessage;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float CurrencyLootMultiplier = 1.f;

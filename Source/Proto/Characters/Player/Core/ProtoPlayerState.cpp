@@ -18,6 +18,7 @@
 #include "Characters/Player/Components/ProtoRespectComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Components/ProtoTribeComponent.h"
+#include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Data/Attributes/ProtoTalentData.h"
 #include "GAS/Attributes/ProtoAttributeSet.h"
 
@@ -123,6 +124,11 @@ void AProtoPlayerState::ApplyCharacterCreationData(const FProtoCharacterCreation
 
 void AProtoPlayerState::RefreshPlayerDerivedStats()
 {
+	if (bRefreshingPlayerDerivedStats)
+	{
+		return;
+	}
+
 	if (!IsValid(HumanComponent))
 	{
 		return;
@@ -134,6 +140,14 @@ void AProtoPlayerState::RefreshPlayerDerivedStats()
 		return;
 	}
 
+	TGuardValue<bool> RefreshGuard(bRefreshingPlayerDerivedStats, true);
+	const UProtoAttributeSet* CurrentAttributeSet = ProtoCharacter->GetAttributeSet();
+	const float CurrentMaxHealth = IsValid(CurrentAttributeSet) ? FMath::Max(0.f, CurrentAttributeSet->GetMaxHealth()) : 0.f;
+	const float CurrentHealth = IsValid(CurrentAttributeSet) ? FMath::Clamp(CurrentAttributeSet->GetHealth(), 0.f, CurrentMaxHealth) : 0.f;
+	const float HealthPercent = CurrentMaxHealth > 0.f ? CurrentHealth / CurrentMaxHealth : 1.f;
+	UpdateLowHealthPerkHumanModifiers(HealthPercent);
+	QueueLowHealthPerkPopup(HealthPercent);
+
 	const int32 HeartValue = HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Heart);
 	const int32 MuscleValue = HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Muscle);
 	const int32 NerveValue = HumanComponent->GetEffectiveValue(EProtoHumanAttribute::Nerve);
@@ -144,15 +158,16 @@ void AProtoPlayerState::RefreshPlayerDerivedStats()
 		{
 			const float OldMaxHealth = FMath::Max(0.f, AttributeSet->GetMaxHealth());
 			const float OldHealth = FMath::Clamp(AttributeSet->GetHealth(), 0.f, OldMaxHealth);
-			const float HealthPercent = OldMaxHealth > 0.f ? OldHealth / OldMaxHealth : 1.f;
+			const float PreservedHealthPercent = OldMaxHealth > 0.f ? OldHealth / OldMaxHealth : 1.f;
 			const float NewMaxHealth = FMath::Max(1.f, BaseMaxHealth + static_cast<float>(HeartValue) * MaxHealthPerHeart);
-			const float NewHealth = FMath::Clamp(NewMaxHealth * HealthPercent, 0.f, NewMaxHealth);
+			const float NewHealth = FMath::Clamp(NewMaxHealth * PreservedHealthPercent, 0.f, NewMaxHealth);
 
 			AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetMaxHealthAttribute(), NewMaxHealth);
 			AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetHealthAttribute(), NewHealth);
+			const float PerkCriticalChance = IsValid(PerkComponent) ? PerkComponent->GetCriticalChanceGranted() : 0.f;
 			AbilitySystemComponent->SetNumericAttributeBase(
 				UProtoAttributeSet::GetCriticalChanceAttribute(),
-				FMath::Clamp(static_cast<float>(NerveValue) * CriticalChancePerNerve, 0.f, 1.f));
+				FMath::Clamp(static_cast<float>(NerveValue) * CriticalChancePerNerve + PerkCriticalChance, 0.f, 1.f));
 
 			AbilitySystemComponent->SetNumericAttributeBase(
 				UProtoAttributeSet::GetUnarmedDamageAttribute(),
@@ -168,7 +183,9 @@ void AProtoPlayerState::RefreshPlayerDerivedStats()
 				EquipmentComponent->GetEquippedArmorDefenseStats(ArmorDamageResistance, ArmorDamageThreshold);
 			}
 
-			const float PerkDamageThreshold = IsValid(PerkComponent) ? PerkComponent->GetDamageThresholdGranted() : 0.f;
+			const float PerkDamageThreshold = IsValid(PerkComponent)
+				? PerkComponent->GetDamageThresholdGranted() + PerkComponent->GetLowHealthDamageThresholdGranted(HealthPercent)
+				: 0.f;
 			AbilitySystemComponent->SetNumericAttributeBase(
 				UProtoAttributeSet::GetDamageResistanceAttribute(),
 				FMath::Clamp(ArmorDamageResistance, 0.f, 0.8f));
@@ -193,4 +210,82 @@ void AProtoPlayerState::HandleHumanAttributesChanged()
 void AProtoPlayerState::HandlePerksChanged()
 {
 	RefreshPlayerDerivedStats();
+}
+
+void AProtoPlayerState::UpdateLowHealthPerkHumanModifiers(float HealthPercent)
+{
+	if (!IsValid(HumanComponent))
+	{
+		return;
+	}
+
+	TMap<EProtoHumanAttribute, int32> PreviousModifiers = AppliedLowHealthHumanModifiers;
+	for (const TPair<EProtoHumanAttribute, int32>& PreviousModifier : PreviousModifiers)
+	{
+		if (PreviousModifier.Value != 0)
+		{
+			HumanComponent->AddModifierDelta(PreviousModifier.Key, -PreviousModifier.Value);
+		}
+	}
+	AppliedLowHealthHumanModifiers.Reset();
+
+	if (!IsValid(PerkComponent))
+	{
+		return;
+	}
+
+	const EProtoHumanAttribute AttributesToCheck[] =
+	{
+		EProtoHumanAttribute::Heart,
+		EProtoHumanAttribute::Utility,
+		EProtoHumanAttribute::Muscle,
+		EProtoHumanAttribute::Acumen,
+		EProtoHumanAttribute::Nerve
+	};
+
+	for (EProtoHumanAttribute HumanAttribute : AttributesToCheck)
+	{
+		const int32 MinimumValue = PerkComponent->GetLowHealthMinimumHumanValue(HumanAttribute, HealthPercent);
+		if (MinimumValue <= 0)
+		{
+			continue;
+		}
+
+		const int32 CurrentValue = HumanComponent->GetEffectiveValue(HumanAttribute);
+		const int32 ModifierDelta = FMath::Max(0, MinimumValue - CurrentValue);
+		if (ModifierDelta > 0)
+		{
+			HumanComponent->AddModifierDelta(HumanAttribute, ModifierDelta);
+			AppliedLowHealthHumanModifiers.Add(HumanAttribute, ModifierDelta);
+		}
+	}
+}
+
+void AProtoPlayerState::QueueLowHealthPerkPopup(float HealthPercent)
+{
+	if (!IsValid(PerkComponent))
+	{
+		bLowHealthPerkPopupActive = false;
+		return;
+	}
+
+	const FText PopupMessage = PerkComponent->GetLowHealthGameplayPopupMessage(HealthPercent);
+	const bool bShouldBeActive = !PopupMessage.IsEmpty();
+	if (!bShouldBeActive)
+	{
+		bLowHealthPerkPopupActive = false;
+		return;
+	}
+
+	if (bLowHealthPerkPopupActive)
+	{
+		return;
+	}
+
+	bLowHealthPerkPopupActive = true;
+	AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(GetPawn() ? GetPawn()->GetController() : nullptr);
+	if (IsValid(ProtoPlayerController))
+	{
+		ProtoPlayerController->QueueGameplayPopupMessage(PopupMessage);
+	}
 }

@@ -39,6 +39,26 @@ void UProtoProgressionComponent::AddExperience(int32 ExperienceAmount)
 	BroadcastProgressionChanged();
 }
 
+void UProtoProgressionComponent::GrantLevels(int32 LevelCount)
+{
+	if (LevelCount <= 0 || PlayerLevel >= GetMaxPlayerLevel())
+	{
+		return;
+	}
+
+	const int32 OldLevel = PlayerLevel;
+	PlayerLevel = FMath::Clamp(PlayerLevel + LevelCount, 1, GetMaxPlayerLevel());
+	TotalExperience = FMath::Max(TotalExperience, GetExperienceRequiredForLevel(PlayerLevel));
+	CurrentExperience = TotalExperience;
+
+	if (OldLevel != PlayerLevel)
+	{
+		OnPlayerLevelChanged.Broadcast(OldLevel, PlayerLevel);
+	}
+
+	BroadcastProgressionChanged();
+}
+
 int32 UProtoProgressionComponent::CalculateExperienceGain(int32 ExperienceAmount) const
 {
 	if (ExperienceAmount <= 0)

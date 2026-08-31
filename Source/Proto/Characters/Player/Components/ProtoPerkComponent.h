@@ -127,6 +127,9 @@ public:
 	float GetExperienceGainedMultiplier() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetCriticalChanceGranted() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetReloadTimeMultiplier() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
@@ -161,6 +164,15 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetDamageThresholdBonusAgainstWeapon(const UProtoWeaponData* WeaponData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetLowHealthDamageThresholdGranted(float HealthPercent) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	int32 GetLowHealthMinimumHumanValue(EProtoHumanAttribute HumanAttribute, float HealthPercent) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	FText GetLowHealthGameplayPopupMessage(float HealthPercent) const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetCurrencyLootMultiplier() const;

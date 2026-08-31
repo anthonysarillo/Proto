@@ -126,6 +126,10 @@ bool UProtoPerkComponent::GrantPerkRank(UProtoPerkData* PerkData)
 	Perks[PerkIndex].PurchasedRank = FMath::Clamp(Perks[PerkIndex].PurchasedRank + 1, 0, MaxRanks);
 	AvailableHumanAttributePoints += FMath::Max(0, Perks[PerkIndex].PerkData->GameplayModifierPerRank.HumanAttributePointsGranted);
 	GrantPerkPurchaseItems(Perks[PerkIndex].PerkData);
+	if (IsValid(ProgressionComponent))
+	{
+		ProgressionComponent->GrantLevels(FMath::Max(0, Perks[PerkIndex].PerkData->GameplayModifierPerRank.InstantLevelsGrantedOnPurchase));
+	}
 	SyncPerkModifiers();
 	BroadcastPerkStateChanged();
 	return true;
@@ -367,6 +371,19 @@ float UProtoPerkComponent::GetExperienceGainedMultiplier() const
 	return FMath::Max(0.f, Multiplier);
 }
 
+float UProtoPerkComponent::GetCriticalChanceGranted() const
+{
+	float CriticalChanceGranted = 0.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (IsValid(Perk.PerkData) && Perk.PurchasedRank > 0)
+		{
+			CriticalChanceGranted += FMath::Max(0.f, Perk.PerkData->GameplayModifierPerRank.CriticalChanceGranted) * Perk.PurchasedRank;
+		}
+	}
+	return FMath::Clamp(CriticalChanceGranted, 0.f, 1.f);
+}
+
 float UProtoPerkComponent::GetReloadTimeMultiplier() const
 {
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::ReloadTimeMultiplier);
@@ -518,6 +535,75 @@ float UProtoPerkComponent::GetDamageThresholdBonusAgainstWeapon(const UProtoWeap
 	}
 
 	return FMath::Max(0.f, DamageThreshold);
+}
+
+float UProtoPerkComponent::GetLowHealthDamageThresholdGranted(float HealthPercent) const
+{
+	float DamageThreshold = 0.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (!IsValid(Perk.PerkData) || Perk.PurchasedRank <= 0)
+		{
+			continue;
+		}
+
+		const FProtoPerkGameplayModifierData& ModifierData = Perk.PerkData->GameplayModifierPerRank;
+		if (ModifierData.LowHealthThresholdPercent <= 0.f || HealthPercent > ModifierData.LowHealthThresholdPercent)
+		{
+			continue;
+		}
+
+		DamageThreshold += FMath::Max(0.f, ModifierData.LowHealthDamageThresholdGranted) * Perk.PurchasedRank;
+	}
+	return FMath::Max(0.f, DamageThreshold);
+}
+
+int32 UProtoPerkComponent::GetLowHealthMinimumHumanValue(EProtoHumanAttribute HumanAttribute, float HealthPercent) const
+{
+	int32 MinimumValue = 0;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (!IsValid(Perk.PerkData) || Perk.PurchasedRank <= 0)
+		{
+			continue;
+		}
+
+		const FProtoPerkGameplayModifierData& ModifierData = Perk.PerkData->GameplayModifierPerRank;
+		if (ModifierData.LowHealthThresholdPercent <= 0.f || HealthPercent > ModifierData.LowHealthThresholdPercent)
+		{
+			continue;
+		}
+
+		for (const FProtoPerkLowHealthHumanOverride& HumanOverride : ModifierData.LowHealthHumanOverrides)
+		{
+			if (HumanOverride.HumanAttribute == HumanAttribute)
+			{
+				MinimumValue = FMath::Max(MinimumValue, HumanOverride.MinimumEffectiveValue);
+			}
+		}
+	}
+	return FMath::Clamp(MinimumValue, 0, 10);
+}
+
+FText UProtoPerkComponent::GetLowHealthGameplayPopupMessage(float HealthPercent) const
+{
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (!IsValid(Perk.PerkData) || Perk.PurchasedRank <= 0)
+		{
+			continue;
+		}
+
+		const FProtoPerkGameplayModifierData& ModifierData = Perk.PerkData->GameplayModifierPerRank;
+		if (ModifierData.LowHealthThresholdPercent > 0.f
+			&& HealthPercent <= ModifierData.LowHealthThresholdPercent
+			&& !ModifierData.LowHealthGameplayPopupMessage.IsEmpty())
+		{
+			return ModifierData.LowHealthGameplayPopupMessage;
+		}
+	}
+
+	return FText::GetEmpty();
 }
 
 float UProtoPerkComponent::GetCurrencyLootMultiplier() const

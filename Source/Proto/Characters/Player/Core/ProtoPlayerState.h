@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "GameFramework/PlayerState.h"
 #include "Subsystems/ProtoCharacterCreationSubsystem.h"
 #include "ProtoPlayerState.generated.h"
@@ -124,9 +125,21 @@ private:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float MeleeDamagePerHeart = 0.5f;
 
+	UPROPERTY(Transient)
+	TMap<EProtoHumanAttribute, int32> AppliedLowHealthHumanModifiers;
+
+	UPROPERTY(Transient)
+	bool bLowHealthPerkPopupActive = false;
+
+	UPROPERTY(Transient)
+	bool bRefreshingPlayerDerivedStats = false;
+
 	UFUNCTION()
 	void HandleHumanAttributesChanged();
 
 	UFUNCTION()
 	void HandlePerksChanged();
+
+	void UpdateLowHealthPerkHumanModifiers(float HealthPercent);
+	void QueueLowHealthPerkPopup(float HealthPercent);
 };

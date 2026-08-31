@@ -34,6 +34,16 @@ TArray<FText> UProtoPerkData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidReloadTimeMultiplier", "ReloadTimeMultiplier cannot be negative."));
 	}
 
+	if (GameplayModifierPerRank.CriticalChanceGranted < 0.f || GameplayModifierPerRank.CriticalChanceGranted > 1.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidCriticalChanceGranted", "CriticalChanceGranted must be between 0 and 1."));
+	}
+
+	if (GameplayModifierPerRank.InstantLevelsGrantedOnPurchase < 0)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidInstantLevelsGranted", "InstantLevelsGrantedOnPurchase cannot be negative."));
+	}
+
 	if (GameplayModifierPerRank.ReadyHolsterMontagePlayRateMultiplier < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidReadyHolsterMultiplier", "ReadyHolsterMontagePlayRateMultiplier cannot be negative."));
@@ -82,6 +92,26 @@ TArray<FText> UProtoPerkData::ValidateData() const
 	if (GameplayModifierPerRank.DamageThresholdBonusAgainstWeaponTypes < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidConditionalDamageThresholdGranted", "DamageThresholdBonusAgainstWeaponTypes cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.LowHealthThresholdPercent < 0.f || GameplayModifierPerRank.LowHealthThresholdPercent > 1.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidLowHealthThresholdPercent", "LowHealthThresholdPercent must be between 0 and 1."));
+	}
+
+	if (GameplayModifierPerRank.LowHealthDamageThresholdGranted < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidLowHealthDamageThresholdGranted", "LowHealthDamageThresholdGranted cannot be negative."));
+	}
+
+	for (int32 Index = 0; Index < GameplayModifierPerRank.LowHealthHumanOverrides.Num(); ++Index)
+	{
+		if (GameplayModifierPerRank.LowHealthHumanOverrides[Index].MinimumEffectiveValue < 1)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoPerkData", "InvalidLowHealthHumanOverride", "LowHealthHumanOverrides[{0}] must be at least 1."),
+				FText::AsNumber(Index)));
+		}
 	}
 
 	if (GameplayModifierPerRank.CurrencyLootMultiplier < 0.f)

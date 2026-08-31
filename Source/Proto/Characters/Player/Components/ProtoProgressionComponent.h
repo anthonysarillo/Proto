@@ -56,6 +56,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Progression")
 	void AddExperience(int32 ExperienceAmount);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Progression")
+	void GrantLevels(int32 LevelCount);
+
 	UFUNCTION(BlueprintPure, Category="Proto|Progression")
 	int32 CalculateExperienceGain(int32 ExperienceAmount) const;
 

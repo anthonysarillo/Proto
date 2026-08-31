@@ -5,6 +5,7 @@
 
 #include "GameplayEffectExtension.h"
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 
 UProtoAttributeSet::UProtoAttributeSet()
 {
@@ -81,6 +82,18 @@ void UProtoAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectM
 				EstimatedOldHealth,
 				GetHealth(),
 				AppliedMagnitude);
+		}
+
+		if (Data.Target.AbilityActorInfo.IsValid())
+		{
+			AProtoCharacter* ChangedCharacter = Cast<AProtoCharacter>(Data.Target.AbilityActorInfo->AvatarActor.Get());
+			AProtoPlayerState* ProtoPlayerState = IsValid(ChangedCharacter)
+				? ChangedCharacter->GetPlayerState<AProtoPlayerState>()
+				: nullptr;
+			if (IsValid(ProtoPlayerState))
+			{
+				ProtoPlayerState->RefreshPlayerDerivedStats();
+			}
 		}
 	}
 	else if (Data.EvaluatedData.Attribute == GetDamageResistanceAttribute()
