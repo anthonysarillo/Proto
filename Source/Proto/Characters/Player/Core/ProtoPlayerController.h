@@ -259,6 +259,10 @@ private:
 	bool IsPlayerDisplayVisible;
 	TMap<TWeakObjectPtr<AActor>, FProtoWorldStatusEntry> WorldStatusEntries;
 	EProtoWorldStatusType CurrentWorldStatusType = EProtoWorldStatusType::None;
+	float LastWorldStatusRefreshTime = -1000.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|PlayerDisplay|Performance", meta=(AllowPrivateAccess="true", ClampMin="0.05"))
+	float WorldStatusRefreshRate = 0.25f;
 
 	// Proto | UI | PlayerMenu
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|PlayerMenu", meta=(AllowPrivateAccess="true"))

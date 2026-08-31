@@ -10,17 +10,7 @@ namespace
 FText FormatWorldStatusText(const FText& StatusText)
 {
 	const FString StatusString = StatusText.ToString().TrimStartAndEnd();
-	if (StatusString.IsEmpty())
-	{
-		return FText::GetEmpty();
-	}
-
-	if (StatusString.StartsWith(TEXT("(")) && StatusString.EndsWith(TEXT(")")))
-	{
-		return FText::FromString(StatusString);
-	}
-
-	return FText::FromString(FString::Printf(TEXT("(%s)"), *StatusString));
+	return StatusString.IsEmpty() ? FText::GetEmpty() : FText::FromString(StatusString);
 }
 }
 

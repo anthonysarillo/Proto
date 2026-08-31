@@ -188,8 +188,8 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Combat", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float EnemyHealthDisplayTime = 4.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Performance", meta=(AllowPrivateAccess="true", ClampMin="0.01"))
-	float HudRefreshRate = 0.1f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Performance", meta=(AllowPrivateAccess="true", ClampMin="0.05"))
+	float HudRefreshRate = 0.25f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<AProtoPlayer> OwningProtoPlayer = nullptr;
@@ -206,6 +206,7 @@ private:
 	static void SplitContactDetailText(const FText& DetailText, FText& OutQuantityText, FText& OutLeftText, FText& OutRightText);
 	static void SetContactDetailVisibility(UBorder* DetailBorder, UTextBlock* DetailTextBlock, const FText& DetailText);
 	void RefreshGameplayHud();
+	void RefreshTimedGameplayHud();
 	void ClearEnemyHealthDisplay();
 	void ApplyCoreGameplayWidgetVisibility();
 

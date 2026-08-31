@@ -45,7 +45,7 @@ void UProtoPlayerDisplay::NativeConstruct()
 		World->GetTimerManager().SetTimer(
 			HudRefreshTimerHandle,
 			this,
-			&ThisClass::RefreshGameplayHud,
+			&ThisClass::RefreshTimedGameplayHud,
 			FMath::Max(0.01f, HudRefreshRate),
 			true);
 	}
@@ -94,6 +94,16 @@ void UProtoPlayerDisplay::RefreshGameplayHud()
 	if (IsValid(QuickSlotDisplay))
 	{
 		QuickSlotDisplay->RefreshQuickSlotDisplay();
+	}
+
+	RefreshTimedGameplayHud();
+}
+
+void UProtoPlayerDisplay::RefreshTimedGameplayHud()
+{
+	if (GetVisibility() == ESlateVisibility::Collapsed || bCoreGameplayWidgetsHiddenForConversation)
+	{
+		return;
 	}
 
 	if (IsValid(WorldCompass))

@@ -204,7 +204,11 @@ void AProtoPlayerController::Tick(float DeltaSeconds)
 	}
 
 	const float CurrentTime = World->GetTimeSeconds();
-	RefreshWorldStatus();
+	if (CurrentTime - LastWorldStatusRefreshTime >= WorldStatusRefreshRate)
+	{
+		LastWorldStatusRefreshTime = CurrentTime;
+		RefreshWorldStatus();
+	}
 
 	if (CurrentTime - LastCombatTargetRefreshTime >= CombatTargetRefreshRate)
 	{
