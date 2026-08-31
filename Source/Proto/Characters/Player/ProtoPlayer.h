@@ -297,6 +297,21 @@ private:
 	
 	void ToggleQuickSave();
 
+	// Player | Input | Default | QuickSlots
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
+	TObjectPtr<UInputAction> Input_QuickSlot1;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
+	TObjectPtr<UInputAction> Input_QuickSlot2;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
+	TObjectPtr<UInputAction> Input_QuickSlot3;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
+	TObjectPtr<UInputAction> Input_QuickSlot4;
+
+	void ActivateQuickSlot(int32 SlotIndex);
+
 	// Player | Input | Default | Wait
 	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Default")
 	TObjectPtr<UInputAction> Input_Wait;

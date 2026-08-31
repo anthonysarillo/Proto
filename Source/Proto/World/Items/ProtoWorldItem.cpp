@@ -81,6 +81,12 @@ FText MakeWorldItemContactDetailText(const UProtoItemData* ItemData, int32 Quant
 {
 	return UProtoItemValueFunctionLibrary::MakeItemDetailText(ItemData, Quantity, Condition);
 }
+
+FName MakeRuntimeWorldItemStateId()
+{
+	const FGuid RuntimeGuid = FGuid::NewGuid();
+	return FName(*FString::Printf(TEXT("RuntimeWorldItem_%s"), *RuntimeGuid.ToString(EGuidFormats::Digits)));
+}
 }
 
 AProtoWorldItem::AProtoWorldItem()
@@ -185,6 +191,10 @@ void AProtoWorldItem::ConfigureWorldItem(UProtoItemData* NewItemData, int32 NewQ
 	ClipAmmo = NewLoadedAmmo;
 	Condition = NewCondition;
 	bRuntimeSpawnedWorldItem = true;
+	if (WorldStateId.IsNone())
+	{
+		WorldStateId = MakeRuntimeWorldItemStateId();
+	}
 	ApplyItemData();
 }
 

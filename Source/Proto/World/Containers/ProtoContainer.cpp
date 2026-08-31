@@ -187,13 +187,16 @@ void AProtoContainer::ApplyLootTables()
 	}
 
 	const int32 PlayerLevel = GetCurrentPlayerLevelForContainer(GetWorld());
+	TArray<UProtoLootTableData*> LootTableData;
+	LootTableData.Reserve(LootTables.Num());
 	for (const TObjectPtr<UProtoLootTableData>& LootTable : LootTables)
 	{
 		if (IsValid(LootTable.Get()))
 		{
-			LootTable->AddGeneratedLootToInventory(InventoryComponent, PlayerLevel);
+			LootTableData.Add(LootTable.Get());
 		}
 	}
+	UProtoLootTableData::AddLootTablesToInventory(InventoryComponent, LootTableData, PlayerLevel);
 
 	bLootTablesApplied = true;
 }

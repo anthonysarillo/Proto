@@ -188,13 +188,16 @@ void UProtoVendorComponent::AddLootTablesToInventory(const TArray<TObjectPtr<UPr
 	}
 
 	const int32 PlayerLevel = GetCurrentPlayerLevel();
+	TArray<UProtoLootTableData*> LootTableData;
+	LootTableData.Reserve(LootTables.Num());
 	for (const TObjectPtr<UProtoLootTableData>& LootTable : LootTables)
 	{
 		if (IsValid(LootTable.Get()))
 		{
-			LootTable->AddGeneratedLootToInventory(InventoryComponent, PlayerLevel);
+			LootTableData.Add(LootTable.Get());
 		}
 	}
+	UProtoLootTableData::AddLootTablesToInventory(InventoryComponent, LootTableData, PlayerLevel);
 }
 
 int32 UProtoVendorComponent::CountInventoryQuantity(UProtoItemData* ItemData) const

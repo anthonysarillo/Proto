@@ -18,6 +18,7 @@
 #include "UI/Popups/ProtoConfirmationPopup.h"
 #include "UI/Popups/ProtoDropOrMendPopup.h"
 #include "UI/Popups/ProtoQuantityPopup.h"
+#include "UI/Popups/ProtoQuickSlotPopup.h"
 #include "UI/Popups/ProtoReadablePopup.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -390,9 +391,17 @@ void UProtoInventoryMenu::ShowDropQuantityPopup(FProtoInventoryEntry InventoryEn
 
 void UProtoInventoryMenu::ShowDropOrMendPopup(FProtoInventoryEntry InventoryEntry)
 {
+	const bool bCanAddToQuickSlot = CanAddInventoryEntryToQuickSlot(InventoryEntry);
 	if (!DropOrMendPopupClass)
 	{
-		ShowDropQuantityPopup(InventoryEntry);
+		if (bCanAddToQuickSlot)
+		{
+			ShowQuickSlotPopup(InventoryEntry);
+		}
+		else
+		{
+			ShowDropQuantityPopup(InventoryEntry);
+		}
 		return;
 	}
 
@@ -400,7 +409,7 @@ void UProtoInventoryMenu::ShowDropOrMendPopup(FProtoInventoryEntry InventoryEntr
 		&& IsValid(InventoryEntry.ItemData)
 		&& InventoryComponent->GetItemCondition(InventoryEntry.ItemData) >= 0.f
 		&& IsValid(InventoryComponent->FindMenderProvisionForItem(InventoryEntry.ItemData));
-	if (!bCanMend)
+	if (!bCanMend && !bCanAddToQuickSlot)
 	{
 		ShowDropQuantityPopup(InventoryEntry);
 		return;
@@ -420,10 +429,38 @@ void UProtoInventoryMenu::ShowDropOrMendPopup(FProtoInventoryEntry InventoryEntr
 		return;
 	}
 
+	ActiveDropOrMendPopup->ConfigurePopup(bCanMend, bCanAddToQuickSlot);
 	ActiveDropOrMendPopup->OnDropSelected.AddUniqueDynamic(this, &ThisClass::HandleDropOrMendDrop);
 	ActiveDropOrMendPopup->OnMendSelected.AddUniqueDynamic(this, &ThisClass::HandleDropOrMendMend);
+	ActiveDropOrMendPopup->OnAddToSlotSelected.AddUniqueDynamic(this, &ThisClass::HandleDropOrMendAddToSlot);
 	ActiveDropOrMendPopup->OnCanceledSelected.AddUniqueDynamic(this, &ThisClass::HandleDropOrMendCanceled);
 	ActiveDropOrMendPopup->AddToViewport(100);
+}
+
+void UProtoInventoryMenu::ShowQuickSlotPopup(FProtoInventoryEntry InventoryEntry)
+{
+	if (!CanAddInventoryEntryToQuickSlot(InventoryEntry) || !QuickSlotPopupClass)
+	{
+		return;
+	}
+
+	if (IsValid(ActiveQuickSlotPopup))
+	{
+		ActiveQuickSlotPopup->RemoveFromParent();
+	}
+
+	PendingQuickSlotInventoryEntry = InventoryEntry;
+	ActiveQuickSlotPopup = CreateWidget<UProtoQuickSlotPopup>(GetOwningPlayer(), QuickSlotPopupClass);
+	if (!IsValid(ActiveQuickSlotPopup))
+	{
+		PendingQuickSlotInventoryEntry = FProtoInventoryEntry();
+		return;
+	}
+
+	ActiveQuickSlotPopup->ConfigureQuickSlots(InventoryComponent);
+	ActiveQuickSlotPopup->OnSlotSelected.AddUniqueDynamic(this, &ThisClass::HandleQuickSlotSelected);
+	ActiveQuickSlotPopup->OnCanceled.AddUniqueDynamic(this, &ThisClass::HandleQuickSlotCanceled);
+	ActiveQuickSlotPopup->AddToViewport(100);
 }
 
 void UProtoInventoryMenu::ShowReadablePopup(UProtoCollectibleData* CollectibleData)
@@ -495,6 +532,20 @@ bool UProtoInventoryMenu::TryMendInventoryEntry(const FProtoInventoryEntry& Inve
 
 	RefreshInventory();
 	return true;
+}
+
+bool UProtoInventoryMenu::CanAddInventoryEntryToQuickSlot(const FProtoInventoryEntry& InventoryEntry) const
+{
+	if (!IsValid(InventoryComponent)
+		|| !IsValid(InventoryEntry.ItemData)
+		|| InventoryEntry.Quantity <= 0
+		|| !InventoryEntry.ItemData->bShowInInventoryMenu)
+	{
+		return false;
+	}
+
+	return IsValid(Cast<UProtoWeaponData>(InventoryEntry.ItemData))
+		|| IsValid(Cast<UProtoProvisionData>(InventoryEntry.ItemData));
 }
 
 void UProtoInventoryMenu::HandleWeaponsButtonClicked()
@@ -585,8 +636,15 @@ void UProtoInventoryMenu::HandleInventoryEntryClicked(FProtoInventoryEntry Inven
 
 void UProtoInventoryMenu::HandleInventoryEntryRightClicked(FProtoInventoryEntry InventoryEntry)
 {
+	if (!IsValid(InventoryEntry.ItemData) || !InventoryEntry.ItemData->bCanDrop)
+	{
+		return;
+	}
+
 	if (IsValid(InventoryEntry.ItemData)
-		&& (IsValid(Cast<UProtoWeaponData>(InventoryEntry.ItemData)) || IsValid(Cast<UProtoArmorData>(InventoryEntry.ItemData))))
+		&& (IsValid(Cast<UProtoWeaponData>(InventoryEntry.ItemData))
+			|| IsValid(Cast<UProtoArmorData>(InventoryEntry.ItemData))
+			|| IsValid(Cast<UProtoProvisionData>(InventoryEntry.ItemData))))
 	{
 		ShowDropOrMendPopup(InventoryEntry);
 		return;
@@ -649,8 +707,32 @@ void UProtoInventoryMenu::HandleDropOrMendMend()
 	ActiveDropOrMendPopup = nullptr;
 }
 
+void UProtoInventoryMenu::HandleDropOrMendAddToSlot()
+{
+	ShowQuickSlotPopup(PendingDropOrMendInventoryEntry);
+	PendingDropOrMendInventoryEntry = FProtoInventoryEntry();
+	ActiveDropOrMendPopup = nullptr;
+}
+
 void UProtoInventoryMenu::HandleDropOrMendCanceled()
 {
 	PendingDropOrMendInventoryEntry = FProtoInventoryEntry();
 	ActiveDropOrMendPopup = nullptr;
+}
+
+void UProtoInventoryMenu::HandleQuickSlotSelected(int32 SlotIndex)
+{
+	if (IsValid(InventoryComponent) && IsValid(PendingQuickSlotInventoryEntry.ItemData))
+	{
+		InventoryComponent->SetQuickSlot(SlotIndex, PendingQuickSlotInventoryEntry.ItemData);
+	}
+
+	PendingQuickSlotInventoryEntry = FProtoInventoryEntry();
+	ActiveQuickSlotPopup = nullptr;
+}
+
+void UProtoInventoryMenu::HandleQuickSlotCanceled()
+{
+	PendingQuickSlotInventoryEntry = FProtoInventoryEntry();
+	ActiveQuickSlotPopup = nullptr;
 }

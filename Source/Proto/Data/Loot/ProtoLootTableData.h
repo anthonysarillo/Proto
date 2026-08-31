@@ -10,6 +10,35 @@ class UProtoInventoryComponent;
 class UProtoItemData;
 
 USTRUCT(BlueprintType)
+struct FProtoLootRollEntry
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Loot")
+	TObjectPtr<UProtoItemData> ItemData = nullptr;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Loot", meta=(ClampMin="1"))
+	int32 Quantity = 1;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Loot")
+	float Condition = -1.f;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoLootRollResult
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Loot")
+	int32 Currency = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Loot")
+	TArray<FProtoLootRollEntry> Items;
+
+	bool HasLoot() const { return Currency > 0 || Items.Num() > 0; }
+};
+
+USTRUCT(BlueprintType)
 struct FProtoLootTableItem
 {
 	GENERATED_BODY()
@@ -53,6 +82,15 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Loot")
 	void AddGeneratedLootToInventory(UProtoInventoryComponent* InventoryComponent, int32 PlayerLevel) const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Loot")
+	FProtoLootRollResult RollLootTable(int32 PlayerLevel) const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Loot")
+	static bool AddRollResultToInventory(UProtoInventoryComponent* InventoryComponent, const FProtoLootRollResult& LootResult);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Loot")
+	static bool AddLootTablesToInventory(UProtoInventoryComponent* InventoryComponent, const TArray<UProtoLootTableData*>& LootTables, int32 PlayerLevel);
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Loot")
 	FName LootTableId = NAME_None;

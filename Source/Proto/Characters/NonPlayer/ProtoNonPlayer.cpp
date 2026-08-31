@@ -263,13 +263,16 @@ void AProtoNonPlayer::ApplyStartingPossessions()
 		}
 
 		const int32 PlayerLevel = GetCurrentPlayerLevelForNonPlayer(GetWorld());
+		TArray<UProtoLootTableData*> LootTableData;
+		LootTableData.Reserve(NonPlayerData->StartingLootTables.Num());
 		for (const TObjectPtr<UProtoLootTableData>& LootTable : NonPlayerData->StartingLootTables)
 		{
 			if (IsValid(LootTable.Get()))
 			{
-				LootTable->AddGeneratedLootToInventory(NonPlayerInventory, PlayerLevel);
+				LootTableData.Add(LootTable.Get());
 			}
 		}
+		UProtoLootTableData::AddLootTablesToInventory(NonPlayerInventory, LootTableData, PlayerLevel);
 
 		AddStartingAmmo(NonPlayerInventory, NonPlayerData->SmallIronAmmo);
 		AddStartingAmmo(NonPlayerInventory, NonPlayerData->BigIronAmmo);

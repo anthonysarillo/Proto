@@ -63,17 +63,19 @@ TArray<FText> UProtoLootTableData::ValidateData() const
 
 void UProtoLootTableData::AddGeneratedLootToInventory(UProtoInventoryComponent* InventoryComponent, int32 PlayerLevel) const
 {
-	if (!IsValid(InventoryComponent))
-	{
-		return;
-	}
+	AddRollResultToInventory(InventoryComponent, RollLootTable(PlayerLevel));
+}
+
+FProtoLootRollResult UProtoLootTableData::RollLootTable(int32 PlayerLevel) const
+{
+	FProtoLootRollResult LootResult;
 
 	if (CurrencyChance > 0.f && MaxCurrency > 0 && FMath::FRand() <= CurrencyChance)
 	{
 		const int32 CurrencyToAdd = FMath::RandRange(FMath::Max(0, MinCurrency), FMath::Max(MinCurrency, MaxCurrency));
 		if (CurrencyToAdd > 0)
 		{
-			InventoryComponent->AddCurrency(CurrencyToAdd);
+			LootResult.Currency = CurrencyToAdd;
 		}
 	}
 
@@ -86,12 +88,63 @@ void UProtoLootTableData::AddGeneratedLootToInventory(UProtoInventoryComponent* 
 			continue;
 		}
 
-		InventoryComponent->AddItemWithInstanceData(
-			LootItem.ItemData.Get(),
-			ResolveQuantity(LootItem),
-			INDEX_NONE,
-			ResolveCondition(LootItem));
+		FProtoLootRollEntry RollEntry;
+		RollEntry.ItemData = LootItem.ItemData.Get();
+		RollEntry.Quantity = ResolveQuantity(LootItem);
+		RollEntry.Condition = ResolveCondition(LootItem);
+		LootResult.Items.Add(RollEntry);
 	}
+
+	return LootResult;
+}
+
+bool UProtoLootTableData::AddRollResultToInventory(UProtoInventoryComponent* InventoryComponent, const FProtoLootRollResult& LootResult)
+{
+	if (!IsValid(InventoryComponent))
+	{
+		return false;
+	}
+
+	bool bAddedAnyLoot = false;
+	if (LootResult.Currency > 0)
+	{
+		bAddedAnyLoot |= InventoryComponent->AddCurrency(LootResult.Currency);
+	}
+
+	for (const FProtoLootRollEntry& RollEntry : LootResult.Items)
+	{
+		if (!IsValid(RollEntry.ItemData.Get()) || RollEntry.Quantity <= 0)
+		{
+			continue;
+		}
+
+		bAddedAnyLoot |= InventoryComponent->AddItemWithInstanceData(
+			RollEntry.ItemData.Get(),
+			RollEntry.Quantity,
+			INDEX_NONE,
+			RollEntry.Condition);
+	}
+
+	return bAddedAnyLoot;
+}
+
+bool UProtoLootTableData::AddLootTablesToInventory(UProtoInventoryComponent* InventoryComponent, const TArray<UProtoLootTableData*>& LootTables, int32 PlayerLevel)
+{
+	if (!IsValid(InventoryComponent))
+	{
+		return false;
+	}
+
+	bool bAddedAnyLoot = false;
+	for (const UProtoLootTableData* LootTable : LootTables)
+	{
+		if (IsValid(LootTable))
+		{
+			bAddedAnyLoot |= AddRollResultToInventory(InventoryComponent, LootTable->RollLootTable(PlayerLevel));
+		}
+	}
+
+	return bAddedAnyLoot;
 }
 
 float UProtoLootTableData::GetItemMaxCondition(const UProtoItemData* ItemData)

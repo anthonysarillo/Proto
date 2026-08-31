@@ -3,6 +3,7 @@
 #include "Characters/Components/ProtoInventoryComponent.h"
 
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
@@ -117,6 +118,7 @@ bool UProtoInventoryComponent::RemoveItem(UProtoItemData* ItemData, int32 Quanti
 	if (Items[ExistingIndex].Quantity <= 0)
 	{
 		Items.RemoveAt(ExistingIndex);
+		ClearQuickSlotsForMissingItem(ItemData);
 	}
 
 	BroadcastInventoryChanged();
@@ -233,7 +235,9 @@ bool UProtoInventoryComponent::TransferItemTo(UProtoInventoryComponent* TargetIn
 
 		if (Items[ExistingIndex].Quantity <= 0)
 		{
+			UProtoItemData* RemovedItemData = Items[ExistingIndex].ItemData;
 			Items.RemoveAt(ExistingIndex);
+			ClearQuickSlotsForMissingItem(RemovedItemData);
 		}
 	}
 
@@ -284,13 +288,15 @@ bool UProtoInventoryComponent::TransferAllTo(UProtoInventoryComponent* TargetInv
 
 void UProtoInventoryComponent::ClearItems()
 {
-	if (Items.IsEmpty())
+	if (Items.IsEmpty() && QuickSlots.IsEmpty())
 	{
 		return;
 	}
 
 	Items.Reset();
+	QuickSlots.Reset();
 	BroadcastInventoryChanged();
+	OnQuickSlotsChanged.Broadcast();
 }
 
 void UProtoInventoryComponent::ClearCurrency()
@@ -334,6 +340,118 @@ bool UProtoInventoryComponent::GetInventoryEntry(UProtoItemData* ItemData, FProt
 
 	OutInventoryEntry = Items[ExistingIndex];
 	return true;
+}
+
+bool UProtoInventoryComponent::SetQuickSlot(int32 SlotIndex, UProtoItemData* ItemData)
+{
+	if (!IsValidQuickSlotIndex(SlotIndex) || !CanAssignQuickSlotItem(ItemData) || !HasItem(ItemData, 1))
+	{
+		return false;
+	}
+
+	FProtoInventoryQuickSlot* ExistingQuickSlot = QuickSlots.FindByPredicate([SlotIndex](const FProtoInventoryQuickSlot& QuickSlot)
+	{
+		return QuickSlot.SlotIndex == SlotIndex;
+	});
+
+	if (ExistingQuickSlot)
+	{
+		if (ExistingQuickSlot->ItemData == ItemData)
+		{
+			return true;
+		}
+
+		ExistingQuickSlot->ItemData = ItemData;
+	}
+	else
+	{
+		FProtoInventoryQuickSlot NewQuickSlot;
+		NewQuickSlot.SlotIndex = SlotIndex;
+		NewQuickSlot.ItemData = ItemData;
+		QuickSlots.Add(NewQuickSlot);
+	}
+
+	OnQuickSlotsChanged.Broadcast();
+	return true;
+}
+
+bool UProtoInventoryComponent::ClearQuickSlot(int32 SlotIndex)
+{
+	const int32 RemovedCount = QuickSlots.RemoveAll([SlotIndex](const FProtoInventoryQuickSlot& QuickSlot)
+	{
+		return QuickSlot.SlotIndex == SlotIndex;
+	});
+
+	if (RemovedCount <= 0)
+	{
+		return false;
+	}
+
+	OnQuickSlotsChanged.Broadcast();
+	return true;
+}
+
+UProtoItemData* UProtoInventoryComponent::GetQuickSlotItem(int32 SlotIndex) const
+{
+	const FProtoInventoryQuickSlot* QuickSlot = QuickSlots.FindByPredicate([SlotIndex](const FProtoInventoryQuickSlot& CandidateQuickSlot)
+	{
+		return CandidateQuickSlot.SlotIndex == SlotIndex;
+	});
+
+	return QuickSlot ? QuickSlot->ItemData.Get() : nullptr;
+}
+
+TArray<FProtoInventoryQuickSlot> UProtoInventoryComponent::GetQuickSlots() const
+{
+	TArray<FProtoInventoryQuickSlot> ValidQuickSlots;
+	for (const FProtoInventoryQuickSlot& QuickSlot : QuickSlots)
+	{
+		if (IsValidQuickSlotIndex(QuickSlot.SlotIndex)
+			&& IsValid(QuickSlot.ItemData)
+			&& HasItem(QuickSlot.ItemData, 1))
+		{
+			ValidQuickSlots.Add(QuickSlot);
+		}
+	}
+
+	ValidQuickSlots.Sort([](const FProtoInventoryQuickSlot& Left, const FProtoInventoryQuickSlot& Right)
+	{
+		return Left.SlotIndex < Right.SlotIndex;
+	});
+
+	return ValidQuickSlots;
+}
+
+bool UProtoInventoryComponent::ActivateQuickSlot(int32 SlotIndex)
+{
+	UProtoItemData* QuickSlotItem = GetQuickSlotItem(SlotIndex);
+	if (!IsValid(QuickSlotItem))
+	{
+		return false;
+	}
+
+	FProtoInventoryEntry InventoryEntry;
+	if (!GetInventoryEntry(QuickSlotItem, InventoryEntry))
+	{
+		ClearQuickSlot(SlotIndex);
+		return false;
+	}
+
+	UProtoEquipmentComponent* EquipmentComponent = IsValid(OwningCharacter)
+		? OwningCharacter->GetEquipmentComponent()
+		: nullptr;
+
+	if (Cast<UProtoWeaponData>(QuickSlotItem))
+	{
+		return IsValid(EquipmentComponent) && EquipmentComponent->EquipWeaponFromInventoryEntry(InventoryEntry);
+	}
+
+	if (UProtoProvisionData* ProvisionData = Cast<UProtoProvisionData>(QuickSlotItem))
+	{
+		return UseProvision(ProvisionData);
+	}
+
+	return false;
 }
 
 bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
@@ -557,7 +675,9 @@ bool UProtoInventoryComponent::UseMenderProvisionOnItem(UProtoProvisionData* Pro
 	Items[MenderIndex].Quantity -= 1;
 	if (Items[MenderIndex].Quantity <= 0)
 	{
+		UProtoItemData* RemovedMenderData = Items[MenderIndex].ItemData;
 		Items.RemoveAt(MenderIndex);
+		ClearQuickSlotsForMissingItem(RemovedMenderData);
 	}
 
 	BroadcastInventoryChanged();
@@ -631,7 +751,9 @@ bool UProtoInventoryComponent::UseAddictionMenderOnDependency(UProtoActiveEffect
 	Items[MenderIndex].Quantity -= 1;
 	if (Items[MenderIndex].Quantity <= 0)
 	{
+		UProtoItemData* RemovedMenderData = Items[MenderIndex].ItemData;
 		Items.RemoveAt(MenderIndex);
+		ClearQuickSlotsForMissingItem(RemovedMenderData);
 	}
 
 	BroadcastInventoryChanged();
@@ -680,12 +802,28 @@ FProtoSavedInventoryState UProtoInventoryComponent::MakeSaveData() const
 		SaveData.Items.Add(SavedEntry);
 	}
 
+	for (const FProtoInventoryQuickSlot& QuickSlot : QuickSlots)
+	{
+		if (!IsValidQuickSlotIndex(QuickSlot.SlotIndex)
+			|| !IsValid(QuickSlot.ItemData)
+			|| !HasItem(QuickSlot.ItemData, 1))
+		{
+			continue;
+		}
+
+		FProtoSavedInventoryQuickSlot SavedQuickSlot;
+		SavedQuickSlot.SlotIndex = QuickSlot.SlotIndex;
+		SavedQuickSlot.ItemData = QuickSlot.ItemData;
+		SaveData.QuickSlots.Add(SavedQuickSlot);
+	}
+
 	return SaveData;
 }
 
 void UProtoInventoryComponent::ApplySaveData(const FProtoSavedInventoryState& SaveData)
 {
 	Items.Reset();
+	QuickSlots.Reset();
 	Currency = FMath::Max(0, SaveData.Currency);
 	BackpackMax = FMath::Max(0.f, SaveData.BackpackMax);
 
@@ -700,8 +838,23 @@ void UProtoInventoryComponent::ApplySaveData(const FProtoSavedInventoryState& Sa
 		AddItemWithInstanceData(LoadedItemData, SavedEntry.Quantity, SavedEntry.LoadedAmmo, SavedEntry.Condition);
 	}
 
+	for (const FProtoSavedInventoryQuickSlot& SavedQuickSlot : SaveData.QuickSlots)
+	{
+		UProtoItemData* LoadedItemData = SavedQuickSlot.ItemData.LoadSynchronous();
+		if (IsValidQuickSlotIndex(SavedQuickSlot.SlotIndex)
+			&& CanAssignQuickSlotItem(LoadedItemData)
+			&& HasItem(LoadedItemData, 1))
+		{
+			FProtoInventoryQuickSlot QuickSlot;
+			QuickSlot.SlotIndex = SavedQuickSlot.SlotIndex;
+			QuickSlot.ItemData = LoadedItemData;
+			QuickSlots.Add(QuickSlot);
+		}
+	}
+
 	BroadcastInventoryChanged();
 	OnCurrencyChanged.Broadcast(Currency);
+	OnQuickSlotsChanged.Broadcast();
 }
 
 bool UProtoInventoryComponent::SetItemCondition(UProtoItemData* ItemData, float Condition)
@@ -994,6 +1147,50 @@ float UProtoInventoryComponent::GetMaxCondition(UProtoItemData* ItemData)
 	}
 
 	return 0.f;
+}
+
+bool UProtoInventoryComponent::IsValidQuickSlotIndex(int32 SlotIndex) const
+{
+	return SlotIndex >= 0 && SlotIndex < MaxQuickSlots;
+}
+
+bool UProtoInventoryComponent::CanAssignQuickSlotItem(UProtoItemData* ItemData) const
+{
+	if (!IsValid(ItemData) || !ItemData->bShowInInventoryMenu)
+	{
+		return false;
+	}
+
+	switch (ItemData->ItemCategory)
+	{
+	case EProtoItemCategory::Weapon:
+	case EProtoItemCategory::Provision:
+		return true;
+	case EProtoItemCategory::Armor:
+	case EProtoItemCategory::Collectible:
+	case EProtoItemCategory::Resource:
+	case EProtoItemCategory::None:
+	default:
+		return false;
+	}
+}
+
+void UProtoInventoryComponent::ClearQuickSlotsForMissingItem(UProtoItemData* ItemData)
+{
+	if (!IsValid(ItemData) || HasItem(ItemData, 1))
+	{
+		return;
+	}
+
+	const int32 RemovedCount = QuickSlots.RemoveAll([ItemData](const FProtoInventoryQuickSlot& QuickSlot)
+	{
+		return QuickSlot.ItemData == ItemData;
+	});
+
+	if (RemovedCount > 0)
+	{
+		OnQuickSlotsChanged.Broadcast();
+	}
 }
 
 void UProtoInventoryComponent::QueueInventoryGameplayMessage(const FText& Message) const

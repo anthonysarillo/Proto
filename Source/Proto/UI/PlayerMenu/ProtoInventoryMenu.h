@@ -19,6 +19,7 @@ class UProtoInventoryComponent;
 class UProtoEquipmentComponent;
 class UProtoInventoryEntryWidget;
 class UProtoQuantityPopup;
+class UProtoQuickSlotPopup;
 class UProtoReadablePopup;
 class UProtoWeaponData;
 class UScrollBox;
@@ -65,6 +66,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Drop")
 	TSubclassOf<UProtoDropOrMendPopup> DropOrMendPopupClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Quick Slot")
+	TSubclassOf<UProtoQuickSlotPopup> QuickSlotPopupClass;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Readable")
 	TSubclassOf<UProtoReadablePopup> ReadablePopupClass;
@@ -134,6 +138,12 @@ private:
 	TObjectPtr<UProtoDropOrMendPopup> ActiveDropOrMendPopup;
 
 	UPROPERTY(Transient)
+	FProtoInventoryEntry PendingQuickSlotInventoryEntry;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoQuickSlotPopup> ActiveQuickSlotPopup;
+
+	UPROPERTY(Transient)
 	TObjectPtr<UProtoReadablePopup> ActiveReadablePopup;
 
 	void SetActiveCategory(EProtoItemCategory NewActiveCategory);
@@ -144,7 +154,9 @@ private:
 	void ShowDropConfirmation(FProtoInventoryEntry InventoryEntry);
 	void ShowDropQuantityPopup(FProtoInventoryEntry InventoryEntry);
 	void ShowDropOrMendPopup(FProtoInventoryEntry InventoryEntry);
+	void ShowQuickSlotPopup(FProtoInventoryEntry InventoryEntry);
 	void ShowReadablePopup(UProtoCollectibleData* CollectibleData);
+	bool CanAddInventoryEntryToQuickSlot(const FProtoInventoryEntry& InventoryEntry) const;
 	bool TryMendInventoryEntry(const FProtoInventoryEntry& InventoryEntry);
 	void DropPendingInventoryEntry();
 
@@ -200,5 +212,14 @@ private:
 	void HandleDropOrMendMend();
 
 	UFUNCTION()
+	void HandleDropOrMendAddToSlot();
+
+	UFUNCTION()
 	void HandleDropOrMendCanceled();
+
+	UFUNCTION()
+	void HandleQuickSlotSelected(int32 SlotIndex);
+
+	UFUNCTION()
+	void HandleQuickSlotCanceled();
 };

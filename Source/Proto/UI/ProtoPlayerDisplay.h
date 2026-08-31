@@ -20,6 +20,7 @@ class UProtoExperiencePopup;
 class UProtoGameplayPopup;
 class UProtoPlayerHealth;
 class UProtoQuestLocationPopup;
+class UProtoQuickSlotDisplay;
 class UProtoWorldCompass;
 class UProtoWorldStatusWidget;
 
@@ -153,6 +154,9 @@ private:
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoEquippedWeaponDisplay> EquippedWeaponDisplay;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoQuickSlotDisplay> QuickSlotDisplay;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProtoGameplayPopup> GameplayPopup;

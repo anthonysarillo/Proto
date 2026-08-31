@@ -310,6 +310,13 @@ TArray<FText> UProtoSaveSubsystem::ValidateCurrentWorldStateIds(const UObject* W
 		const AProtoWorldItem* WorldItem = Cast<AProtoWorldItem>(Actor);
 		if (IsValid(WorldItem) && !WorldItem->IsRuntimeSpawnedWorldItem())
 		{
+			if (!IsValid(WorldItem->GetItemData()))
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoSaveValidation", "WorldItemMissingItemDataFormat", "World item {0} has no ItemData."),
+					FText::FromString(WorldItem->GetName())));
+			}
+
 			ValidateActorId(
 				WorldItem,
 				WorldItem->GetConfiguredWorldStateId(),

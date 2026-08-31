@@ -36,6 +36,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Data Validation")
 	static FProtoDataValidationResult ValidateAllProtoDataAssets();
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Data Validation", meta=(WorldContext="WorldContextObject"))
+	static FProtoDataValidationResult ValidateAllProtoDataAndCurrentWorld(const UObject* WorldContextObject);
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Data Validation")
 	static FProtoDataValidationResult ValidateProtoDataAssetsInPath(FName PackagePath);
 

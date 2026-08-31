@@ -33,4 +33,10 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Collectible")
 	bool IsReadable() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Collectible")
+	bool IsKey() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Collectible")
+	bool IsQuestItem() const;
 };

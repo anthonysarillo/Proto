@@ -112,6 +112,10 @@ void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Completed, this, &ThisClass::StopReady);
 	EnhancedInputComponent->BindAction(Input_Ready, ETriggerEvent::Canceled, this, &ThisClass::StopReady);
 	EnhancedInputComponent->BindAction(Input_QuickSave, ETriggerEvent::Started, this, &ThisClass::ToggleQuickSave);
+	EnhancedInputComponent->BindAction(Input_QuickSlot1, ETriggerEvent::Started, this, &ThisClass::ActivateQuickSlot, 0);
+	EnhancedInputComponent->BindAction(Input_QuickSlot2, ETriggerEvent::Started, this, &ThisClass::ActivateQuickSlot, 1);
+	EnhancedInputComponent->BindAction(Input_QuickSlot3, ETriggerEvent::Started, this, &ThisClass::ActivateQuickSlot, 2);
+	EnhancedInputComponent->BindAction(Input_QuickSlot4, ETriggerEvent::Started, this, &ThisClass::ActivateQuickSlot, 3);
 	EnhancedInputComponent->BindAction(Input_Wait, ETriggerEvent::Started, this, &ThisClass::ToggleWait);
 	
 	// Abilities
@@ -903,6 +907,19 @@ void AProtoPlayer::ToggleQuickSave()
 	if (AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController())
 	{
 		ProtoPlayerController->QuickSaveGame();
+	}
+}
+
+void AProtoPlayer::ActivateQuickSlot(int32 SlotIndex)
+{
+	if (bGameplayInputBlocked)
+	{
+		return;
+	}
+
+	if (UProtoInventoryComponent* ProtoInventoryComponent = GetInventoryComponent())
+	{
+		ProtoInventoryComponent->ActivateQuickSlot(SlotIndex);
 	}
 }
 

@@ -174,13 +174,16 @@ void AProtoCreature::ApplyStartingLoot()
 	}
 
 	const int32 PlayerLevel = GetCurrentPlayerLevelForCreature(GetWorld());
+	TArray<UProtoLootTableData*> LootTableData;
+	LootTableData.Reserve(CreatureData->StartingLootTables.Num());
 	for (const TObjectPtr<UProtoLootTableData>& LootTable : CreatureData->StartingLootTables)
 	{
 		if (IsValid(LootTable.Get()))
 		{
-			LootTable->AddGeneratedLootToInventory(CreatureInventory, PlayerLevel);
+			LootTableData.Add(LootTable.Get());
 		}
 	}
+	UProtoLootTableData::AddLootTablesToInventory(CreatureInventory, LootTableData, PlayerLevel);
 
 	bStartingLootApplied = true;
 }

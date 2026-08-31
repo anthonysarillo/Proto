@@ -31,6 +31,30 @@ struct FProtoSavedInventoryEntry
 };
 
 USTRUCT(BlueprintType)
+struct FProtoInventoryQuickSlot
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Inventory|Quick Slot", meta=(ClampMin="0"))
+	int32 SlotIndex = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Inventory|Quick Slot")
+	TObjectPtr<UProtoItemData> ItemData = nullptr;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoSavedInventoryQuickSlot
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory", meta=(ClampMin="0"))
+	int32 SlotIndex = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory")
+	TSoftObjectPtr<UProtoItemData> ItemData;
+};
+
+USTRUCT(BlueprintType)
 struct FProtoSavedInventoryState
 {
 	GENERATED_BODY()
@@ -43,6 +67,9 @@ struct FProtoSavedInventoryState
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory", meta=(ClampMin="0"))
 	float BackpackMax = 150.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory")
+	TArray<FProtoSavedInventoryQuickSlot> QuickSlots;
 };
 
 USTRUCT(BlueprintType)
@@ -66,6 +93,7 @@ struct FProtoInventoryEntry
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProtoInventoryChanged);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnProtoBackpackChanged, float, Backpack, float, BackpackMax);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoCurrencyChanged, int32, Currency);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProtoQuickSlotsChanged);
 
 UCLASS(ClassGroup=(Proto), meta=(BlueprintSpawnableComponent))
 class PROTO_API UProtoInventoryComponent : public UActorComponent
@@ -152,6 +180,21 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Inventory")
 	TArray<FProtoInventoryEntry> GetItems() const { return Items; }
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Quick Slot")
+	bool SetQuickSlot(int32 SlotIndex, UProtoItemData* ItemData);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Quick Slot")
+	bool ClearQuickSlot(int32 SlotIndex);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Quick Slot")
+	UProtoItemData* GetQuickSlotItem(int32 SlotIndex) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Quick Slot")
+	TArray<FProtoInventoryQuickSlot> GetQuickSlots() const;
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Quick Slot")
+	bool ActivateQuickSlot(int32 SlotIndex);
+
 	bool GetInventoryEntry(UProtoItemData* ItemData, FProtoInventoryEntry& OutInventoryEntry) const;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Save")
@@ -181,6 +224,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category="Proto|Inventory|Currency")
 	FOnProtoCurrencyChanged OnCurrencyChanged;
 
+	UPROPERTY(BlueprintAssignable, Category="Proto|Inventory|Quick Slot")
+	FOnProtoQuickSlotsChanged OnQuickSlotsChanged;
+
 private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Inventory", meta=(AllowPrivateAccess="true"))
 	TArray<FProtoInventoryEntry> Items;
@@ -209,6 +255,11 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Inventory|Drop", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float DropRandomSideImpulse = 40.f;
 
+	static constexpr int32 MaxQuickSlots = 4;
+
+	UPROPERTY(Transient)
+	TArray<FProtoInventoryQuickSlot> QuickSlots;
+
 	UPROPERTY(Transient)
 	TObjectPtr<AProtoCharacter> OwningCharacter = nullptr;
 
@@ -221,5 +272,8 @@ private:
 	static int32 GetDefaultClipAmmo(UProtoItemData* ItemData);
 	static float GetDefaultCondition(UProtoItemData* ItemData);
 	static float GetMaxCondition(UProtoItemData* ItemData);
+	bool IsValidQuickSlotIndex(int32 SlotIndex) const;
+	bool CanAssignQuickSlotItem(UProtoItemData* ItemData) const;
+	void ClearQuickSlotsForMissingItem(UProtoItemData* ItemData);
 	void QueueInventoryGameplayMessage(const FText& Message) const;
 };

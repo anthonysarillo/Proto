@@ -14,6 +14,7 @@
 #include "UI/PlayerDisplay/ProtoGameplayPopup.h"
 #include "UI/PlayerDisplay/ProtoPlayerHealth.h"
 #include "UI/PlayerDisplay/ProtoQuestLocationPopup.h"
+#include "UI/PlayerDisplay/ProtoQuickSlotDisplay.h"
 #include "UI/PlayerDisplay/ProtoWorldCompass.h"
 #include "UI/PlayerDisplay/ProtoWorldStatusWidget.h"
 #include "Characters/Player/ProtoPlayer.h"
@@ -70,6 +71,11 @@ void UProtoPlayerDisplay::SetOwningProtoPlayer(AProtoPlayer* NewOwningProtoPlaye
 		EquippedWeaponDisplay->SetOwningProtoPlayer(NewOwningProtoPlayer);
 	}
 
+	if (IsValid(QuickSlotDisplay))
+	{
+		QuickSlotDisplay->SetOwningProtoPlayer(NewOwningProtoPlayer);
+	}
+
 	if (IsValid(PlayerHealth))
 	{
 		PlayerHealth->SetOwningProtoPlayer(NewOwningProtoPlayer);
@@ -83,6 +89,11 @@ void UProtoPlayerDisplay::RefreshGameplayHud()
 	if (IsValid(EquippedWeaponDisplay))
 	{
 		EquippedWeaponDisplay->RefreshEquippedWeaponDisplay();
+	}
+
+	if (IsValid(QuickSlotDisplay))
+	{
+		QuickSlotDisplay->RefreshQuickSlotDisplay();
 	}
 
 	if (IsValid(WorldCompass))
@@ -357,6 +368,11 @@ void UProtoPlayerDisplay::ApplyCoreGameplayWidgetVisibility()
 			EquippedWeaponDisplay->SetHiddenForConversation(true);
 		}
 
+		if (IsValid(QuickSlotDisplay))
+		{
+			QuickSlotDisplay->SetHiddenForConversation(true);
+		}
+
 		if (IsValid(WorldStatusWidget))
 		{
 			WorldStatusWidget->SetVisibility(ESlateVisibility::Collapsed);
@@ -390,6 +406,11 @@ void UProtoPlayerDisplay::ApplyCoreGameplayWidgetVisibility()
 	if (IsValid(EquippedWeaponDisplay))
 	{
 		EquippedWeaponDisplay->SetHiddenForConversation(false);
+	}
+
+	if (IsValid(QuickSlotDisplay))
+	{
+		QuickSlotDisplay->SetHiddenForConversation(false);
 	}
 }
 
