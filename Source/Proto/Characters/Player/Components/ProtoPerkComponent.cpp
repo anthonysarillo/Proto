@@ -271,20 +271,30 @@ bool UProtoPerkComponent::MeetsRequirements(const UProtoPerkData* PerkData) cons
 		return false;
 	}
 
-	if (PerkData->HumanRequirement.bRequiresHumanAttribute)
+	for (const FProtoPerkHumanRequirement& HumanRequirement : PerkData->HumanRequirements)
 	{
+		if (!HumanRequirement.bRequiresHumanAttribute)
+		{
+			continue;
+		}
+
 		if (!IsValid(HumanComponent)
-			|| HumanComponent->GetEffectiveValue(PerkData->HumanRequirement.HumanAttribute) < PerkData->HumanRequirement.RequiredValue)
+			|| HumanComponent->GetEffectiveValue(HumanRequirement.HumanAttribute) < HumanRequirement.RequiredValue)
 		{
 			return false;
 		}
 	}
 
-	if (PerkData->TalentRequirement.RequiredValue > 0)
+	for (const FProtoPerkTalentRequirement& TalentRequirement : PerkData->TalentRequirements)
 	{
+		if (TalentRequirement.RequiredValue <= 0)
+		{
+			continue;
+		}
+
 		if (!IsValid(TalentComponent)
-			|| !IsValid(PerkData->TalentRequirement.TalentData)
-			|| TalentComponent->GetTalentValue(PerkData->TalentRequirement.TalentData) < PerkData->TalentRequirement.RequiredValue)
+			|| !IsValid(TalentRequirement.TalentData)
+			|| TalentComponent->GetTalentValue(TalentRequirement.TalentData) < TalentRequirement.RequiredValue)
 		{
 			return false;
 		}

@@ -129,10 +129,10 @@ public:
 	int32 RequiredPlayerLevel = 1;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Requirements")
-	FProtoPerkHumanRequirement HumanRequirement;
+	TArray<FProtoPerkHumanRequirement> HumanRequirements;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Requirements")
-	FProtoPerkTalentRequirement TalentRequirement;
+	TArray<FProtoPerkTalentRequirement> TalentRequirements;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Effects")
 	FProtoDamageModifierData DamageModifierPerRank;

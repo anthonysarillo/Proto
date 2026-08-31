@@ -195,20 +195,30 @@ FText UProtoPerksMenu::MakeRequirementText(const UProtoPerkData* PerkData) const
 			FText::AsNumber(PerkData->RequiredPlayerLevel)));
 	}
 
-	if (PerkData->HumanRequirement.bRequiresHumanAttribute)
+	for (const FProtoPerkHumanRequirement& HumanRequirement : PerkData->HumanRequirements)
 	{
+		if (!HumanRequirement.bRequiresHumanAttribute)
+		{
+			continue;
+		}
+
 		Requirements.Add(FText::Format(
 			NSLOCTEXT("ProtoPerksMenu", "HumanRequirementFormat", "{0} {1}"),
-			GetHumanAttributeText(PerkData->HumanRequirement.HumanAttribute),
-			FText::AsNumber(PerkData->HumanRequirement.RequiredValue)));
+			GetHumanAttributeText(HumanRequirement.HumanAttribute),
+			FText::AsNumber(HumanRequirement.RequiredValue)));
 	}
 
-	if (PerkData->TalentRequirement.RequiredValue > 0 && IsValid(PerkData->TalentRequirement.TalentData))
+	for (const FProtoPerkTalentRequirement& TalentRequirement : PerkData->TalentRequirements)
 	{
+		if (TalentRequirement.RequiredValue <= 0 || !IsValid(TalentRequirement.TalentData))
+		{
+			continue;
+		}
+
 		Requirements.Add(FText::Format(
 			NSLOCTEXT("ProtoPerksMenu", "TalentRequirementFormat", "{0} {1}"),
-			PerkData->TalentRequirement.TalentData->DisplayName,
-			FText::AsNumber(PerkData->TalentRequirement.RequiredValue)));
+			TalentRequirement.TalentData->DisplayName,
+			FText::AsNumber(TalentRequirement.RequiredValue)));
 	}
 
 	if (Requirements.IsEmpty())

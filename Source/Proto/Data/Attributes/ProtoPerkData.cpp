@@ -99,14 +99,26 @@ TArray<FText> UProtoPerkData::ValidateData() const
 		}
 	}
 
-	if (HumanRequirement.bRequiresHumanAttribute && HumanRequirement.RequiredValue < 1)
+	for (int32 Index = 0; Index < HumanRequirements.Num(); ++Index)
 	{
-		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidHumanRequirement", "Human requirement must be at least 1 when enabled."));
+		const FProtoPerkHumanRequirement& HumanRequirement = HumanRequirements[Index];
+		if (HumanRequirement.bRequiresHumanAttribute && HumanRequirement.RequiredValue < 1)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoPerkData", "InvalidHumanRequirement", "HumanRequirements[{0}] must be at least 1 when enabled."),
+				FText::AsNumber(Index)));
+		}
 	}
 
-	if (TalentRequirement.RequiredValue > 0 && !IsValid(TalentRequirement.TalentData))
+	for (int32 Index = 0; Index < TalentRequirements.Num(); ++Index)
 	{
-		Warnings.Add(NSLOCTEXT("ProtoPerkData", "MissingTalentRequirementData", "Talent requirement has a required value but no TalentData."));
+		const FProtoPerkTalentRequirement& TalentRequirement = TalentRequirements[Index];
+		if (TalentRequirement.RequiredValue > 0 && !IsValid(TalentRequirement.TalentData))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoPerkData", "MissingTalentRequirementData", "TalentRequirements[{0}] has a required value but no TalentData."),
+				FText::AsNumber(Index)));
+		}
 	}
 
 	for (int32 Index = 0; Index < HumanModifiersPerRank.Num(); ++Index)
