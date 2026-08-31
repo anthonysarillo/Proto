@@ -123,7 +123,7 @@ void UProtoPerksMenu::HandlePerkEntryClicked(UProtoPerkData* PerkData)
 		return;
 	}
 
-	if (PerkComponent->IsPerkPurchased(PerkData))
+	if (!PerkComponent->CanPurchasePerk(PerkData))
 	{
 		HandlePerkEntryHovered(PerkData);
 		return;
@@ -132,6 +132,10 @@ void UProtoPerksMenu::HandlePerkEntryClicked(UProtoPerkData* PerkData)
 	if (PerkComponent->PurchasePerk(PerkData))
 	{
 		HandlePerkEntryHovered(PerkData);
+		if (PerkData->GameplayModifierPerRank.HumanAttributePointsGranted > 0)
+		{
+			OnHumanAttributePointGranted.Broadcast();
+		}
 	}
 }
 

@@ -44,6 +44,9 @@ public:
 	void ShowTalentsMenu();
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Attributes")
+	void ShowHumanMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Attributes")
 	void ShowPerksMenu();
 
 private:
@@ -106,6 +109,9 @@ private:
 
 	UFUNCTION()
 	void HandleTalentChangesAccepted();
+
+	UFUNCTION()
+	void HandleHumanAttributePointGranted();
 
 	void ShowAttributePage(EProtoAttributeMenuPage NewPage);
 	UWidget* GetPageWidget(EProtoAttributeMenuPage Page) const;

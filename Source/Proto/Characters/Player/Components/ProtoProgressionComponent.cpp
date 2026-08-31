@@ -2,6 +2,9 @@
 
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 
+#include "Characters/Player/Components/ProtoPerkComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
+
 UProtoProgressionComponent::UProtoProgressionComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
@@ -24,10 +27,34 @@ void UProtoProgressionComponent::AddExperience(int32 ExperienceAmount)
 		return;
 	}
 
-	CurrentExperience += ExperienceAmount;
-	TotalExperience += ExperienceAmount;
+	const int32 ModifiedExperienceAmount = CalculateExperienceGain(ExperienceAmount);
+	if (ModifiedExperienceAmount <= 0)
+	{
+		return;
+	}
+
+	CurrentExperience += ModifiedExperienceAmount;
+	TotalExperience += ModifiedExperienceAmount;
 	ProcessLevelUps();
 	BroadcastProgressionChanged();
+}
+
+int32 UProtoProgressionComponent::CalculateExperienceGain(int32 ExperienceAmount) const
+{
+	if (ExperienceAmount <= 0)
+	{
+		return 0;
+	}
+
+	const AProtoPlayerState* ProtoPlayerState = Cast<AProtoPlayerState>(GetOwner());
+	const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState)
+		? ProtoPlayerState->GetPerkComponent()
+		: nullptr;
+	const float ExperienceMultiplier = IsValid(PerkComponent)
+		? PerkComponent->GetExperienceGainedMultiplier()
+		: 1.f;
+
+	return FMath::Max(0, FMath::RoundToInt(ExperienceAmount * FMath::Max(0.f, ExperienceMultiplier)));
 }
 
 void UProtoProgressionComponent::SetProgressionState(int32 NewPlayerLevel, int32 NewCurrentExperience, int32 NewTotalExperience)

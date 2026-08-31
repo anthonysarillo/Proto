@@ -49,13 +49,14 @@ void ShowRewardExperiencePopup(AProtoPlayer* ProtoPlayer, UProtoProgressionCompo
 	const int32 PreviousExperience = ProgressionComponent->GetCurrentExperience();
 	const int32 PreviousExperienceRequiredForCurrentLevel = ProgressionComponent->GetExperienceRequiredForCurrentLevel();
 	const int32 PreviousExperienceRequiredForNextLevel = ProgressionComponent->GetExperienceToNextLevel();
+	const int32 ModifiedExperienceGained = ProgressionComponent->CalculateExperienceGain(ExperienceGained);
 
 	ProgressionComponent->AddExperience(ExperienceGained);
 
 	if (AProtoPlayerController* PlayerController = ProtoPlayer->GetProtoPlayerController())
 	{
 		PlayerController->ShowExperiencePopup(
-			ExperienceGained,
+			ModifiedExperienceGained,
 			PreviousPlayerLevel,
 			PreviousExperience,
 			PreviousExperienceRequiredForCurrentLevel,

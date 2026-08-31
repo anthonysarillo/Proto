@@ -41,6 +41,11 @@ void UProtoAttributeMenu::NativeOnInitialized()
 	{
 		TalentsMenu->OnTalentChangesAccepted.AddUniqueDynamic(this, &ThisClass::HandleTalentChangesAccepted);
 	}
+
+	if (IsValid(PerksMenu))
+	{
+		PerksMenu->OnHumanAttributePointGranted.AddUniqueDynamic(this, &ThisClass::HandleHumanAttributePointGranted);
+	}
 }
 
 void UProtoAttributeMenu::SetProtoPlayerState(AProtoPlayerState* NewPlayerState)
@@ -67,6 +72,11 @@ void UProtoAttributeMenu::ShowLastOpenedMenu()
 void UProtoAttributeMenu::ShowTalentsMenu()
 {
 	ShowAttributePage(EProtoAttributeMenuPage::Talents);
+}
+
+void UProtoAttributeMenu::ShowHumanMenu()
+{
+	ShowAttributePage(EProtoAttributeMenuPage::Human);
 }
 
 void UProtoAttributeMenu::ShowPerksMenu()
@@ -102,6 +112,11 @@ void UProtoAttributeMenu::HandleChallengesButtonClicked()
 void UProtoAttributeMenu::HandleTalentChangesAccepted()
 {
 	ShowPerksMenu();
+}
+
+void UProtoAttributeMenu::HandleHumanAttributePointGranted()
+{
+	ShowHumanMenu();
 }
 
 void UProtoAttributeMenu::ShowAttributePage(EProtoAttributeMenuPage NewPage)
@@ -159,6 +174,7 @@ void UProtoAttributeMenu::RefreshHumanBinding()
 	if (IsValid(HumanMenu))
 	{
 		HumanMenu->SetHumanComponent(IsValid(PlayerState) ? PlayerState->GetHumanComponent() : nullptr);
+		HumanMenu->SetPerkComponent(IsValid(PlayerState) ? PlayerState->GetPerkComponent() : nullptr);
 	}
 }
 

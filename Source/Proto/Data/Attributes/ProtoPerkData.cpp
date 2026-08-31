@@ -28,6 +28,26 @@ TArray<FText> UProtoPerkData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidMaxRanks", "MaxRanks must be at least 1."));
 	}
 
+	if (GameplayModifierPerRank.ReloadTimeMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidReloadTimeMultiplier", "ReloadTimeMultiplier cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.ThrowableExplosiveVelocityMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidThrowableVelocityMultiplier", "ThrowableExplosiveVelocityMultiplier cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.ThrowableExplosiveRangeMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidThrowableRangeMultiplier", "ThrowableExplosiveRangeMultiplier cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.CriticalDamageAgainstCreaturesMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidCreatureCriticalMultiplier", "CriticalDamageAgainstCreaturesMultiplier cannot be negative."));
+	}
+
 	if (HumanRequirement.bRequiresHumanAttribute && HumanRequirement.RequiredValue < 1)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidHumanRequirement", "Human requirement must be at least 1 when enabled."));

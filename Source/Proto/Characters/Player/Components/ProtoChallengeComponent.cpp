@@ -263,10 +263,11 @@ void UProtoChallengeComponent::ApplyReward(const UProtoChallengeData* ChallengeD
 		const int32 PreviousExperience = ProgressionComponent->GetCurrentExperience();
 		const int32 PreviousExperienceRequiredForCurrentLevel = ProgressionComponent->GetExperienceRequiredForCurrentLevel();
 		const int32 PreviousExperienceRequiredForNextLevel = ProgressionComponent->GetExperienceToNextLevel();
+		const int32 ModifiedExperienceGained = ProgressionComponent->CalculateExperienceGain(ChallengeData->Reward.ExperienceGained);
 
 		ProgressionComponent->AddExperience(ChallengeData->Reward.ExperienceGained);
 		ShowExperiencePopup(
-			ChallengeData->Reward.ExperienceGained,
+			ModifiedExperienceGained,
 			PreviousPlayerLevel,
 			PreviousExperience,
 			PreviousExperienceRequiredForCurrentLevel,

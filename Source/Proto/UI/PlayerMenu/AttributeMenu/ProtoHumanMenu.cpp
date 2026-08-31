@@ -2,6 +2,7 @@
 
 #include "UI/PlayerMenu/AttributeMenu/ProtoHumanMenu.h"
 
+#include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Components/TextBlock.h"
 #include "UI/PlayerMenu/AttributeMenu/ProtoHumanAttributeEntry.h"
 
@@ -12,22 +13,27 @@ void UProtoHumanMenu::NativeOnInitialized()
 	if (IsValid(HeartEntry))
 	{
 		HeartEntry->OnEntryHovered.AddUniqueDynamic(this, &ThisClass::HandleHumanAttributeHovered);
+		HeartEntry->OnPlusClicked.AddUniqueDynamic(this, &ThisClass::HandleHumanAttributePlusClicked);
 	}
 	if (IsValid(UtilityEntry))
 	{
 		UtilityEntry->OnEntryHovered.AddUniqueDynamic(this, &ThisClass::HandleHumanAttributeHovered);
+		UtilityEntry->OnPlusClicked.AddUniqueDynamic(this, &ThisClass::HandleHumanAttributePlusClicked);
 	}
 	if (IsValid(MuscleEntry))
 	{
 		MuscleEntry->OnEntryHovered.AddUniqueDynamic(this, &ThisClass::HandleHumanAttributeHovered);
+		MuscleEntry->OnPlusClicked.AddUniqueDynamic(this, &ThisClass::HandleHumanAttributePlusClicked);
 	}
 	if (IsValid(AcumenEntry))
 	{
 		AcumenEntry->OnEntryHovered.AddUniqueDynamic(this, &ThisClass::HandleHumanAttributeHovered);
+		AcumenEntry->OnPlusClicked.AddUniqueDynamic(this, &ThisClass::HandleHumanAttributePlusClicked);
 	}
 	if (IsValid(NerveEntry))
 	{
 		NerveEntry->OnEntryHovered.AddUniqueDynamic(this, &ThisClass::HandleHumanAttributeHovered);
+		NerveEntry->OnPlusClicked.AddUniqueDynamic(this, &ThisClass::HandleHumanAttributePlusClicked);
 	}
 }
 
@@ -41,12 +47,19 @@ void UProtoHumanMenu::NativeConstruct()
 void UProtoHumanMenu::NativeDestruct()
 {
 	BindHumanComponent(nullptr);
+	BindPerkComponent(nullptr);
 	Super::NativeDestruct();
 }
 
 void UProtoHumanMenu::SetHumanComponent(UProtoHumanComponent* NewHumanComponent)
 {
 	BindHumanComponent(NewHumanComponent);
+	RefreshHumanEntries();
+}
+
+void UProtoHumanMenu::SetPerkComponent(UProtoPerkComponent* NewPerkComponent)
+{
+	BindPerkComponent(NewPerkComponent);
 	RefreshHumanEntries();
 }
 
@@ -61,6 +74,21 @@ void UProtoHumanMenu::HandleHumanAttributeHovered(EProtoHumanAttribute HumanAttr
 	{
 		AttributeDescriptionText->SetText(GetDescriptionForAttribute(HumanAttribute));
 	}
+}
+
+void UProtoHumanMenu::HandleHumanAttributePlusClicked(EProtoHumanAttribute HumanAttribute)
+{
+	if (IsValid(PerkComponent) && PerkComponent->SpendHumanAttributePoint(HumanAttribute))
+	{
+		RefreshHumanEntries();
+		HandleHumanAttributeHovered(HumanAttribute);
+	}
+}
+
+void UProtoHumanMenu::HandleHumanAttributePointsChanged(int32 AvailableHumanAttributePoints)
+{
+	(void)AvailableHumanAttributePoints;
+	RefreshHumanEntries();
 }
 
 void UProtoHumanMenu::BindHumanComponent(UProtoHumanComponent* NewHumanComponent)
@@ -83,6 +111,26 @@ void UProtoHumanMenu::BindHumanComponent(UProtoHumanComponent* NewHumanComponent
 	}
 }
 
+void UProtoHumanMenu::BindPerkComponent(UProtoPerkComponent* NewPerkComponent)
+{
+	if (PerkComponent == NewPerkComponent)
+	{
+		return;
+	}
+
+	if (IsValid(PerkComponent))
+	{
+		PerkComponent->OnHumanAttributePointsChanged.RemoveDynamic(this, &ThisClass::HandleHumanAttributePointsChanged);
+	}
+
+	PerkComponent = NewPerkComponent;
+
+	if (IsValid(PerkComponent))
+	{
+		PerkComponent->OnHumanAttributePointsChanged.AddUniqueDynamic(this, &ThisClass::HandleHumanAttributePointsChanged);
+	}
+}
+
 void UProtoHumanMenu::RefreshHumanEntries()
 {
 	RefreshHumanEntry(HeartEntry, EProtoHumanAttribute::Heart, NSLOCTEXT("ProtoHumanMenu", "HeartName", "Heart"));
@@ -101,7 +149,11 @@ void UProtoHumanMenu::RefreshHumanEntry(UProtoHumanAttributeEntry* Entry, EProto
 
 	const int32 EffectiveValue = IsValid(HumanComponent) ? HumanComponent->GetEffectiveValue(HumanAttribute) : 5;
 	const int32 Modifier = IsValid(HumanComponent) ? HumanComponent->GetModifier(HumanAttribute) : 0;
-	Entry->SetHumanAttribute(HumanAttribute, DisplayName, EffectiveValue, Modifier);
+	const bool bCanIncrease = IsValid(PerkComponent)
+		&& PerkComponent->GetAvailableHumanAttributePoints() > 0
+		&& IsValid(HumanComponent)
+		&& HumanComponent->GetBaseValue(HumanAttribute) < 10;
+	Entry->SetHumanAttribute(HumanAttribute, DisplayName, EffectiveValue, Modifier, bCanIncrease);
 }
 
 FText UProtoHumanMenu::GetDescriptionForAttribute(EProtoHumanAttribute HumanAttribute) const

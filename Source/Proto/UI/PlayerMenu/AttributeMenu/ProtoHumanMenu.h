@@ -8,6 +8,7 @@
 #include "ProtoHumanMenu.generated.h"
 
 class UProtoHumanAttributeEntry;
+class UProtoPerkComponent;
 class UTextBlock;
 
 UCLASS()
@@ -22,6 +23,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Human")
 	void SetHumanComponent(UProtoHumanComponent* NewHumanComponent);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Human")
+	void SetPerkComponent(UProtoPerkComponent* NewPerkComponent);
 
 private:
 	UPROPERTY(meta=(BindWidget))
@@ -60,13 +64,23 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoHumanComponent> HumanComponent;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoPerkComponent> PerkComponent;
+
 	UFUNCTION()
 	void HandleHumanAttributesChanged();
 
 	UFUNCTION()
 	void HandleHumanAttributeHovered(EProtoHumanAttribute HumanAttribute);
 
+	UFUNCTION()
+	void HandleHumanAttributePlusClicked(EProtoHumanAttribute HumanAttribute);
+
+	UFUNCTION()
+	void HandleHumanAttributePointsChanged(int32 AvailableHumanAttributePoints);
+
 	void BindHumanComponent(UProtoHumanComponent* NewHumanComponent);
+	void BindPerkComponent(UProtoPerkComponent* NewPerkComponent);
 	void RefreshHumanEntries();
 	void RefreshHumanEntry(UProtoHumanAttributeEntry* Entry, EProtoHumanAttribute HumanAttribute, const FText& DisplayName);
 	FText GetDescriptionForAttribute(EProtoHumanAttribute HumanAttribute) const;

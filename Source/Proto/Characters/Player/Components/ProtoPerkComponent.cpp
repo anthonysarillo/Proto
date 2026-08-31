@@ -121,7 +121,27 @@ bool UProtoPerkComponent::GrantPerkRank(UProtoPerkData* PerkData)
 
 	const int32 MaxRanks = IsValid(Perks[PerkIndex].PerkData) ? FMath::Max(1, Perks[PerkIndex].PerkData->MaxRanks) : 1;
 	Perks[PerkIndex].PurchasedRank = FMath::Clamp(Perks[PerkIndex].PurchasedRank + 1, 0, MaxRanks);
+	AvailableHumanAttributePoints += FMath::Max(0, Perks[PerkIndex].PerkData->GameplayModifierPerRank.HumanAttributePointsGranted);
 	SyncPerkModifiers();
+	BroadcastPerkStateChanged();
+	return true;
+}
+
+bool UProtoPerkComponent::SpendHumanAttributePoint(EProtoHumanAttribute HumanAttribute)
+{
+	if (AvailableHumanAttributePoints <= 0 || !IsValid(HumanComponent))
+	{
+		return false;
+	}
+
+	const int32 CurrentBaseValue = HumanComponent->GetBaseValue(HumanAttribute);
+	if (CurrentBaseValue >= 10)
+	{
+		return false;
+	}
+
+	HumanComponent->SetBaseValue(HumanAttribute, CurrentBaseValue + 1);
+	--AvailableHumanAttributePoints;
 	BroadcastPerkStateChanged();
 	return true;
 }
@@ -131,6 +151,7 @@ FProtoSavedPerkState UProtoPerkComponent::MakeSaveData() const
 	FProtoSavedPerkState SaveData;
 	SaveData.AvailablePerkPoints = AvailablePerkPoints;
 	SaveData.LastRewardedEvenLevel = LastRewardedEvenLevel;
+	SaveData.AvailableHumanAttributePoints = AvailableHumanAttributePoints;
 
 	for (const FProtoPerkState& Perk : Perks)
 	{
@@ -152,6 +173,7 @@ void UProtoPerkComponent::ApplySaveData(const FProtoSavedPerkState& SaveData)
 {
 	AvailablePerkPoints = FMath::Max(0, SaveData.AvailablePerkPoints);
 	LastRewardedEvenLevel = FMath::Max(0, SaveData.LastRewardedEvenLevel);
+	AvailableHumanAttributePoints = FMath::Max(0, SaveData.AvailableHumanAttributePoints);
 
 	for (FProtoPerkState& Perk : Perks)
 	{
@@ -318,6 +340,56 @@ void UProtoPerkComponent::ApplyPerkModifierDelta(UProtoPerkData* PerkData, int32
 	}
 }
 
+float UProtoPerkComponent::GetExperienceGainedMultiplier() const
+{
+	float Multiplier = 1.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (IsValid(Perk.PerkData) && Perk.PurchasedRank > 0)
+		{
+			Multiplier += FMath::Max(0.f, Perk.PerkData->GameplayModifierPerRank.ExperienceGainedMultiplierBonus) * Perk.PurchasedRank;
+		}
+	}
+	return FMath::Max(0.f, Multiplier);
+}
+
+float UProtoPerkComponent::GetReloadTimeMultiplier() const
+{
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::ReloadTimeMultiplier);
+}
+
+float UProtoPerkComponent::GetThrowableExplosiveVelocityMultiplier() const
+{
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::ThrowableExplosiveVelocityMultiplier);
+}
+
+float UProtoPerkComponent::GetThrowableExplosiveRangeMultiplier() const
+{
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::ThrowableExplosiveRangeMultiplier);
+}
+
+float UProtoPerkComponent::GetCriticalDamageAgainstCreaturesMultiplier() const
+{
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::CriticalDamageAgainstCreaturesMultiplier);
+}
+
+float UProtoPerkComponent::GetStackedGameplayMultiplier(float FProtoPerkGameplayModifierData::* MultiplierMember) const
+{
+	float Multiplier = 1.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (!IsValid(Perk.PerkData) || Perk.PurchasedRank <= 0)
+		{
+			continue;
+		}
+
+		const float PerRankMultiplier = FMath::Max(0.f, Perk.PerkData->GameplayModifierPerRank.*MultiplierMember);
+		Multiplier *= FMath::Pow(PerRankMultiplier, Perk.PurchasedRank);
+	}
+
+	return FMath::Max(0.f, Multiplier);
+}
+
 UAbilitySystemComponent* UProtoPerkComponent::GetOwnerAbilitySystemComponent() const
 {
 	const APlayerState* OwnerPlayerState = Cast<APlayerState>(GetOwner());
@@ -431,4 +503,5 @@ void UProtoPerkComponent::BroadcastPerkStateChanged()
 {
 	OnPerksChanged.Broadcast();
 	OnPerkPointsChanged.Broadcast(AvailablePerkPoints);
+	OnHumanAttributePointsChanged.Broadcast(AvailableHumanAttributePoints);
 }

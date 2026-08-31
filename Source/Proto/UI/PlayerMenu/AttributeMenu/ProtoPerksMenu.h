@@ -12,6 +12,8 @@ class UProtoPerkEntry;
 class UScrollBox;
 class UTextBlock;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProtoPerkHumanAttributePointGranted);
+
 UCLASS()
 class PROTO_API UProtoPerksMenu : public UUserWidget
 {
@@ -38,6 +40,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Perk|Entries")
 	TEnumAsByte<EVerticalAlignment> PerkEntryVerticalAlignment = VAlign_Fill;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|UI|Perk")
+	FOnProtoPerkHumanAttributePointGranted OnHumanAttributePointGranted;
 
 private:
 	UPROPERTY(meta=(BindWidget))

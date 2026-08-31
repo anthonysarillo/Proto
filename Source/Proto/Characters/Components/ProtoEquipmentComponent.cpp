@@ -6,6 +6,7 @@
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -420,7 +421,15 @@ float UProtoEquipmentComponent::GetEffectiveEquippedWeaponReloadTime() const
 
 	const float LowConditionAlpha = GetEquippedWeaponLowConditionAlpha();
 	const float ReloadTimeMultiplier = FMath::Lerp(1.f, FMath::Max(1.f, EquippedWeaponData->ZeroConditionReloadTimeMultiplier), LowConditionAlpha);
-	return FMath::Max(0.f, EquippedWeaponData->ReloadTime * ReloadTimeMultiplier);
+	float PerkReloadTimeMultiplier = 1.f;
+	if (IsValid(OwningCharacter))
+	{
+		const AProtoPlayerState* ProtoPlayerState = OwningCharacter->GetPlayerState<AProtoPlayerState>();
+		const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState) ? ProtoPlayerState->GetPerkComponent() : nullptr;
+		PerkReloadTimeMultiplier = IsValid(PerkComponent) ? PerkComponent->GetReloadTimeMultiplier() : 1.f;
+	}
+
+	return FMath::Max(0.f, EquippedWeaponData->ReloadTime * ReloadTimeMultiplier * FMath::Max(0.f, PerkReloadTimeMultiplier));
 }
 
 bool UProtoEquipmentComponent::IsEquippedWeaponBroken() const

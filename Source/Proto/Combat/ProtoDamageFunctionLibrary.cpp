@@ -12,6 +12,7 @@
 #include "Characters/Player/ProtoPlayer.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
+#include "Characters/Creature/ProtoCreature.h"
 #include "Characters/NonPlayer/Core/ProtoNonPlayerController.h"
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Crime/ProtoCrimeData.h"
@@ -236,6 +237,16 @@ namespace
 			&& !ProtoPlayerController->HasWorldStatus(EProtoWorldStatusType::Visible);
 	}
 
+	bool IsPlayerInCombat(const AProtoCharacter* DamageSource)
+	{
+		const AProtoPlayer* PlayerSource = Cast<AProtoPlayer>(DamageSource);
+		const AProtoPlayerController* ProtoPlayerController = IsValid(PlayerSource)
+			? Cast<AProtoPlayerController>(PlayerSource->GetController())
+			: nullptr;
+		return IsValid(ProtoPlayerController)
+			&& ProtoPlayerController->HasWorldStatus(EProtoWorldStatusType::Combat);
+	}
+
 	FProtoDamageModifiers MakeCharacterDamageModifiers(const AProtoCharacter* DamageSource, const UProtoWeaponData* WeaponData, const FProtoDamageModifiers& BaseModifiers)
 	{
 		FProtoDamageModifiers DamageModifiers = BaseModifiers;
@@ -275,6 +286,10 @@ namespace
 					{
 						ApplyDamageModifierData(PerkState.PerkData->DamageModifierPerRank, WeaponData, DamageModifiers);
 					}
+
+					DamageModifiers.CriticalDamageAgainstCreaturesMultiplier *= FMath::Pow(
+						FMath::Max(0.f, PerkState.PerkData->GameplayModifierPerRank.CriticalDamageAgainstCreaturesMultiplier),
+						PerkState.PurchasedRank);
 				}
 			}
 		}
@@ -609,6 +624,7 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 	Result.RangeDamageMultiplier = GetRangeDamageMultiplier(WeaponData, Result.AttackDistance);
 	Result.CriticalChanceBonus = FMath::Max(0.f, ResolvedModifiers.CriticalChanceBonus);
 	Result.CriticalHitMultiplierBonus = FMath::Max(0.f, ResolvedModifiers.CriticalHitMultiplierBonus);
+	Result.CriticalDamageAgainstCreaturesMultiplier = FMath::Max(0.f, ResolvedModifiers.CriticalDamageAgainstCreaturesMultiplier);
 
 	if (IsValid(DamageSource))
 	{
@@ -633,7 +649,12 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 	Result.BaseDamage = FMath::Max(0.f, WeaponData->Damage + GetAttributeBaseDamageBonus(DamageSource, WeaponData));
 	if (Result.bCriticalHit)
 	{
-		Result.BaseDamage *= FMath::Max(1.f, WeaponData->CriticalHitMultiplier + Result.CriticalHitMultiplierBonus);
+		float CriticalDamageMultiplier = FMath::Max(1.f, WeaponData->CriticalHitMultiplier + Result.CriticalHitMultiplierBonus);
+		if (DamageTarget && DamageTarget->IsA<AProtoCreature>() && IsPlayerInCombat(DamageSource))
+		{
+			CriticalDamageMultiplier *= Result.CriticalDamageAgainstCreaturesMultiplier;
+		}
+		Result.BaseDamage *= CriticalDamageMultiplier;
 	}
 
 	Result.PreDefenseDamage = Result.BaseDamage

@@ -387,13 +387,14 @@ void AProtoCharacter::AwardKillExperience(AActor* DeathInstigator, const UProtoE
 	const int32 PreviousExperience = ProgressionComponent->GetCurrentExperience();
 	const int32 PreviousExperienceRequiredForCurrentLevel = ProgressionComponent->GetExperienceRequiredForCurrentLevel();
 	const int32 PreviousExperienceRequiredForNextLevel = ProgressionComponent->GetExperienceToNextLevel();
+	const int32 ModifiedExperienceReward = ProgressionComponent->CalculateExperienceGain(EnemyData->ExperienceReward);
 
 	ProgressionComponent->AddExperience(EnemyData->ExperienceReward);
 
 	if (AProtoPlayerController* ProtoPlayerController = KillingCharacter->GetProtoPlayerController())
 	{
 		ProtoPlayerController->ShowExperiencePopup(
-			EnemyData->ExperienceReward,
+			ModifiedExperienceReward,
 			PreviousPlayerLevel,
 			PreviousExperience,
 			PreviousExperienceRequiredForCurrentLevel,
@@ -406,7 +407,7 @@ void AProtoCharacter::AwardKillExperience(AActor* DeathInstigator, const UProtoE
 
 	UE_LOG(LogTemp, Log, TEXT("%s awarded %d kill XP for %s."),
 		*GetNameSafe(KillingCharacter),
-		EnemyData->ExperienceReward,
+		ModifiedExperienceReward,
 		*GetNameSafe(EnemyData));
 }
 

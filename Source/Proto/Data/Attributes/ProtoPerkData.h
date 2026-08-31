@@ -39,6 +39,30 @@ struct FProtoPerkTalentRequirement
 	int32 RequiredValue = 0;
 };
 
+USTRUCT(BlueprintType)
+struct FProtoPerkGameplayModifierData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	int32 HumanAttributePointsGranted = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float ExperienceGainedMultiplierBonus = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float ReloadTimeMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float ThrowableExplosiveVelocityMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float ThrowableExplosiveRangeMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float CriticalDamageAgainstCreaturesMultiplier = 1.f;
+};
+
 UCLASS(BlueprintType)
 class PROTO_API UProtoPerkData : public UDataAsset
 {
@@ -74,6 +98,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Effects")
 	FProtoDamageModifierData DamageModifierPerRank;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Effects")
+	FProtoPerkGameplayModifierData GameplayModifierPerRank;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Effects")
 	TArray<FProtoHumanAttributeModifier> HumanModifiersPerRank;

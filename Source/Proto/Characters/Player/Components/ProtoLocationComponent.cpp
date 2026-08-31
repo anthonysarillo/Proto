@@ -48,13 +48,14 @@ bool UProtoLocationComponent::DiscoverLocation(UProtoLocationData* LocationData)
 				const int32 PreviousExperience = ProgressionComponent->GetCurrentExperience();
 				const int32 PreviousExperienceRequiredForCurrentLevel = ProgressionComponent->GetExperienceRequiredForCurrentLevel();
 				const int32 PreviousExperienceRequiredForNextLevel = ProgressionComponent->GetExperienceToNextLevel();
+				const int32 ModifiedExperienceReward = ProgressionComponent->CalculateExperienceGain(LocationData->ExperienceReward);
 
 				ProgressionComponent->AddExperience(LocationData->ExperienceReward);
 
 				if (AProtoPlayerController* PlayerController = OwningPlayer->GetProtoPlayerController())
 				{
 					PlayerController->ShowExperiencePopup(
-						LocationData->ExperienceReward,
+						ModifiedExperienceReward,
 						PreviousPlayerLevel,
 						PreviousExperience,
 						PreviousExperienceRequiredForCurrentLevel,
