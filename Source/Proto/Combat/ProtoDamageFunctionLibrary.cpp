@@ -127,6 +127,8 @@ namespace
 		DamageModifiers.AmmoModifier *= FMath::Max(0.f, ModifierData.AmmoModifierMultiplier);
 		DamageModifiers.CriticalChanceBonus += FMath::Max(0.f, ModifierData.CriticalChanceBonus);
 		DamageModifiers.CriticalHitMultiplierBonus += FMath::Max(0.f, ModifierData.CriticalHitMultiplierBonus);
+		DamageModifiers.DamageThresholdIgnoreFlat += FMath::Max(0.f, ModifierData.DamageThresholdIgnoreFlat);
+		DamageModifiers.DeathImpulseMultiplier *= FMath::Max(0.f, ModifierData.DeathImpulseMultiplier);
 	}
 
 	float GetRangeDamageMultiplier(const UProtoWeaponData* WeaponData, float AttackDistance)
@@ -291,6 +293,11 @@ namespace
 						FMath::Max(0.f, PerkState.PerkData->GameplayModifierPerRank.CriticalDamageAgainstCreaturesMultiplier),
 						PerkState.PurchasedRank);
 				}
+
+				if (IsPlayerSneakCritical(DamageSource))
+				{
+					DamageModifiers.SneakCriticalDamageMultiplier *= PerkComponent->GetSneakCriticalDamageMultiplier(WeaponData);
+				}
 			}
 		}
 
@@ -433,7 +440,7 @@ namespace
 		OutDamageResult.ImpactPoint = GetDamageImpactPoint(DamageTarget, HitResult);
 		OutDamageResult.DeathImpulseDirection = GetDamageDirection(DamageSource, DamageTarget, HitResult);
 		OutDamageResult.HitBoneName = HitResult ? HitResult->BoneName : NAME_None;
-		OutDamageResult.DeathImpulseStrength = FMath::Max(0.f, WeaponData->DeathImpulseStrength);
+		OutDamageResult.DeathImpulseStrength = FMath::Max(0.f, WeaponData->DeathImpulseStrength * OutDamageResult.DeathImpulseMultiplier);
 		if (OutDamageResult.FinalDamage <= 0.f)
 		{
 			UE_LOG(LogTemp, Log, TEXT("Weapon damage negated. Source=%s Target=%s Weapon=%s Distance=%.2f EffectiveRange=%.2f MaxRange=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s."),
@@ -516,7 +523,7 @@ namespace
 			}
 		}
 
-		UE_LOG(LogTemp, Log, TEXT("Weapon damage applied. Source=%s Target=%s Weapon=%s Distance=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f Final=%.2f Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f CritChanceBonus=%.2f CritHitBonus=%.2f DR=%.2f DT=%.2f CritChance=%.2f Crit=%s Bone=%s Impulse=%.2f."),
+		UE_LOG(LogTemp, Log, TEXT("Weapon damage applied. Source=%s Target=%s Weapon=%s Distance=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f Final=%.2f Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f CritChanceBonus=%.2f CritHitBonus=%.2f DR=%.2f DT=%.2f DTIgnored=%.2f CritChance=%.2f Crit=%s Bone=%s Impulse=%.2f ImpulseMult=%.2f."),
 			*GetNameSafe(DamageSource),
 			*GetNameSafe(DamageTarget),
 			*GetNameSafe(WeaponData),
@@ -534,10 +541,12 @@ namespace
 			OutDamageResult.CriticalHitMultiplierBonus,
 			OutDamageResult.DamageResistance,
 			OutDamageResult.DamageThreshold,
+			OutDamageResult.DamageThresholdIgnored,
 			OutDamageResult.CriticalChance,
 			OutDamageResult.bCriticalHit ? TEXT("true") : TEXT("false"),
 			*OutDamageResult.HitBoneName.ToString(),
-			OutDamageResult.DeathImpulseStrength);
+			OutDamageResult.DeathImpulseStrength,
+			OutDamageResult.DeathImpulseMultiplier);
 
 		if (CVarProtoDamageDebug.GetValueOnGameThread() != 0)
 		{
@@ -625,6 +634,8 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 	Result.CriticalChanceBonus = FMath::Max(0.f, ResolvedModifiers.CriticalChanceBonus);
 	Result.CriticalHitMultiplierBonus = FMath::Max(0.f, ResolvedModifiers.CriticalHitMultiplierBonus);
 	Result.CriticalDamageAgainstCreaturesMultiplier = FMath::Max(0.f, ResolvedModifiers.CriticalDamageAgainstCreaturesMultiplier);
+	Result.DamageThresholdIgnored = FMath::Max(0.f, ResolvedModifiers.DamageThresholdIgnoreFlat);
+	Result.DeathImpulseMultiplier = FMath::Max(0.f, ResolvedModifiers.DeathImpulseMultiplier);
 
 	if (IsValid(DamageSource))
 	{
@@ -639,7 +650,7 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 		if (const UProtoAttributeSet* AttributeSet = DamageTarget->GetAttributeSet())
 		{
 			Result.DamageResistance = FMath::Clamp(AttributeSet->GetDamageResistance(), 0.f, 0.8f);
-			Result.DamageThreshold = FMath::Max(0.f, AttributeSet->GetDamageThreshold());
+			Result.DamageThreshold = FMath::Max(0.f, AttributeSet->GetDamageThreshold() - Result.DamageThresholdIgnored);
 		}
 	}
 
@@ -653,6 +664,10 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 		if (DamageTarget && DamageTarget->IsA<AProtoCreature>() && IsPlayerInCombat(DamageSource))
 		{
 			CriticalDamageMultiplier *= Result.CriticalDamageAgainstCreaturesMultiplier;
+		}
+		if (IsPlayerSneakCritical(DamageSource))
+		{
+			CriticalDamageMultiplier *= FMath::Max(0.f, ResolvedModifiers.SneakCriticalDamageMultiplier);
 		}
 		Result.BaseDamage *= CriticalDamageMultiplier;
 	}

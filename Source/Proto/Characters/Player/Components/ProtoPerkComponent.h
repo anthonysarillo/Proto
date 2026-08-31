@@ -9,6 +9,7 @@
 #include "ProtoPerkComponent.generated.h"
 
 class UAbilitySystemComponent;
+class UProtoInventoryComponent;
 class UProtoHumanComponent;
 class UProtoPerkData;
 class UProtoProgressionComponent;
@@ -146,6 +147,24 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetCriticalDamageAgainstCreaturesMultiplier() const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetSneakCriticalDamageMultiplier(const UProtoWeaponData* WeaponData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetDamageThresholdGranted() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetCurrencyLootMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetCurrencyLootChanceMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetAmmoLootQuantityMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetAmmoLootChanceMultiplier() const;
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Perk")
 	FProtoSavedPerkState MakeSaveData() const;
 
@@ -195,6 +214,8 @@ private:
 	bool MeetsRequirements(const UProtoPerkData* PerkData) const;
 	void SyncPerkModifiers();
 	void ApplyPerkModifierDelta(UProtoPerkData* PerkData, int32 RankDelta);
+	void GrantPerkPurchaseItems(const UProtoPerkData* PerkData) const;
+	UProtoInventoryComponent* GetOwnerInventoryComponent() const;
 	float GetStackedGameplayMultiplier(float FProtoPerkGameplayModifierData::* MultiplierMember) const;
 	UAbilitySystemComponent* GetOwnerAbilitySystemComponent() const;
 	void SyncPerkGameplayEffects();

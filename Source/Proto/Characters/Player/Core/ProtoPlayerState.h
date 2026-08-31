@@ -126,4 +126,7 @@ private:
 
 	UFUNCTION()
 	void HandleHumanAttributesChanged();
+
+	UFUNCTION()
+	void HandlePerksChanged();
 };

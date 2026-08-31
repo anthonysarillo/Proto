@@ -84,7 +84,7 @@ public:
 	void AddGeneratedLootToInventory(UProtoInventoryComponent* InventoryComponent, int32 PlayerLevel) const;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Loot")
-	FProtoLootRollResult RollLootTable(int32 PlayerLevel) const;
+	FProtoLootRollResult RollLootTable(int32 PlayerLevel, UObject* WorldContextObject = nullptr) const;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Loot")
 	static bool AddRollResultToInventory(UProtoInventoryComponent* InventoryComponent, const FProtoLootRollResult& LootResult);
@@ -112,7 +112,11 @@ public:
 
 private:
 	static float GetItemMaxCondition(const UProtoItemData* ItemData);
-	static int32 ResolveQuantity(const FProtoLootTableItem& LootItem);
+	static int32 ResolveQuantity(const FProtoLootTableItem& LootItem, const UObject* WorldContextObject);
+	static float GetCurrencyLootMultiplier(const UObject* WorldContextObject);
+	static float GetCurrencyLootChanceMultiplier(const UObject* WorldContextObject);
+	static float GetAmmoLootQuantityMultiplier(const UObject* WorldContextObject);
+	static float GetAmmoLootChanceMultiplier(const UObject* WorldContextObject);
 	static float ResolveCondition(const FProtoLootTableItem& LootItem);
 	static bool IsLevelAllowed(const FProtoLootTableItem& LootItem, int32 PlayerLevel);
 };

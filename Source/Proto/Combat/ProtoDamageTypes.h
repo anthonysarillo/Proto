@@ -35,6 +35,12 @@ struct FProtoDamageModifierData
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Damage", meta=(ClampMin="0"))
 	float CriticalHitMultiplierBonus = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Damage", meta=(ClampMin="0"))
+	float DamageThresholdIgnoreFlat = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Damage", meta=(ClampMin="0"))
+	float DeathImpulseMultiplier = 1.f;
 };
 
 USTRUCT(BlueprintType)
@@ -65,6 +71,15 @@ struct FProtoDamageModifiers
 
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Proto|Damage")
 	float CriticalDamageAgainstCreaturesMultiplier = 1.f;
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Proto|Damage")
+	float SneakCriticalDamageMultiplier = 1.f;
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Proto|Damage")
+	float DamageThresholdIgnoreFlat = 0.f;
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Proto|Damage")
+	float DeathImpulseMultiplier = 1.f;
 
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Proto|Damage")
 	bool bForceCriticalHit = false;
@@ -133,6 +148,9 @@ struct FProtoDamageResult
 	float DamageThreshold = 0.f;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
+	float DamageThresholdIgnored = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
 	float CriticalChance = 0.f;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage|Impact")
@@ -146,6 +164,9 @@ struct FProtoDamageResult
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage|Impact")
 	float DeathImpulseStrength = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage|Impact")
+	float DeathImpulseMultiplier = 1.f;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
 	bool bCriticalHit = false;

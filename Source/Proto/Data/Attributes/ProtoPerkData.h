@@ -12,6 +12,7 @@
 #include "ProtoPerkData.generated.h"
 
 class UProtoTalentData;
+class UProtoItemData;
 
 USTRUCT(BlueprintType)
 struct FProtoPerkHumanRequirement
@@ -67,6 +68,12 @@ struct FProtoPerkGameplayModifierData
 	float CriticalDamageAgainstCreaturesMultiplier = 1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
+	TArray<EProtoWeaponItemType> SneakCriticalWeaponTypes;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float SneakCriticalDamageMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
 	TArray<EProtoWeaponItemType> SpreadModifierWeaponTypes;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
@@ -74,6 +81,24 @@ struct FProtoPerkGameplayModifierData
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float LightArmorOrNoArmorMovementSpeedMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float DamageThresholdGranted = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float CurrencyLootMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float CurrencyLootChanceMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float AmmoLootQuantityMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float AmmoLootChanceMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
+	TArray<TObjectPtr<UProtoItemData>> ItemsGrantedOnPurchase;
 };
 
 UCLASS(BlueprintType)

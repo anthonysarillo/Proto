@@ -4,11 +4,13 @@
 
 #include "AbilitySystemComponent.h"
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Attributes/ProtoTalentData.h"
+#include "Data/Items/ProtoItemData.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "GameFramework/PlayerState.h"
 
@@ -123,6 +125,7 @@ bool UProtoPerkComponent::GrantPerkRank(UProtoPerkData* PerkData)
 	const int32 MaxRanks = IsValid(Perks[PerkIndex].PerkData) ? FMath::Max(1, Perks[PerkIndex].PerkData->MaxRanks) : 1;
 	Perks[PerkIndex].PurchasedRank = FMath::Clamp(Perks[PerkIndex].PurchasedRank + 1, 0, MaxRanks);
 	AvailableHumanAttributePoints += FMath::Max(0, Perks[PerkIndex].PerkData->GameplayModifierPerRank.HumanAttributePointsGranted);
+	GrantPerkPurchaseItems(Perks[PerkIndex].PerkData);
 	SyncPerkModifiers();
 	BroadcastPerkStateChanged();
 	return true;
@@ -420,6 +423,68 @@ float UProtoPerkComponent::GetCriticalDamageAgainstCreaturesMultiplier() const
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::CriticalDamageAgainstCreaturesMultiplier);
 }
 
+float UProtoPerkComponent::GetSneakCriticalDamageMultiplier(const UProtoWeaponData* WeaponData) const
+{
+	if (!IsValid(WeaponData))
+	{
+		return 1.f;
+	}
+
+	float Multiplier = 1.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (!IsValid(Perk.PerkData) || Perk.PurchasedRank <= 0)
+		{
+			continue;
+		}
+
+		const FProtoPerkGameplayModifierData& ModifierData = Perk.PerkData->GameplayModifierPerRank;
+		if (!ModifierData.SneakCriticalWeaponTypes.IsEmpty()
+			&& !ModifierData.SneakCriticalWeaponTypes.Contains(WeaponData->WeaponItemType))
+		{
+			continue;
+		}
+
+		const float PerRankMultiplier = FMath::Max(0.f, ModifierData.SneakCriticalDamageMultiplier);
+		Multiplier *= FMath::Pow(PerRankMultiplier, Perk.PurchasedRank);
+	}
+
+	return FMath::Max(0.f, Multiplier);
+}
+
+float UProtoPerkComponent::GetDamageThresholdGranted() const
+{
+	float DamageThreshold = 0.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (IsValid(Perk.PerkData) && Perk.PurchasedRank > 0)
+		{
+			DamageThreshold += FMath::Max(0.f, Perk.PerkData->GameplayModifierPerRank.DamageThresholdGranted) * Perk.PurchasedRank;
+		}
+	}
+	return FMath::Max(0.f, DamageThreshold);
+}
+
+float UProtoPerkComponent::GetCurrencyLootMultiplier() const
+{
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::CurrencyLootMultiplier);
+}
+
+float UProtoPerkComponent::GetCurrencyLootChanceMultiplier() const
+{
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::CurrencyLootChanceMultiplier);
+}
+
+float UProtoPerkComponent::GetAmmoLootQuantityMultiplier() const
+{
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::AmmoLootQuantityMultiplier);
+}
+
+float UProtoPerkComponent::GetAmmoLootChanceMultiplier() const
+{
+	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::AmmoLootChanceMultiplier);
+}
+
 float UProtoPerkComponent::GetStackedGameplayMultiplier(float FProtoPerkGameplayModifierData::* MultiplierMember) const
 {
 	float Multiplier = 1.f;
@@ -436,6 +501,36 @@ float UProtoPerkComponent::GetStackedGameplayMultiplier(float FProtoPerkGameplay
 	}
 
 	return FMath::Max(0.f, Multiplier);
+}
+
+void UProtoPerkComponent::GrantPerkPurchaseItems(const UProtoPerkData* PerkData) const
+{
+	if (!IsValid(PerkData) || PerkData->GameplayModifierPerRank.ItemsGrantedOnPurchase.IsEmpty())
+	{
+		return;
+	}
+
+	UProtoInventoryComponent* InventoryComponent = GetOwnerInventoryComponent();
+	if (!IsValid(InventoryComponent))
+	{
+		return;
+	}
+
+	for (const TObjectPtr<UProtoItemData>& ItemData : PerkData->GameplayModifierPerRank.ItemsGrantedOnPurchase)
+	{
+		if (IsValid(ItemData.Get()))
+		{
+			InventoryComponent->AddItem(ItemData.Get(), 1);
+		}
+	}
+}
+
+UProtoInventoryComponent* UProtoPerkComponent::GetOwnerInventoryComponent() const
+{
+	const APlayerState* OwnerPlayerState = Cast<APlayerState>(GetOwner());
+	APawn* OwnerPawn = IsValid(OwnerPlayerState) ? OwnerPlayerState->GetPawn() : nullptr;
+	AProtoCharacter* OwnerCharacter = Cast<AProtoCharacter>(OwnerPawn);
+	return IsValid(OwnerCharacter) ? OwnerCharacter->GetInventoryComponent() : nullptr;
 }
 
 UAbilitySystemComponent* UProtoPerkComponent::GetOwnerAbilitySystemComponent() const

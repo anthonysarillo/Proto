@@ -3,9 +3,13 @@
 #include "Data/Loot/ProtoLootTableData.h"
 
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Characters/Player/Components/ProtoPerkComponent.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/Items/ProtoResourceData.h"
 #include "Data/Items/ProtoWeaponData.h"
+#include "Kismet/GameplayStatics.h"
 
 TArray<FText> UProtoLootTableData::ValidateData() const
 {
@@ -63,16 +67,18 @@ TArray<FText> UProtoLootTableData::ValidateData() const
 
 void UProtoLootTableData::AddGeneratedLootToInventory(UProtoInventoryComponent* InventoryComponent, int32 PlayerLevel) const
 {
-	AddRollResultToInventory(InventoryComponent, RollLootTable(PlayerLevel));
+	AddRollResultToInventory(InventoryComponent, RollLootTable(PlayerLevel, InventoryComponent));
 }
 
-FProtoLootRollResult UProtoLootTableData::RollLootTable(int32 PlayerLevel) const
+FProtoLootRollResult UProtoLootTableData::RollLootTable(int32 PlayerLevel, UObject* WorldContextObject) const
 {
 	FProtoLootRollResult LootResult;
 
-	if (CurrencyChance > 0.f && MaxCurrency > 0 && FMath::FRand() <= CurrencyChance)
+	const float EffectiveCurrencyChance = FMath::Clamp(CurrencyChance * GetCurrencyLootChanceMultiplier(WorldContextObject), 0.f, 1.f);
+	if (EffectiveCurrencyChance > 0.f && MaxCurrency > 0 && FMath::FRand() <= EffectiveCurrencyChance)
 	{
-		const int32 CurrencyToAdd = FMath::RandRange(FMath::Max(0, MinCurrency), FMath::Max(MinCurrency, MaxCurrency));
+		const float CurrencyMultiplier = GetCurrencyLootMultiplier(WorldContextObject);
+		const int32 CurrencyToAdd = FMath::RoundToInt(static_cast<float>(FMath::RandRange(FMath::Max(0, MinCurrency), FMath::Max(MinCurrency, MaxCurrency))) * CurrencyMultiplier);
 		if (CurrencyToAdd > 0)
 		{
 			LootResult.Currency = CurrencyToAdd;
@@ -81,16 +87,19 @@ FProtoLootRollResult UProtoLootTableData::RollLootTable(int32 PlayerLevel) const
 
 	for (const FProtoLootTableItem& LootItem : Items)
 	{
+		const UProtoResourceData* ResourceData = Cast<UProtoResourceData>(LootItem.ItemData.Get());
+		const bool bAmmoLoot = IsValid(ResourceData) && ResourceData->ResourceItemType == EProtoResourceItemType::Ammo;
+		const float EffectiveItemChance = FMath::Clamp(LootItem.Chance * (bAmmoLoot ? GetAmmoLootChanceMultiplier(WorldContextObject) : 1.f), 0.f, 1.f);
 		if (!IsValid(LootItem.ItemData.Get())
 			|| !IsLevelAllowed(LootItem, PlayerLevel)
-			|| FMath::FRand() > LootItem.Chance)
+			|| FMath::FRand() > EffectiveItemChance)
 		{
 			continue;
 		}
 
 		FProtoLootRollEntry RollEntry;
 		RollEntry.ItemData = LootItem.ItemData.Get();
-		RollEntry.Quantity = ResolveQuantity(LootItem);
+		RollEntry.Quantity = ResolveQuantity(LootItem, WorldContextObject);
 		RollEntry.Condition = ResolveCondition(LootItem);
 		LootResult.Items.Add(RollEntry);
 	}
@@ -140,7 +149,7 @@ bool UProtoLootTableData::AddLootTablesToInventory(UProtoInventoryComponent* Inv
 	{
 		if (IsValid(LootTable))
 		{
-			bAddedAnyLoot |= AddRollResultToInventory(InventoryComponent, LootTable->RollLootTable(PlayerLevel));
+			bAddedAnyLoot |= AddRollResultToInventory(InventoryComponent, LootTable->RollLootTable(PlayerLevel, InventoryComponent));
 		}
 	}
 
@@ -162,11 +171,55 @@ float UProtoLootTableData::GetItemMaxCondition(const UProtoItemData* ItemData)
 	return 0.f;
 }
 
-int32 UProtoLootTableData::ResolveQuantity(const FProtoLootTableItem& LootItem)
+int32 UProtoLootTableData::ResolveQuantity(const FProtoLootTableItem& LootItem, const UObject* WorldContextObject)
 {
 	const int32 MinQuantity = FMath::Max(1, LootItem.MinQuantity);
 	const int32 MaxQuantity = FMath::Max(MinQuantity, LootItem.MaxQuantity);
-	return FMath::RandRange(MinQuantity, MaxQuantity);
+	int32 Quantity = FMath::RandRange(MinQuantity, MaxQuantity);
+
+	const UProtoResourceData* ResourceData = Cast<UProtoResourceData>(LootItem.ItemData.Get());
+	if (IsValid(ResourceData) && ResourceData->ResourceItemType == EProtoResourceItemType::Ammo)
+	{
+		Quantity = FMath::Max(1, FMath::RoundToInt(static_cast<float>(Quantity) * GetAmmoLootQuantityMultiplier(WorldContextObject)));
+	}
+
+	return Quantity;
+}
+
+float UProtoLootTableData::GetCurrencyLootMultiplier(const UObject* WorldContextObject)
+{
+	const UWorld* World = IsValid(WorldContextObject) ? WorldContextObject->GetWorld() : nullptr;
+	const APlayerController* PlayerController = IsValid(World) ? UGameplayStatics::GetPlayerController(World, 0) : nullptr;
+	const AProtoPlayerState* ProtoPlayerState = IsValid(PlayerController) ? PlayerController->GetPlayerState<AProtoPlayerState>() : nullptr;
+	const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState) ? ProtoPlayerState->GetPerkComponent() : nullptr;
+	return IsValid(PerkComponent) ? PerkComponent->GetCurrencyLootMultiplier() : 1.f;
+}
+
+float UProtoLootTableData::GetCurrencyLootChanceMultiplier(const UObject* WorldContextObject)
+{
+	const UWorld* World = IsValid(WorldContextObject) ? WorldContextObject->GetWorld() : nullptr;
+	const APlayerController* PlayerController = IsValid(World) ? UGameplayStatics::GetPlayerController(World, 0) : nullptr;
+	const AProtoPlayerState* ProtoPlayerState = IsValid(PlayerController) ? PlayerController->GetPlayerState<AProtoPlayerState>() : nullptr;
+	const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState) ? ProtoPlayerState->GetPerkComponent() : nullptr;
+	return IsValid(PerkComponent) ? PerkComponent->GetCurrencyLootChanceMultiplier() : 1.f;
+}
+
+float UProtoLootTableData::GetAmmoLootQuantityMultiplier(const UObject* WorldContextObject)
+{
+	const UWorld* World = IsValid(WorldContextObject) ? WorldContextObject->GetWorld() : nullptr;
+	const APlayerController* PlayerController = IsValid(World) ? UGameplayStatics::GetPlayerController(World, 0) : nullptr;
+	const AProtoPlayerState* ProtoPlayerState = IsValid(PlayerController) ? PlayerController->GetPlayerState<AProtoPlayerState>() : nullptr;
+	const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState) ? ProtoPlayerState->GetPerkComponent() : nullptr;
+	return IsValid(PerkComponent) ? PerkComponent->GetAmmoLootQuantityMultiplier() : 1.f;
+}
+
+float UProtoLootTableData::GetAmmoLootChanceMultiplier(const UObject* WorldContextObject)
+{
+	const UWorld* World = IsValid(WorldContextObject) ? WorldContextObject->GetWorld() : nullptr;
+	const APlayerController* PlayerController = IsValid(World) ? UGameplayStatics::GetPlayerController(World, 0) : nullptr;
+	const AProtoPlayerState* ProtoPlayerState = IsValid(PlayerController) ? PlayerController->GetPlayerState<AProtoPlayerState>() : nullptr;
+	const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState) ? ProtoPlayerState->GetPerkComponent() : nullptr;
+	return IsValid(PerkComponent) ? PerkComponent->GetAmmoLootChanceMultiplier() : 1.f;
 }
 
 float UProtoLootTableData::ResolveCondition(const FProtoLootTableItem& LootItem)

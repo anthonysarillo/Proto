@@ -2,6 +2,7 @@
 
 #include "Data/Attributes/ProtoPerkData.h"
 
+#include "Data/Items/ProtoItemData.h"
 #include "Data/Attributes/ProtoTalentData.h"
 
 TArray<FText> UProtoPerkData::ValidateData() const
@@ -56,6 +57,46 @@ TArray<FText> UProtoPerkData::ValidateData() const
 	if (GameplayModifierPerRank.LightArmorOrNoArmorMovementSpeedMultiplier < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidLightArmorMovementMultiplier", "LightArmorOrNoArmorMovementSpeedMultiplier cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.SneakCriticalDamageMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidSneakCriticalDamageMultiplier", "SneakCriticalDamageMultiplier cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.DamageThresholdGranted < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidDamageThresholdGranted", "DamageThresholdGranted cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.CurrencyLootMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidCurrencyLootMultiplier", "CurrencyLootMultiplier cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.CurrencyLootChanceMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidCurrencyLootChanceMultiplier", "CurrencyLootChanceMultiplier cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.AmmoLootQuantityMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidAmmoLootQuantityMultiplier", "AmmoLootQuantityMultiplier cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.AmmoLootChanceMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidAmmoLootChanceMultiplier", "AmmoLootChanceMultiplier cannot be negative."));
+	}
+
+	for (int32 Index = 0; Index < GameplayModifierPerRank.ItemsGrantedOnPurchase.Num(); ++Index)
+	{
+		if (!IsValid(GameplayModifierPerRank.ItemsGrantedOnPurchase[Index].Get()))
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoPerkData", "MissingGrantedItem", "ItemsGrantedOnPurchase[{0}] is not set."),
+				FText::AsNumber(Index)));
+		}
 	}
 
 	if (HumanRequirement.bRequiresHumanAttribute && HumanRequirement.RequiredValue < 1)

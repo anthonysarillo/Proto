@@ -1092,6 +1092,12 @@ void UProtoEquipmentComponent::RefreshArmorAttributes()
 	float DamageThreshold = 0.f;
 	GetEquippedArmorDefenseStats(DamageResistance, DamageThreshold);
 
+	if (const AProtoPlayerState* ProtoPlayerState = OwningCharacter->GetPlayerState<AProtoPlayerState>())
+	{
+		const UProtoPerkComponent* PerkComponent = ProtoPlayerState->GetPerkComponent();
+		DamageThreshold += IsValid(PerkComponent) ? PerkComponent->GetDamageThresholdGranted() : 0.f;
+	}
+
 	AttributeSet->SetDamageResistance(DamageResistance);
 	AttributeSet->SetDamageThreshold(DamageThreshold);
 

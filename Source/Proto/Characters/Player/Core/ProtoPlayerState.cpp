@@ -4,6 +4,7 @@
 #include "ProtoPlayerState.h"
 
 #include "AbilitySystemComponent.h"
+#include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Player/Components/ProtoActiveEffectComponent.h"
@@ -47,6 +48,7 @@ void AProtoPlayerState::BeginPlay()
 	if (IsValid(PerkComponent))
 	{
 		PerkComponent->InitializePerkDependencies(ProgressionComponent, HumanComponent, TalentComponent);
+		PerkComponent->OnPerksChanged.AddUniqueDynamic(this, &ThisClass::HandlePerksChanged);
 	}
 
 	if (IsValid(ActiveEffectComponent))
@@ -158,6 +160,21 @@ void AProtoPlayerState::RefreshPlayerDerivedStats()
 			AbilitySystemComponent->SetNumericAttributeBase(
 				UProtoAttributeSet::GetMeleeDamageAttribute(),
 				FMath::Max(0.f, static_cast<float>(HeartValue) * MeleeDamagePerHeart));
+
+			float ArmorDamageResistance = 0.f;
+			float ArmorDamageThreshold = 0.f;
+			if (const UProtoEquipmentComponent* EquipmentComponent = ProtoCharacter->GetEquipmentComponent())
+			{
+				EquipmentComponent->GetEquippedArmorDefenseStats(ArmorDamageResistance, ArmorDamageThreshold);
+			}
+
+			const float PerkDamageThreshold = IsValid(PerkComponent) ? PerkComponent->GetDamageThresholdGranted() : 0.f;
+			AbilitySystemComponent->SetNumericAttributeBase(
+				UProtoAttributeSet::GetDamageResistanceAttribute(),
+				FMath::Clamp(ArmorDamageResistance, 0.f, 0.8f));
+			AbilitySystemComponent->SetNumericAttributeBase(
+				UProtoAttributeSet::GetDamageThresholdAttribute(),
+				FMath::Max(0.f, ArmorDamageThreshold + PerkDamageThreshold));
 		}
 	}
 
@@ -168,6 +185,11 @@ void AProtoPlayerState::RefreshPlayerDerivedStats()
 }
 
 void AProtoPlayerState::HandleHumanAttributesChanged()
+{
+	RefreshPlayerDerivedStats();
+}
+
+void AProtoPlayerState::HandlePerksChanged()
 {
 	RefreshPlayerDerivedStats();
 }
