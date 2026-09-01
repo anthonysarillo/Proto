@@ -18,6 +18,8 @@ class UProtoQuestComponent;
 class UProtoAppearanceComponent;
 class UProtoCompassComponent;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProtoPlayerCombatReadyChanged, bool, bNewCombatReady);
+
 UCLASS()
 class PROTO_API AProtoPlayer : public AProtoCharacter
 {
@@ -34,6 +36,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
 	bool IsCombatReady() const { return bCombatReady; }
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|Player|Animation")
+	FOnProtoPlayerCombatReadyChanged OnCombatReadyChanged;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
 	bool IsWeaponReadyAnimationPoseActive() const { return bWeaponReadyAnimationPose; }

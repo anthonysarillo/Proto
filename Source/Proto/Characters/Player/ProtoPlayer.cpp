@@ -678,6 +678,7 @@ void AProtoPlayer::DrawWeapon()
 	bCombatReady = true;
 	bIsDrawingWeapon = true;
 	bIsHolsteringWeapon = false;
+	OnCombatReadyChanged.Broadcast(bCombatReady);
 
 	const float DrawTime = PlayDrawHolsterMontage(true);
 	GetWorldTimerManager().ClearTimer(DrawHolsterTimerHandle);
@@ -701,6 +702,7 @@ void AProtoPlayer::HolsterWeapon()
 	bCombatReady = false;
 	bIsDrawingWeapon = false;
 	bIsHolsteringWeapon = true;
+	OnCombatReadyChanged.Broadcast(bCombatReady);
 
 	const float HolsterTime = PlayDrawHolsterMontage(false);
 	GetWorldTimerManager().ClearTimer(DrawHolsterTimerHandle);

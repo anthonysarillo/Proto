@@ -8,6 +8,7 @@
 
 class AProtoPlayer;
 class UProtoEquipmentComponent;
+class UProtoInventoryComponent;
 class UProtoWeaponData;
 class UBorder;
 class UProgressBar;
@@ -57,10 +58,19 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoEquipmentComponent> BoundEquipmentComponent = nullptr;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoInventoryComponent> BoundInventoryComponent = nullptr;
+
 	bool bHiddenForConversation = false;
 
 	UFUNCTION()
 	void HandleEquippedWeaponChanged(UProtoWeaponData* EquippedWeaponData);
+
+	UFUNCTION()
+	void HandleCombatReadyChanged(bool bNewCombatReady);
+
+	UFUNCTION()
+	void HandleInventoryChanged();
 
 	UFUNCTION()
 	void HandleWeaponAmmoChanged(UProtoWeaponData* EquippedWeaponData, int32 ClipAmmo, int32 ReserveAmmo);

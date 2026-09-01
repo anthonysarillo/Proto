@@ -127,6 +127,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Inventory")
 	bool HasItem(UProtoItemData* ItemData, int32 Quantity = 1) const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory")
+	int32 CountItem(UProtoItemData* ItemData) const;
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
 	bool DropItem(UProtoItemData* ItemData, int32 Quantity = 1);
 

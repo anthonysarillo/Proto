@@ -3,6 +3,7 @@
 #include "World/Crafting/ProtoCraftingStation.h"
 
 #include "Characters/Player/ProtoPlayer.h"
+#include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Components/BoxComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -56,6 +57,11 @@ void AProtoCraftingStation::HandleContacted(UProtoContactableComponent* Contacte
 	AProtoPlayer* Player = Cast<AProtoPlayer>(ContactingActor);
 	if (IsValid(Player))
 	{
+		if (AProtoPlayerController* PlayerController = Player->GetProtoPlayerController())
+		{
+			PlayerController->ShowCraftingMenu(this);
+		}
+
 		K2_OnCraftingStationContacted(Player);
 	}
 }

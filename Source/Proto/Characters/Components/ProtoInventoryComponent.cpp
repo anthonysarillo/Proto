@@ -54,7 +54,7 @@ bool UProtoInventoryComponent::AddItemWithInstanceData(UProtoItemData* ItemData,
 
 	const UProtoWeaponData* WeaponData = Cast<UProtoWeaponData>(ItemData);
 	const int32 ResolvedClipAmmo = IsValid(WeaponData) && WeaponData->UsesAmmo()
-		? FMath::Clamp(ClipAmmo, 0, WeaponData->Capacity)
+		? FMath::Clamp(ClipAmmo != INDEX_NONE ? ClipAmmo : GetDefaultClipAmmo(ItemData), 0, WeaponData->Capacity)
 		: INDEX_NONE;
 
 	const float MaxCondition = GetMaxCondition(ItemData);
@@ -136,6 +136,25 @@ bool UProtoInventoryComponent::HasItem(UProtoItemData* ItemData, int32 Quantity)
 
 	FProtoInventoryEntry InventoryEntry;
 	return GetInventoryEntry(ItemData, InventoryEntry) && InventoryEntry.Quantity >= Quantity;
+}
+
+int32 UProtoInventoryComponent::CountItem(UProtoItemData* ItemData) const
+{
+	if (!IsValid(ItemData))
+	{
+		return 0;
+	}
+
+	int32 Count = 0;
+	for (const FProtoInventoryEntry& Entry : Items)
+	{
+		if (Entry.ItemData == ItemData && !Entry.bUnpackedSpec && Entry.Quantity > 0)
+		{
+			Count += Entry.Quantity;
+		}
+	}
+
+	return Count;
 }
 
 bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity)
@@ -1367,7 +1386,7 @@ void UProtoInventoryComponent::RecalculateBackpack()
 	float NewBackpack = 0.f;
 	for (const FProtoInventoryEntry& Entry : Items)
 	{
-		if (IsValid(Entry.ItemData) && Entry.Quantity > 0)
+		if (IsValid(Entry.ItemData) && Entry.Quantity > 0 && !Entry.bUnpackedSpec)
 		{
 			NewBackpack += Entry.ItemData->Weight * static_cast<float>(Entry.Quantity);
 		}

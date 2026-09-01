@@ -28,6 +28,34 @@
 #include "UI/Popups/ProtoUnpackSpecPopup.h"
 #include "Kismet/GameplayStatics.h"
 
+namespace
+{
+bool AreInventoryMenuEntriesSame(const FProtoInventoryEntry& A, const FProtoInventoryEntry& B)
+{
+	if (A.ItemData != B.ItemData)
+	{
+		return false;
+	}
+
+	if (A.bUnpackedSpec != B.bUnpackedSpec)
+	{
+		return false;
+	}
+
+	if (A.ClipAmmo != B.ClipAmmo)
+	{
+		return false;
+	}
+
+	if (!FMath::IsNearlyEqual(A.Condition, B.Condition, 0.01f))
+	{
+		return false;
+	}
+
+	return true;
+}
+}
+
 void UProtoInventoryMenu::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
@@ -188,7 +216,7 @@ void UProtoInventoryMenu::RefreshInventory()
 			EntrySlot->SetVerticalAlignment(InventoryEntryVerticalAlignment);
 		}
 
-		if (IsValid(SelectedInventoryEntry.ItemData) && SelectedInventoryEntry.ItemData == InventoryEntry.ItemData)
+		if (IsValid(SelectedInventoryEntry.ItemData) && AreInventoryMenuEntriesSame(SelectedInventoryEntry, InventoryEntry))
 		{
 			bSelectedItemStillVisible = true;
 			SelectedInventoryEntry = InventoryEntry;
@@ -260,16 +288,20 @@ void UProtoInventoryMenu::RefreshSelectedItemInfo()
 
 	if (IsValid(SelectedItemWeightText))
 	{
-		SelectedItemWeightText->SetText(IsValid(ItemData)
+		const bool bShowWeight = IsValid(ItemData) && !SelectedInventoryEntry.bUnpackedSpec;
+		SelectedItemWeightText->SetText(bShowWeight
 			? FText::Format(NSLOCTEXT("ProtoInventoryMenu", "SelectedItemWeightFormat", "WG {0}"), FText::AsNumber(ItemData->Weight))
 			: FText::GetEmpty());
+		SelectedItemWeightText->SetVisibility(bShowWeight ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
 
 	if (IsValid(SelectedItemValueText))
 	{
-		SelectedItemValueText->SetText(IsValid(ItemData)
+		const bool bShowValue = IsValid(ItemData) && !SelectedInventoryEntry.bUnpackedSpec;
+		SelectedItemValueText->SetText(bShowValue
 			? FText::Format(NSLOCTEXT("ProtoInventoryMenu", "SelectedItemValueFormat", "VAL {0}"), FText::AsNumber(UProtoItemValueFunctionLibrary::CalculateInventoryEntryValue(SelectedInventoryEntry)))
 			: FText::GetEmpty());
+		SelectedItemValueText->SetVisibility(bShowValue ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
 
 	if (IsValid(SelectedItemDescriptionText))
@@ -631,8 +663,22 @@ bool UProtoInventoryMenu::TryUnpackSpecInventoryEntry(const FProtoInventoryEntry
 	}
 
 	CraftingComponent->UnlockSpec(CollectibleData->CraftingSpecData);
-	ResetSelectedItemToEquipped();
+
+	FProtoInventoryEntry UnpackedEntry;
+	for (const FProtoInventoryEntry& CurrentEntry : InventoryComponent->GetItems())
+	{
+		if (CurrentEntry.ItemData == CollectibleData && CurrentEntry.bUnpackedSpec)
+		{
+			UnpackedEntry = CurrentEntry;
+			break;
+		}
+	}
+
 	RefreshInventory();
+	if (IsValid(UnpackedEntry.ItemData))
+	{
+		SetSelectedInventoryEntry(UnpackedEntry);
+	}
 	return true;
 }
 

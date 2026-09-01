@@ -38,8 +38,10 @@
 #include "UI/Popups/ProtoDevicePopup.h"
 #include "UI/Popups/ProtoLockPopup.h"
 #include "UI/Popups/ProtoTimeAdvancePopup.h"
+#include "UI/Popups/Crafting/ProtoCraftingMenu.h"
 #include "World/Vendors/ProtoVendorComponent.h"
 #include "World/Access/ProtoAccessComponent.h"
+#include "World/Crafting/ProtoCraftingStation.h"
 #include "World/Devices/ProtoDeviceActor.h"
 
 namespace
@@ -125,6 +127,7 @@ void AProtoPlayerController::BeginPlay()
 	CreateConversationMenu();
 	CreateLockPopup();
 	CreateDevicePopup();
+	CreateCraftingMenu();
 	ApplyGameplayInputMode();
 }
 
@@ -790,6 +793,11 @@ void AProtoPlayerController::ShowMainMenu()
 		HideConversationMenu();
 	}
 
+	if (bIsCraftingMenuVisible)
+	{
+		HideCraftingMenu();
+	}
+
 	if (!IsValid(MainMenu))
 	{
 		CreateMainMenu();
@@ -861,7 +869,7 @@ bool AProtoPlayerController::IsCurrentMapMainMenuMap() const
 
 bool AProtoPlayerController::ShouldBlockInGameActions() const
 {
-	return bIsMainMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || bIsConversationMenuVisible || bIsTimeAdvancePopupVisible || bIsLockPopupVisible || bIsDevicePopupVisible || IsCurrentMapMainMenuMap();
+	return bIsMainMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || bIsConversationMenuVisible || bIsTimeAdvancePopupVisible || bIsLockPopupVisible || bIsDevicePopupVisible || bIsCraftingMenuVisible || IsCurrentMapMainMenuMap();
 }
 
 bool AProtoPlayerController::HandleLockedContactable(UProtoContactableComponent* FocusedContactable)
@@ -1089,6 +1097,7 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	bIsTimeAdvancePopupVisible = false;
 	bIsLockPopupVisible = false;
 	bIsDevicePopupVisible = false;
+	bIsCraftingMenuVisible = false;
 
 	UGameplayStatics::SetGamePaused(this, false);
 
@@ -1128,6 +1137,10 @@ void AProtoPlayerController::ApplyGameplayInputMode()
 	if (IsValid(DevicePopup))
 	{
 		DevicePopup->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (IsValid(CraftingMenu))
+	{
+		CraftingMenu->SetVisibility(ESlateVisibility::Collapsed);
 	}
 
 	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
@@ -1193,6 +1206,10 @@ void AProtoPlayerController::ShowLockPopup(UProtoAccessComponent* AccessComponen
 	if (bIsConversationMenuVisible)
 	{
 		HideConversationMenu();
+	}
+	if (bIsCraftingMenuVisible)
+	{
+		HideCraftingMenu();
 	}
 
 	if (!IsValid(LockPopup))
@@ -1337,6 +1354,10 @@ void AProtoPlayerController::ShowDevicePopup(AProtoDeviceActor* DeviceActor)
 	{
 		HideConversationMenu();
 	}
+	if (bIsCraftingMenuVisible)
+	{
+		HideCraftingMenu();
+	}
 
 	if (!IsValid(DevicePopup))
 	{
@@ -1396,6 +1417,117 @@ void AProtoPlayerController::HandleDevicePopupClosed()
 	HideDevicePopup();
 }
 
+void AProtoPlayerController::CreateCraftingMenu()
+{
+	if (!CraftingMenuClass)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("CreateCraftingMenu skipped: CraftingMenuClass is not set on %s."), *GetNameSafe(this));
+		return;
+	}
+
+	CraftingMenu = CreateWidget<UProtoCraftingMenu>(this, CraftingMenuClass);
+	if (IsValid(CraftingMenu))
+	{
+		CraftingMenu->AddToViewport(80);
+		CraftingMenu->OnCloseRequested.AddUniqueDynamic(this, &ThisClass::HandleCraftingMenuCloseRequested);
+		CraftingMenu->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void AProtoPlayerController::ShowCraftingMenu(AProtoCraftingStation* InCraftingStation)
+{
+	if (!IsValid(InCraftingStation))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ShowCraftingMenu failed: invalid crafting station."));
+		return;
+	}
+
+	AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn());
+	if (!IsValid(ProtoPlayer))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ShowCraftingMenu failed: player pawn is not valid."));
+		return;
+	}
+
+	if (bIsPlayerMenuVisible)
+	{
+		HidePlayerMenu();
+	}
+	if (bIsPauseMenuVisible)
+	{
+		HidePauseMenu();
+	}
+	if (bIsLootMenuVisible)
+	{
+		HideLootMenu();
+	}
+	if (bIsVendorMenuVisible)
+	{
+		HideVendorMenu();
+	}
+	if (bIsConversationMenuVisible)
+	{
+		HideConversationMenu();
+	}
+	if (bIsDevicePopupVisible)
+	{
+		HideDevicePopup();
+	}
+
+	if (!IsValid(CraftingMenu))
+	{
+		CreateCraftingMenu();
+	}
+
+	if (!IsValid(CraftingMenu))
+	{
+		QueueGameplayPopupMessage(NSLOCTEXT("ProtoCraftingMenu", "MissingCraftingMenu", "Crafting is unavailable."));
+		return;
+	}
+
+	CraftingMenu->OpenCraftingMenu(InCraftingStation, ProtoPlayer);
+	bIsCraftingMenuVisible = true;
+	HidePlayerDisplay();
+
+	ProtoPlayer->SetGameplayInputBlocked(true);
+	SetIgnoreMoveInput(true);
+	SetIgnoreLookInput(true);
+	bShowMouseCursor = true;
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetWidgetToFocus(CraftingMenu->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	InputMode.SetHideCursorDuringCapture(false);
+	SetInputMode(InputMode);
+}
+
+void AProtoPlayerController::HideCraftingMenu()
+{
+	if (!IsValid(CraftingMenu))
+	{
+		return;
+	}
+
+	CraftingMenu->SetVisibility(ESlateVisibility::Collapsed);
+	bIsCraftingMenuVisible = false;
+	ShowPlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(false);
+	}
+
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
+}
+
+void AProtoPlayerController::HandleCraftingMenuCloseRequested()
+{
+	HideCraftingMenu();
+}
+
 void AProtoPlayerController::ApplyPendingCharacterCreationData()
 {
 	UProtoCharacterCreationSubsystem* CharacterCreationSubsystem = GetGameInstance()
@@ -1430,7 +1562,7 @@ void AProtoPlayerController::ApplyPendingCharacterCreationData()
 
 bool AProtoPlayerController::AdvancePlayerTime(int32 Hours, bool bSleeping)
 {
-	if (IsCurrentMapMainMenuMap() || bIsConversationMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible)
+	if (IsCurrentMapMainMenuMap() || bIsConversationMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || bIsCraftingMenuVisible)
 	{
 		return false;
 	}

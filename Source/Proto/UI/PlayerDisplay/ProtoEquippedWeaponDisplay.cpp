@@ -3,6 +3,7 @@
 #include "UI/PlayerDisplay/ProtoEquippedWeaponDisplay.h"
 
 #include "Characters/Components/ProtoEquipmentComponent.h"
+#include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/Player/ProtoPlayer.h"
 #include "Components/Border.h"
 #include "Components/ProgressBar.h"
@@ -113,6 +114,16 @@ void UProtoEquippedWeaponDisplay::HandleEquippedWeaponChanged(UProtoWeaponData* 
 	RefreshEquippedWeaponDisplay();
 }
 
+void UProtoEquippedWeaponDisplay::HandleCombatReadyChanged(bool bNewCombatReady)
+{
+	RefreshEquippedWeaponDisplay();
+}
+
+void UProtoEquippedWeaponDisplay::HandleInventoryChanged()
+{
+	RefreshEquippedWeaponDisplay();
+}
+
 void UProtoEquippedWeaponDisplay::HandleWeaponAmmoChanged(UProtoWeaponData* EquippedWeaponData, int32 ClipAmmo, int32 ReserveAmmo)
 {
 	RefreshEquippedWeaponDisplay();
@@ -134,19 +145,36 @@ void UProtoEquippedWeaponDisplay::BindEquipmentDelegates()
 	BoundEquipmentComponent->OnEquippedWeaponChanged.AddUniqueDynamic(this, &ThisClass::HandleEquippedWeaponChanged);
 	BoundEquipmentComponent->OnWeaponAmmoChanged.AddUniqueDynamic(this, &ThisClass::HandleWeaponAmmoChanged);
 	BoundEquipmentComponent->OnWeaponConditionChanged.AddUniqueDynamic(this, &ThisClass::HandleWeaponConditionChanged);
+
+	OwningProtoPlayer->OnCombatReadyChanged.AddUniqueDynamic(this, &ThisClass::HandleCombatReadyChanged);
+
+	BoundInventoryComponent = OwningProtoPlayer->GetInventoryComponent();
+	if (IsValid(BoundInventoryComponent))
+	{
+		BoundInventoryComponent->OnInventoryChanged.AddUniqueDynamic(this, &ThisClass::HandleInventoryChanged);
+	}
 }
 
 void UProtoEquippedWeaponDisplay::UnbindEquipmentDelegates()
 {
-	if (!IsValid(BoundEquipmentComponent))
+	if (IsValid(BoundEquipmentComponent))
 	{
-		return;
+		BoundEquipmentComponent->OnEquippedWeaponChanged.RemoveDynamic(this, &ThisClass::HandleEquippedWeaponChanged);
+		BoundEquipmentComponent->OnWeaponAmmoChanged.RemoveDynamic(this, &ThisClass::HandleWeaponAmmoChanged);
+		BoundEquipmentComponent->OnWeaponConditionChanged.RemoveDynamic(this, &ThisClass::HandleWeaponConditionChanged);
+		BoundEquipmentComponent = nullptr;
 	}
 
-	BoundEquipmentComponent->OnEquippedWeaponChanged.RemoveDynamic(this, &ThisClass::HandleEquippedWeaponChanged);
-	BoundEquipmentComponent->OnWeaponAmmoChanged.RemoveDynamic(this, &ThisClass::HandleWeaponAmmoChanged);
-	BoundEquipmentComponent->OnWeaponConditionChanged.RemoveDynamic(this, &ThisClass::HandleWeaponConditionChanged);
-	BoundEquipmentComponent = nullptr;
+	if (IsValid(OwningProtoPlayer))
+	{
+		OwningProtoPlayer->OnCombatReadyChanged.RemoveDynamic(this, &ThisClass::HandleCombatReadyChanged);
+	}
+
+	if (IsValid(BoundInventoryComponent))
+	{
+		BoundInventoryComponent->OnInventoryChanged.RemoveDynamic(this, &ThisClass::HandleInventoryChanged);
+		BoundInventoryComponent = nullptr;
+	}
 }
 
 void UProtoEquippedWeaponDisplay::RefreshBorderVisibility()

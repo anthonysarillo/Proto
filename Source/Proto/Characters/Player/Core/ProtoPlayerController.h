@@ -11,10 +11,12 @@
 class AProtoPlayer;
 class AProtoCharacter;
 class AActor;
+class AProtoCraftingStation;
 class UProtoContactableComponent;
 class UProtoConversationMenu;
 class UProtoAccessComponent;
 class AProtoDeviceActor;
+class UProtoCraftingMenu;
 class UProtoDevicePopup;
 class UProtoLootMenu;
 class UProtoLockPopup;
@@ -235,6 +237,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Device")
 	void HideDevicePopup();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Crafting")
+	void ShowCraftingMenu(AProtoCraftingStation* CraftingStation);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Crafting")
+	void HideCraftingMenu();
 	
 protected:
 	virtual void BeginPlay() override;
@@ -383,6 +391,20 @@ private:
 	void HandleDevicePopupClosed();
 
 	bool bIsDevicePopupVisible = false;
+
+	// Proto | UI | Crafting
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Crafting", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoCraftingMenu> CraftingMenu;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|Crafting", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoCraftingMenu> CraftingMenuClass;
+
+	void CreateCraftingMenu();
+
+	UFUNCTION()
+	void HandleCraftingMenuCloseRequested();
+
+	bool bIsCraftingMenuVisible = false;
 
 	// Proto | UI | Loot
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot", meta=(AllowPrivateAccess="true"))
