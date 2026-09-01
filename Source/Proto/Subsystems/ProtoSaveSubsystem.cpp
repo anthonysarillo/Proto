@@ -5,6 +5,7 @@
 
 #include "Characters/Player/Components/ProtoChallengeComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
+#include "Characters/Player/Components/ProtoCraftingComponent.h"
 #include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
 #include "Characters/Player/Components/ProtoAppearanceComponent.h"
@@ -568,6 +569,11 @@ UProtoSaveGame* UProtoSaveSubsystem::BuildSaveGame(APlayerController* PlayerCont
 		{
 			SaveGame->EventState = EventComponent->MakeSaveData();
 		}
+
+		if (const UProtoCraftingComponent* CraftingComponent = ProtoPlayerState->GetCraftingComponent())
+		{
+			SaveGame->CraftingState = CraftingComponent->MakeSaveData();
+		}
 	}
 
 	if (const UProtoQuestComponent* QuestComponent = Player->GetQuestComponent())
@@ -716,6 +722,14 @@ bool UProtoSaveSubsystem::ApplySaveGame(APlayerController* PlayerController, con
 		if (UProtoEventComponent* EventComponent = ProtoPlayerState->GetEventComponent())
 		{
 			EventComponent->ApplySaveData(SaveGame->EventState);
+		}
+
+		if (UProtoCraftingComponent* CraftingComponent = ProtoPlayerState->GetCraftingComponent())
+		{
+			CraftingComponent->InitializeCraftingDependencies(
+				ProtoPlayerState->GetHumanComponent(),
+				ProtoPlayerState->GetTalentComponent());
+			CraftingComponent->ApplySaveData(SaveGame->CraftingState);
 		}
 	}
 

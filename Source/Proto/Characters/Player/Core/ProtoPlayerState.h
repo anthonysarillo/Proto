@@ -12,6 +12,7 @@ class UProtoProgressionComponent;
 class UProtoActiveEffectComponent;
 class UProtoChallengeComponent;
 class UProtoConditionComponent;
+class UProtoCraftingComponent;
 class UProtoEventComponent;
 class UProtoHumanComponent;
 class UProtoHonorComponent;
@@ -61,6 +62,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
 	UProtoTribeComponent* GetTribeComponent() const { return TribeComponent; }
 
+	UFUNCTION(BlueprintCallable, Category="Proto|PlayerState|Components")
+	UProtoCraftingComponent* GetCraftingComponent() const { return CraftingComponent; }
+
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
@@ -103,6 +107,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoTribeComponent> TribeComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|PlayerState|Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoCraftingComponent> CraftingComponent;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|PlayerState|Derived Stats", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float BaseMaxHealth = 100.f;

@@ -11,6 +11,7 @@
 #include "Data/Attributes/ProtoChallengeData.h"
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Crime/ProtoCrimeData.h"
+#include "Data/Crafting/ProtoCraftingSpecData.h"
 #include "Data/Devices/ProtoDeviceData.h"
 #include "Data/Events/ProtoEventData.h"
 #include "Data/World/ProtoBehaviorData.h"
@@ -45,6 +46,11 @@ TArray<FText> UProtoDataValidationLibrary::ValidateProtoDataAsset(const UObject*
 	if (const UProtoAccessData* AccessData = Cast<UProtoAccessData>(DataAsset))
 	{
 		return AccessData->ValidateData();
+	}
+
+	if (const UProtoCraftingSpecData* CraftingSpecData = Cast<UProtoCraftingSpecData>(DataAsset))
+	{
+		return CraftingSpecData->ValidateData();
 	}
 
 	if (const UProtoAppearanceData* AppearanceData = Cast<UProtoAppearanceData>(DataAsset))
@@ -250,6 +256,7 @@ bool UProtoDataValidationLibrary::IsSupportedProtoDataAsset(const UObject* DataA
 	return DataAsset->IsA<UProtoItemData>()
 		|| DataAsset->IsA<UProtoContactableData>()
 		|| DataAsset->IsA<UProtoAccessData>()
+		|| DataAsset->IsA<UProtoCraftingSpecData>()
 		|| DataAsset->IsA<UProtoAppearanceData>()
 		|| DataAsset->IsA<UProtoQuestData>()
 		|| DataAsset->IsA<UProtoLocationData>()

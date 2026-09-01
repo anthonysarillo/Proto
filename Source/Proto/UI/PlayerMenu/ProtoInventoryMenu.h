@@ -14,6 +14,8 @@ class UImage;
 class UProtoArmorData;
 class UProtoConfirmationPopup;
 class UProtoCollectibleData;
+class UProtoCraftingComponent;
+class UProtoCraftingSpecData;
 class UProtoDropOrMendPopup;
 class UProtoInventoryComponent;
 class UProtoEquipmentComponent;
@@ -22,6 +24,7 @@ class UProtoQuantityPopup;
 class UProtoQuickSlotPopup;
 class UProtoReadablePopup;
 class UProtoRepairSourcePopup;
+class UProtoUnpackSpecPopup;
 class UProtoWeaponData;
 class UScrollBox;
 class UTextBlock;
@@ -76,6 +79,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Readable")
 	TSubclassOf<UProtoReadablePopup> ReadablePopupClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Inventory|Spec")
+	TSubclassOf<UProtoUnpackSpecPopup> UnpackSpecPopupClass;
 
 private:
 	UPROPERTY(meta=(BindWidget))
@@ -156,6 +162,12 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoReadablePopup> ActiveReadablePopup;
 
+	UPROPERTY(Transient)
+	FProtoInventoryEntry PendingUnpackSpecInventoryEntry;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoUnpackSpecPopup> ActiveUnpackSpecPopup;
+
 	void SetActiveCategory(EProtoItemCategory NewActiveCategory);
 	void SetSelectedInventoryEntry(const FProtoInventoryEntry& NewSelectedInventoryEntry);
 	void ClearSelectedInventoryEntry();
@@ -167,6 +179,10 @@ private:
 	void ShowRepairSourcePopup(FProtoInventoryEntry InventoryEntry);
 	void ShowQuickSlotPopup(FProtoInventoryEntry InventoryEntry);
 	void ShowReadablePopup(UProtoCollectibleData* CollectibleData);
+	void ShowUnpackSpecPopup(FProtoInventoryEntry InventoryEntry);
+	bool TryUnpackSpecInventoryEntry(const FProtoInventoryEntry& InventoryEntry);
+	UProtoCraftingComponent* GetCraftingComponent() const;
+	FText MakeSpecDescriptionText(const UProtoCollectibleData* CollectibleData, bool bUnpackedSpec) const;
 	bool CanAddInventoryEntryToQuickSlot(const FProtoInventoryEntry& InventoryEntry) const;
 	bool CanMendInventoryEntry(const FProtoInventoryEntry& InventoryEntry) const;
 	bool TryMendInventoryEntry(const FProtoInventoryEntry& InventoryEntry);
@@ -241,4 +257,10 @@ private:
 
 	UFUNCTION()
 	void HandleQuickSlotCanceled();
+
+	UFUNCTION()
+	void HandleUnpackSpecConfirmed();
+
+	UFUNCTION()
+	void HandleUnpackSpecCanceled();
 };

@@ -9,6 +9,7 @@
 
 class AProtoCharacter;
 class UProtoActiveEffectComponent;
+class UProtoCollectibleData;
 class UProtoItemData;
 class UProtoProvisionData;
 
@@ -28,6 +29,9 @@ struct FProtoSavedInventoryEntry
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory")
 	float Condition = -1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Inventory")
+	bool bUnpackedSpec = false;
 };
 
 USTRUCT(BlueprintType)
@@ -88,6 +92,9 @@ struct FProtoInventoryEntry
 
 	UPROPERTY(BlueprintReadWrite, Category="Proto|Inventory|Runtime")
 	float Condition = -1.f;
+
+	UPROPERTY(BlueprintReadWrite, Category="Proto|Inventory|Runtime")
+	bool bUnpackedSpec = false;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProtoInventoryChanged);
@@ -122,6 +129,21 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
 	bool DropItem(UProtoItemData* ItemData, int32 Quantity = 1);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
+	bool DropInventoryEntry(const FProtoInventoryEntry& InventoryEntry, int32 Quantity = 1);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Spec")
+	bool UnpackSpec(UProtoCollectibleData* CollectibleData);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Spec")
+	bool HasUnpackedSpec(UProtoCollectibleData* CollectibleData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory")
+	bool CanDropInventoryEntry(const FProtoInventoryEntry& InventoryEntry) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory")
+	bool CanTransferInventoryEntry(const FProtoInventoryEntry& InventoryEntry) const;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Provision")
 	bool UseProvision(UProtoProvisionData* ProvisionData);
@@ -287,6 +309,7 @@ private:
 	int32 FindMatchingItemIndex(const FProtoInventoryEntry& InventoryEntry) const;
 	static bool CanStackItem(UProtoItemData* ItemData);
 	static bool InventoryEntriesMatch(const FProtoInventoryEntry& A, const FProtoInventoryEntry& B);
+	static bool IsSpecItem(UProtoItemData* ItemData);
 	static int32 GetDefaultClipAmmo(UProtoItemData* ItemData);
 	static float GetDefaultCondition(UProtoItemData* ItemData);
 	static float GetMaxCondition(UProtoItemData* ItemData);

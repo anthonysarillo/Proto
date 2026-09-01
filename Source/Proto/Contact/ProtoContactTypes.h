@@ -15,5 +15,6 @@ enum class EProtoContactableType : uint8
 	Device,
 	Door,
 	Creature,
-	Rest
+	Rest,
+	Crafting
 };

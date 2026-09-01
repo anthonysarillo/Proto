@@ -2,6 +2,8 @@
 
 #include "Data/Items/ProtoCollectibleData.h"
 
+#include "Data/Crafting/ProtoCraftingSpecData.h"
+
 UProtoCollectibleData::UProtoCollectibleData()
 {
 	ItemCategory = EProtoItemCategory::Collectible;
@@ -30,6 +32,11 @@ TArray<FText> UProtoCollectibleData::ValidateData() const
 		&& bCanDrop)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoCollectibleValidation", "KeyOrQuestItemCanDrop", "Keys and quest items should usually have bCanDrop disabled."));
+	}
+
+	if (CollectibleItemType == EProtoCollectibleItemType::Spec && !IsValid(CraftingSpecData.Get()))
+	{
+		Warnings.Add(NSLOCTEXT("ProtoCollectibleValidation", "MissingCraftingSpecData", "Spec collectible has no CraftingSpecData."));
 	}
 
 	return Warnings;

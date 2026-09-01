@@ -11,6 +11,7 @@
 #include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
+#include "Data/Items/ProtoCollectibleData.h"
 #include "Data/Items/ProtoProvisionData.h"
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoItemData.h"
@@ -110,7 +111,7 @@ bool UProtoInventoryComponent::RemoveItem(UProtoItemData* ItemData, int32 Quanti
 	}
 
 	const int32 ExistingIndex = FindItemIndex(ItemData);
-	if (!Items.IsValidIndex(ExistingIndex) || Items[ExistingIndex].Quantity < Quantity)
+	if (!Items.IsValidIndex(ExistingIndex) || Items[ExistingIndex].Quantity < Quantity || Items[ExistingIndex].bUnpackedSpec)
 	{
 		return false;
 	}
@@ -139,7 +140,7 @@ bool UProtoInventoryComponent::HasItem(UProtoItemData* ItemData, int32 Quantity)
 
 bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity)
 {
-	if (!IsValid(ItemData) || Quantity <= 0 || !ItemData->bCanDrop || !IsValid(OwningCharacter))
+	if (!IsValid(ItemData) || Quantity <= 0 || !IsValid(OwningCharacter))
 	{
 		return false;
 	}
@@ -150,6 +151,23 @@ bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity
 		return false;
 	}
 
+	return DropInventoryEntry(Items[ExistingIndex], Quantity);
+}
+
+bool UProtoInventoryComponent::DropInventoryEntry(const FProtoInventoryEntry& InventoryEntry, int32 Quantity)
+{
+	if (!CanDropInventoryEntry(InventoryEntry) || Quantity <= 0 || !IsValid(OwningCharacter))
+	{
+		return false;
+	}
+
+	const int32 ExistingIndex = FindMatchingItemIndex(InventoryEntry);
+	if (!Items.IsValidIndex(ExistingIndex) || Items[ExistingIndex].Quantity < Quantity)
+	{
+		return false;
+	}
+
+	UProtoItemData* ItemData = Items[ExistingIndex].ItemData;
 	const int32 DroppedClipAmmo = Items[ExistingIndex].ClipAmmo;
 	const float DroppedCondition = Items[ExistingIndex].Condition;
 
@@ -188,11 +206,14 @@ bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity
 		+ FVector::UpVector * DropUpImpulse;
 	DroppedWorldItem->EnableDroppedPhysics(DropImpulse);
 
-	if (!RemoveItem(ItemData, Quantity))
+	Items[ExistingIndex].Quantity -= Quantity;
+	if (Items[ExistingIndex].Quantity <= 0)
 	{
-		DroppedWorldItem->Destroy();
-		return false;
+		Items.RemoveAt(ExistingIndex);
+		ClearQuickSlotsForMissingItem(ItemData);
 	}
+
+	BroadcastInventoryChanged();
 
 	UE_LOG(LogTemp, Log, TEXT("Inventory dropped %s x%d."), *ItemData->DisplayName.ToString(), Quantity);
 	UE_LOG(LogTemp, Log, TEXT("Inventory drop spawned %s at %s with impulse %s."),
@@ -204,7 +225,7 @@ bool UProtoInventoryComponent::DropItem(UProtoItemData* ItemData, int32 Quantity
 
 bool UProtoInventoryComponent::TransferItemTo(UProtoInventoryComponent* TargetInventory, const FProtoInventoryEntry& InventoryEntry, int32 Quantity)
 {
-	if (!IsValid(TargetInventory) || TargetInventory == this || !IsValid(InventoryEntry.ItemData) || Quantity <= 0)
+	if (!IsValid(TargetInventory) || TargetInventory == this || !CanTransferInventoryEntry(InventoryEntry) || Quantity <= 0)
 	{
 		return false;
 	}
@@ -341,6 +362,73 @@ bool UProtoInventoryComponent::GetInventoryEntry(UProtoItemData* ItemData, FProt
 
 	OutInventoryEntry = Items[ExistingIndex];
 	return true;
+}
+
+bool UProtoInventoryComponent::UnpackSpec(UProtoCollectibleData* CollectibleData)
+{
+	if (!IsValid(CollectibleData)
+		|| CollectibleData->CollectibleItemType != EProtoCollectibleItemType::Spec
+		|| HasUnpackedSpec(CollectibleData))
+	{
+		return false;
+	}
+
+	const int32 ExistingIndex = FindItemIndex(CollectibleData);
+	if (!Items.IsValidIndex(ExistingIndex) || Items[ExistingIndex].Quantity <= 0 || Items[ExistingIndex].bUnpackedSpec)
+	{
+		return false;
+	}
+
+	Items[ExistingIndex].Quantity -= 1;
+	if (Items[ExistingIndex].Quantity <= 0)
+	{
+		Items.RemoveAt(ExistingIndex);
+	}
+
+	FProtoInventoryEntry UnpackedEntry;
+	UnpackedEntry.ItemData = CollectibleData;
+	UnpackedEntry.Quantity = 1;
+	UnpackedEntry.ClipAmmo = INDEX_NONE;
+	UnpackedEntry.Condition = -1.f;
+	UnpackedEntry.bUnpackedSpec = true;
+	Items.Add(UnpackedEntry);
+
+	BroadcastInventoryChanged();
+	return true;
+}
+
+bool UProtoInventoryComponent::HasUnpackedSpec(UProtoCollectibleData* CollectibleData) const
+{
+	if (!IsValid(CollectibleData) || CollectibleData->CollectibleItemType != EProtoCollectibleItemType::Spec)
+	{
+		return false;
+	}
+
+	for (const FProtoInventoryEntry& Entry : Items)
+	{
+		if (Entry.ItemData == CollectibleData && Entry.bUnpackedSpec && Entry.Quantity > 0)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool UProtoInventoryComponent::CanDropInventoryEntry(const FProtoInventoryEntry& InventoryEntry) const
+{
+	return IsValid(InventoryEntry.ItemData)
+		&& InventoryEntry.ItemData->bCanDrop
+		&& InventoryEntry.Quantity > 0
+		&& !InventoryEntry.bUnpackedSpec;
+}
+
+bool UProtoInventoryComponent::CanTransferInventoryEntry(const FProtoInventoryEntry& InventoryEntry) const
+{
+	return IsValid(InventoryEntry.ItemData)
+		&& InventoryEntry.ItemData->bShowInInventoryMenu
+		&& InventoryEntry.Quantity > 0
+		&& !InventoryEntry.bUnpackedSpec;
 }
 
 bool UProtoInventoryComponent::SetQuickSlot(int32 SlotIndex, UProtoItemData* ItemData)
@@ -1037,6 +1125,7 @@ FProtoSavedInventoryState UProtoInventoryComponent::MakeSaveData() const
 		SavedEntry.Quantity = Entry.Quantity;
 		SavedEntry.LoadedAmmo = Entry.ClipAmmo;
 		SavedEntry.Condition = Entry.Condition;
+		SavedEntry.bUnpackedSpec = Entry.bUnpackedSpec;
 		SaveData.Items.Add(SavedEntry);
 	}
 
@@ -1073,7 +1162,31 @@ void UProtoInventoryComponent::ApplySaveData(const FProtoSavedInventoryState& Sa
 			continue;
 		}
 
-		AddItemWithInstanceData(LoadedItemData, SavedEntry.Quantity, SavedEntry.LoadedAmmo, SavedEntry.Condition);
+		if (SavedEntry.bUnpackedSpec)
+		{
+			UProtoCollectibleData* CollectibleData = Cast<UProtoCollectibleData>(LoadedItemData);
+			if (!IsValid(CollectibleData) || CollectibleData->CollectibleItemType != EProtoCollectibleItemType::Spec || HasUnpackedSpec(CollectibleData))
+			{
+				continue;
+			}
+
+			FProtoInventoryEntry UnpackedEntry;
+			UnpackedEntry.ItemData = CollectibleData;
+			UnpackedEntry.Quantity = 1;
+			UnpackedEntry.ClipAmmo = INDEX_NONE;
+			UnpackedEntry.Condition = -1.f;
+			UnpackedEntry.bUnpackedSpec = true;
+			Items.Add(UnpackedEntry);
+
+			if (SavedEntry.Quantity > 1)
+			{
+				AddItemWithInstanceData(LoadedItemData, SavedEntry.Quantity - 1, SavedEntry.LoadedAmmo, SavedEntry.Condition);
+			}
+		}
+		else
+		{
+			AddItemWithInstanceData(LoadedItemData, SavedEntry.Quantity, SavedEntry.LoadedAmmo, SavedEntry.Condition);
+		}
 	}
 
 	for (const FProtoSavedInventoryQuickSlot& SavedQuickSlot : SaveData.QuickSlots)
@@ -1282,15 +1395,23 @@ int32 UProtoInventoryComponent::FindItemIndex(UProtoItemData* ItemData) const
 		return INDEX_NONE;
 	}
 
+	const bool bLookingForSpec = IsSpecItem(ItemData);
+	int32 UnpackedSpecIndex = INDEX_NONE;
 	for (int32 Index = 0; Index < Items.Num(); ++Index)
 	{
 		if (Items[Index].ItemData == ItemData)
 		{
+			if (bLookingForSpec && Items[Index].bUnpackedSpec)
+			{
+				UnpackedSpecIndex = Index;
+				continue;
+			}
+
 			return Index;
 		}
 	}
 
-	return INDEX_NONE;
+	return UnpackedSpecIndex;
 }
 
 int32 UProtoInventoryComponent::FindMatchingItemIndex(const FProtoInventoryEntry& InventoryEntry) const
@@ -1338,12 +1459,23 @@ bool UProtoInventoryComponent::InventoryEntriesMatch(const FProtoInventoryEntry&
 		return false;
 	}
 
+	if (IsSpecItem(A.ItemData) && A.bUnpackedSpec != B.bUnpackedSpec)
+	{
+		return false;
+	}
+
 	if (!CanStackItem(A.ItemData))
 	{
 		return A.ClipAmmo == B.ClipAmmo && FMath::IsNearlyEqual(A.Condition, B.Condition, 0.01f);
 	}
 
 	return true;
+}
+
+bool UProtoInventoryComponent::IsSpecItem(UProtoItemData* ItemData)
+{
+	const UProtoCollectibleData* CollectibleData = Cast<UProtoCollectibleData>(ItemData);
+	return IsValid(CollectibleData) && CollectibleData->CollectibleItemType == EProtoCollectibleItemType::Spec;
 }
 
 int32 UProtoInventoryComponent::GetDefaultClipAmmo(UProtoItemData* ItemData)

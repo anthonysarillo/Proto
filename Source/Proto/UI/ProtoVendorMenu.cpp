@@ -31,6 +31,11 @@ bool VendorEntriesMatch(const FProtoInventoryEntry& A, const FProtoInventoryEntr
 		return false;
 	}
 
+	if (A.bUnpackedSpec != B.bUnpackedSpec)
+	{
+		return false;
+	}
+
 	if (A.ClipAmmo != B.ClipAmmo)
 	{
 		return false;
@@ -242,6 +247,7 @@ void UProtoVendorMenu::RefreshVendor()
 		{
 			if (IsValid(InventoryEntry.ItemData)
 				&& InventoryEntry.ItemData->bShowInInventoryMenu
+				&& (!IsValid(PlayerInventory) || PlayerInventory->CanTransferInventoryEntry(InventoryEntry))
 				&& InventoryEntry.Quantity > 0)
 			{
 				AddEntryToScrollBox(PlayerItemScrollBox, InventoryEntry, true, CalculateSellPrice(InventoryEntry));
@@ -580,7 +586,7 @@ bool UProtoVendorMenu::TryStageBuyItem(const FProtoInventoryEntry& InventoryEntr
 {
 	UProtoInventoryComponent* VendorInventory = GetVendorInventory();
 	UProtoInventoryComponent* PlayerInventory = GetPlayerInventory();
-	if (!IsValid(VendorInventory) || !IsValid(PlayerInventory) || !IsValid(InventoryEntry.ItemData))
+	if (!IsValid(VendorInventory) || !IsValid(PlayerInventory) || !PlayerInventory->CanTransferInventoryEntry(InventoryEntry))
 	{
 		return false;
 	}
@@ -600,7 +606,7 @@ bool UProtoVendorMenu::TryStageSellItem(const FProtoInventoryEntry& InventoryEnt
 {
 	UProtoInventoryComponent* VendorInventory = GetVendorInventory();
 	UProtoInventoryComponent* PlayerInventory = GetPlayerInventory();
-	if (!IsValid(VendorInventory) || !IsValid(PlayerInventory) || !IsValid(InventoryEntry.ItemData))
+	if (!IsValid(VendorInventory) || !IsValid(PlayerInventory) || !PlayerInventory->CanTransferInventoryEntry(InventoryEntry))
 	{
 		return false;
 	}

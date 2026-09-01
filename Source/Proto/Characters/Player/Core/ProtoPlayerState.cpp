@@ -10,6 +10,7 @@
 #include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 #include "Characters/Player/Components/ProtoChallengeComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
+#include "Characters/Player/Components/ProtoCraftingComponent.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Characters/Player/Components/ProtoHonorComponent.h"
@@ -35,6 +36,7 @@ AProtoPlayerState::AProtoPlayerState()
 	RespectComponent = CreateDefaultSubobject<UProtoRespectComponent>("RespectComponent");
 	EventComponent = CreateDefaultSubobject<UProtoEventComponent>("EventComponent");
 	TribeComponent = CreateDefaultSubobject<UProtoTribeComponent>("TribeComponent");
+	CraftingComponent = CreateDefaultSubobject<UProtoCraftingComponent>("CraftingComponent");
 }
 
 void AProtoPlayerState::BeginPlay()
@@ -70,6 +72,11 @@ void AProtoPlayerState::BeginPlay()
 	if (IsValid(TribeComponent))
 	{
 		TribeComponent->InitializeTribeDependencies(HonorComponent, RespectComponent);
+	}
+
+	if (IsValid(CraftingComponent))
+	{
+		CraftingComponent->InitializeCraftingDependencies(HumanComponent, TalentComponent);
 	}
 
 	if (IsValid(HumanComponent))

@@ -8,6 +8,7 @@
 #include "ProtoCollectibleData.generated.h"
 
 class USoundBase;
+class UProtoCraftingSpecData;
 
 UCLASS(BlueprintType)
 class PROTO_API UProtoCollectibleData : public UProtoItemData
@@ -30,6 +31,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Collectible|Audio")
 	TObjectPtr<USoundBase> AudioLogSound = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Collectible|Spec")
+	TObjectPtr<UProtoCraftingSpecData> CraftingSpecData = nullptr;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Collectible")
 	bool IsReadable() const;

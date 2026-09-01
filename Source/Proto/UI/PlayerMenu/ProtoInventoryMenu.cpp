@@ -3,11 +3,15 @@
 #include "UI/PlayerMenu/ProtoInventoryMenu.h"
 
 #include "Characters/Components/ProtoEquipmentComponent.h"
+#include "Characters/Player/Components/ProtoCraftingComponent.h"
+#include "Characters/Player/Core/ProtoPlayerController.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Components/TextBlock.h"
+#include "Data/Crafting/ProtoCraftingSpecData.h"
 #include "Data/Items/ProtoCollectibleData.h"
 #include "Data/Items/ProtoArmorData.h"
 #include "Data/Items/ProtoItemData.h"
@@ -21,6 +25,7 @@
 #include "UI/Popups/ProtoQuickSlotPopup.h"
 #include "UI/Popups/ProtoReadablePopup.h"
 #include "UI/Popups/ProtoRepairSourcePopup.h"
+#include "UI/Popups/ProtoUnpackSpecPopup.h"
 #include "Kismet/GameplayStatics.h"
 
 void UProtoInventoryMenu::NativeOnInitialized()
@@ -81,6 +86,12 @@ void UProtoInventoryMenu::NativeDestruct()
 	{
 		ActiveRepairSourcePopup->RemoveFromParent();
 		ActiveRepairSourcePopup = nullptr;
+	}
+
+	if (IsValid(ActiveUnpackSpecPopup))
+	{
+		ActiveUnpackSpecPopup->RemoveFromParent();
+		ActiveUnpackSpecPopup = nullptr;
 	}
 
 	Super::NativeDestruct();
@@ -263,7 +274,12 @@ void UProtoInventoryMenu::RefreshSelectedItemInfo()
 
 	if (IsValid(SelectedItemDescriptionText))
 	{
-		if (const UProtoProvisionData* ProvisionData = Cast<UProtoProvisionData>(ItemData))
+		if (const UProtoCollectibleData* CollectibleData = Cast<UProtoCollectibleData>(ItemData);
+			IsValid(CollectibleData) && CollectibleData->CollectibleItemType == EProtoCollectibleItemType::Spec)
+		{
+			SelectedItemDescriptionText->SetText(MakeSpecDescriptionText(CollectibleData, SelectedInventoryEntry.bUnpackedSpec));
+		}
+		else if (const UProtoProvisionData* ProvisionData = Cast<UProtoProvisionData>(ItemData))
 		{
 			const FText UseEffectText = ProvisionData->MakeUseEffectText();
 			if (!ItemData->Description.IsEmpty() && !UseEffectText.IsEmpty())
@@ -362,7 +378,7 @@ void UProtoInventoryMenu::DropPendingInventoryEntry()
 		}
 	}
 
-	InventoryComponent->DropItem(PendingDropInventoryEntry.ItemData, PendingDropQuantity);
+	InventoryComponent->DropInventoryEntry(PendingDropInventoryEntry, PendingDropQuantity);
 	PendingDropInventoryEntry = FProtoInventoryEntry();
 	PendingDropQuantity = 1;
 }
@@ -541,6 +557,118 @@ void UProtoInventoryMenu::ShowReadablePopup(UProtoCollectibleData* CollectibleDa
 		: CollectibleData->DisplayName;
 	ActiveReadablePopup->ConfigureReadable(TitleText, CollectibleData->ReadableBody);
 	ActiveReadablePopup->AddToViewport(100);
+}
+
+void UProtoInventoryMenu::ShowUnpackSpecPopup(FProtoInventoryEntry InventoryEntry)
+{
+	UProtoCollectibleData* CollectibleData = Cast<UProtoCollectibleData>(InventoryEntry.ItemData);
+	if (!IsValid(CollectibleData)
+		|| CollectibleData->CollectibleItemType != EProtoCollectibleItemType::Spec
+		|| InventoryEntry.bUnpackedSpec)
+	{
+		return;
+	}
+
+	if (!UnpackSpecPopupClass)
+	{
+		TryUnpackSpecInventoryEntry(InventoryEntry);
+		return;
+	}
+
+	if (IsValid(ActiveUnpackSpecPopup))
+	{
+		ActiveUnpackSpecPopup->RemoveFromParent();
+	}
+
+	PendingUnpackSpecInventoryEntry = InventoryEntry;
+	ActiveUnpackSpecPopup = CreateWidget<UProtoUnpackSpecPopup>(GetOwningPlayer(), UnpackSpecPopupClass);
+	if (!IsValid(ActiveUnpackSpecPopup))
+	{
+		PendingUnpackSpecInventoryEntry = FProtoInventoryEntry();
+		return;
+	}
+
+	ActiveUnpackSpecPopup->ConfigurePopup(CollectibleData->DisplayName);
+	ActiveUnpackSpecPopup->OnUnpackSelected.AddUniqueDynamic(this, &ThisClass::HandleUnpackSpecConfirmed);
+	ActiveUnpackSpecPopup->OnCanceledSelected.AddUniqueDynamic(this, &ThisClass::HandleUnpackSpecCanceled);
+	ActiveUnpackSpecPopup->AddToViewport(100);
+}
+
+bool UProtoInventoryMenu::TryUnpackSpecInventoryEntry(const FProtoInventoryEntry& InventoryEntry)
+{
+	UProtoCollectibleData* CollectibleData = Cast<UProtoCollectibleData>(InventoryEntry.ItemData);
+	if (!IsValid(InventoryComponent)
+		|| !IsValid(CollectibleData)
+		|| CollectibleData->CollectibleItemType != EProtoCollectibleItemType::Spec
+		|| !IsValid(CollectibleData->CraftingSpecData.Get()))
+	{
+		return false;
+	}
+
+	UProtoCraftingComponent* CraftingComponent = GetCraftingComponent();
+	if (!IsValid(CraftingComponent))
+	{
+		return false;
+	}
+
+	FText FailureReason;
+	if (!CraftingComponent->CanUnlockSpec(CollectibleData->CraftingSpecData, FailureReason))
+	{
+		if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(GetOwningPlayer()))
+		{
+			ProtoPlayerController->QueueGameplayPopupMessage(FailureReason);
+		}
+		return false;
+	}
+
+	if (!InventoryComponent->UnpackSpec(CollectibleData))
+	{
+		if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(GetOwningPlayer()))
+		{
+			ProtoPlayerController->QueueGameplayPopupMessage(NSLOCTEXT("ProtoInventoryMenu", "SpecAlreadyUnpacked", "Spec already unpacked."));
+		}
+		return false;
+	}
+
+	CraftingComponent->UnlockSpec(CollectibleData->CraftingSpecData);
+	ResetSelectedItemToEquipped();
+	RefreshInventory();
+	return true;
+}
+
+UProtoCraftingComponent* UProtoInventoryMenu::GetCraftingComponent() const
+{
+	AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(GetOwningPlayer());
+	AProtoPlayerState* ProtoPlayerState = IsValid(ProtoPlayerController)
+		? ProtoPlayerController->GetPlayerState<AProtoPlayerState>()
+		: nullptr;
+
+	return IsValid(ProtoPlayerState) ? ProtoPlayerState->GetCraftingComponent() : nullptr;
+}
+
+FText UProtoInventoryMenu::MakeSpecDescriptionText(const UProtoCollectibleData* CollectibleData, bool bUnpackedSpec) const
+{
+	if (!IsValid(CollectibleData))
+	{
+		return FText::GetEmpty();
+	}
+
+	if (!bUnpackedSpec)
+	{
+		if (IsValid(CollectibleData->CraftingSpecData.Get()) && !CollectibleData->CraftingSpecData->PackagedDescription.IsEmpty())
+		{
+			return CollectibleData->CraftingSpecData->PackagedDescription;
+		}
+
+		return NSLOCTEXT("ProtoInventoryMenu", "DefaultPackagedSpecDescription", "UNPACK this spec.");
+	}
+
+	if (IsValid(CollectibleData->CraftingSpecData.Get()))
+	{
+		return CollectibleData->CraftingSpecData->MakeRecipeText();
+	}
+
+	return CollectibleData->Description;
 }
 
 bool UProtoInventoryMenu::TryMendInventoryEntry(const FProtoInventoryEntry& InventoryEntry)
@@ -727,7 +855,10 @@ void UProtoInventoryMenu::HandleInventoryEntryClicked(FProtoInventoryEntry Inven
 	}
 	else if (UProtoCollectibleData* CollectibleData = Cast<UProtoCollectibleData>(InventoryEntry.ItemData))
 	{
-		ShowReadablePopup(CollectibleData);
+		if (CollectibleData->CollectibleItemType != EProtoCollectibleItemType::Spec)
+		{
+			ShowReadablePopup(CollectibleData);
+		}
 	}
 
 	if (IsValid(InventoryEntry.ItemData))
@@ -738,7 +869,19 @@ void UProtoInventoryMenu::HandleInventoryEntryClicked(FProtoInventoryEntry Inven
 
 void UProtoInventoryMenu::HandleInventoryEntryRightClicked(FProtoInventoryEntry InventoryEntry)
 {
-	if (!IsValid(InventoryEntry.ItemData) || !InventoryEntry.ItemData->bCanDrop)
+	if (!IsValid(InventoryEntry.ItemData))
+	{
+		return;
+	}
+
+	if (UProtoCollectibleData* CollectibleData = Cast<UProtoCollectibleData>(InventoryEntry.ItemData);
+		IsValid(CollectibleData) && CollectibleData->CollectibleItemType == EProtoCollectibleItemType::Spec)
+	{
+		ShowUnpackSpecPopup(InventoryEntry);
+		return;
+	}
+
+	if (!IsValid(InventoryComponent) || !InventoryComponent->CanDropInventoryEntry(InventoryEntry))
 	{
 		return;
 	}
@@ -850,4 +993,17 @@ void UProtoInventoryMenu::HandleQuickSlotCanceled()
 {
 	PendingQuickSlotInventoryEntry = FProtoInventoryEntry();
 	ActiveQuickSlotPopup = nullptr;
+}
+
+void UProtoInventoryMenu::HandleUnpackSpecConfirmed()
+{
+	TryUnpackSpecInventoryEntry(PendingUnpackSpecInventoryEntry);
+	PendingUnpackSpecInventoryEntry = FProtoInventoryEntry();
+	ActiveUnpackSpecPopup = nullptr;
+}
+
+void UProtoInventoryMenu::HandleUnpackSpecCanceled()
+{
+	PendingUnpackSpecInventoryEntry = FProtoInventoryEntry();
+	ActiveUnpackSpecPopup = nullptr;
 }
