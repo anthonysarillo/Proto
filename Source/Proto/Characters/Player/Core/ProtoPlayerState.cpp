@@ -187,9 +187,12 @@ void AProtoPlayerState::RefreshPlayerDerivedStats()
 			const float PerkDamageThreshold = IsValid(PerkComponent)
 				? PerkComponent->GetDamageThresholdGranted() + PerkComponent->GetLowHealthDamageThresholdGranted(HealthPercent)
 				: 0.f;
+			const float PerkDamageResistance = IsValid(PerkComponent)
+				? PerkComponent->GetDamageResistanceGranted()
+				: 0.f;
 			AbilitySystemComponent->SetNumericAttributeBase(
 				UProtoAttributeSet::GetDamageResistanceAttribute(),
-				FMath::Clamp(ArmorDamageResistance, 0.f, 0.8f));
+				FMath::Clamp(ArmorDamageResistance + PerkDamageResistance, 0.f, 0.8f));
 			AbilitySystemComponent->SetNumericAttributeBase(
 				UProtoAttributeSet::GetDamageThresholdAttribute(),
 				FMath::Max(0.f, ArmorDamageThreshold + PerkDamageThreshold));

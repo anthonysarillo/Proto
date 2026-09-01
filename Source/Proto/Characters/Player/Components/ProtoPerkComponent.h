@@ -137,6 +137,9 @@ public:
 	float GetReadyHolsterMontagePlayRateMultiplier() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetAttackRateMultiplier(const UProtoWeaponData* WeaponData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	int32 GetBonusTalentPointsOnLevelUp() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
@@ -188,6 +191,12 @@ public:
 	int32 GetWeaponMuscleRequirementReduction() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	int32 GetLockpickAttemptBonus() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetStopMovementOnHitSeconds(const UProtoWeaponData* WeaponData) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetBlockedTargetDamageMultiplier(const UProtoWeaponData* WeaponData) const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
@@ -195,6 +204,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetDamageThresholdGranted() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
+	float GetDamageResistanceGranted() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Perk|Modifiers")
 	float GetDamageThresholdBonusAgainstWeapon(const UProtoWeaponData* WeaponData) const;
@@ -276,7 +288,10 @@ private:
 	void SyncPerkModifiers();
 	void ApplyPerkModifierDelta(UProtoPerkData* PerkData, int32 RankDelta);
 	void GrantPerkPurchaseItems(const UProtoPerkData* PerkData) const;
+	void GrantAllSpecItems() const;
+	void RevealAllLocations() const;
 	UProtoInventoryComponent* GetOwnerInventoryComponent() const;
+	class UProtoLocationComponent* GetOwnerLocationComponent() const;
 	float GetStackedGameplayMultiplier(float FProtoPerkGameplayModifierData::* MultiplierMember) const;
 	UAbilitySystemComponent* GetOwnerAbilitySystemComponent() const;
 	void SyncPerkGameplayEffects();

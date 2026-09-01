@@ -640,6 +640,22 @@ void AProtoNonPlayerController::SetBehaviorBrainPaused(bool bPaused)
 	}
 }
 
+void AProtoNonPlayerController::StopBehaviorMovementForSeconds(float StopSeconds)
+{
+	UWorld* World = GetWorld();
+	if (!IsValid(World) || StopSeconds <= 0.f)
+	{
+		return;
+	}
+
+	MovementStoppedUntilTime = FMath::Max(MovementStoppedUntilTime, World->GetTimeSeconds() + StopSeconds);
+	StopMovement();
+	ClearCachedMoveCommand();
+	UE_LOG(LogTemp, Log, TEXT("NonPlayer movement stopped: %s Seconds=%.2f."),
+		*GetNameSafe(GetPawn()),
+		StopSeconds);
+}
+
 void AProtoNonPlayerController::HandleBehaviorBrainTimer()
 {
 	UpdateBehaviorBrain(FMath::Max(0.05f, FMath::Min(BehaviorThinkInterval, 0.25f)));
@@ -694,6 +710,12 @@ void AProtoNonPlayerController::UpdateBehaviorBrain(float DeltaTime)
 	else if (IsValidBehaviorTarget(TargetCharacter) && (HasRecentSightMemory() || SearchStartTime >= 0.f))
 	{
 		SetBehaviorState(EProtoNonPlayerBehaviorState::Searching);
+		if (IsBehaviorMovementStopped())
+		{
+			StopMovement();
+			ClearCachedMoveCommand();
+			return;
+		}
 		if (!SearchLastKnownTargetLocation())
 		{
 			StopMovement();
@@ -785,6 +807,23 @@ void AProtoNonPlayerController::HandleBehaviorTarget(AProtoCharacter* TargetChar
 
 	SetFocus(TargetCharacter, EAIFocusPriority::Gameplay);
 
+	if (IsBehaviorMovementStopped())
+	{
+		StopMovement();
+		ClearCachedMoveCommand();
+		if (ShouldAttackActor(TargetCharacter) && IsTargetInAttackRange(TargetCharacter))
+		{
+			if (TryAttackTarget(TargetCharacter))
+			{
+				SetBehaviorState(EProtoNonPlayerBehaviorState::Attacking);
+				return;
+			}
+		}
+
+		SetBehaviorState(EProtoNonPlayerBehaviorState::HoldingDistance);
+		return;
+	}
+
 	if (IsForcedFleeActive())
 	{
 		SetBehaviorState(EProtoNonPlayerBehaviorState::Fleeing);
@@ -851,6 +890,11 @@ void AProtoNonPlayerController::HandleBehaviorTarget(AProtoCharacter* TargetChar
 bool AProtoNonPlayerController::IsForcedFleeActive() const
 {
 	return GetWorld() && GetWorld()->GetTimeSeconds() < ForcedFleeEndTime;
+}
+
+bool AProtoNonPlayerController::IsBehaviorMovementStopped() const
+{
+	return GetWorld() && GetWorld()->GetTimeSeconds() < MovementStoppedUntilTime;
 }
 
 void AProtoNonPlayerController::SetBehaviorState(EProtoNonPlayerBehaviorState NewBehaviorState)

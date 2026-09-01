@@ -49,6 +49,11 @@ TArray<FText> UProtoPerkData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidReadyHolsterMultiplier", "ReadyHolsterMontagePlayRateMultiplier cannot be negative."));
 	}
 
+	if (GameplayModifierPerRank.AttackRateMultiplier < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidAttackRateMultiplier", "AttackRateMultiplier cannot be negative."));
+	}
+
 	if (GameplayModifierPerRank.ThrowableExplosiveVelocityMultiplier < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidThrowableVelocityMultiplier", "ThrowableExplosiveVelocityMultiplier cannot be negative."));
@@ -109,6 +114,16 @@ TArray<FText> UProtoPerkData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidSpecializedTalentBonus", "SpecializedTalentBonus cannot be negative."));
 	}
 
+	if (GameplayModifierPerRank.LockpickAttemptBonus < 0)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidLockpickAttemptBonus", "LockpickAttemptBonus cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.StopMovementOnHitSeconds < 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidStopMovementOnHitSeconds", "StopMovementOnHitSeconds cannot be negative."));
+	}
+
 	if (GameplayModifierPerRank.BlockedTargetDamageMultiplier < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidBlockedTargetDamageMultiplier", "BlockedTargetDamageMultiplier cannot be negative."));
@@ -137,6 +152,11 @@ TArray<FText> UProtoPerkData::ValidateData() const
 	if (GameplayModifierPerRank.DamageThresholdGranted < 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidDamageThresholdGranted", "DamageThresholdGranted cannot be negative."));
+	}
+
+	if (GameplayModifierPerRank.DamageResistanceGranted < 0.f || GameplayModifierPerRank.DamageResistanceGranted > 0.8f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoPerkData", "InvalidDamageResistanceGranted", "DamageResistanceGranted must be between 0 and 0.8."));
 	}
 
 	if (GameplayModifierPerRank.DamageThresholdBonusAgainstWeaponTypes < 0.f)

@@ -536,6 +536,20 @@ namespace
 			}
 		}
 
+		if (IsValid(SourceCharacter) && IsValid(TargetCharacter) && IsValid(WeaponData) && WeaponData->WeaponItemType == EProtoWeaponItemType::Unarmed)
+		{
+			const AProtoPlayerState* SourcePlayerState = SourceCharacter->GetPlayerState<AProtoPlayerState>();
+			const UProtoPerkComponent* SourcePerkComponent = IsValid(SourcePlayerState) ? SourcePlayerState->GetPerkComponent() : nullptr;
+			const float StopMovementSeconds = IsValid(SourcePerkComponent) ? SourcePerkComponent->GetStopMovementOnHitSeconds(WeaponData) : 0.f;
+			if (StopMovementSeconds > 0.f)
+			{
+				if (AProtoNonPlayerController* TargetNonPlayerController = Cast<AProtoNonPlayerController>(TargetCharacter->GetController()))
+				{
+					TargetNonPlayerController->StopBehaviorMovementForSeconds(StopMovementSeconds);
+				}
+			}
+		}
+
 		if (IsValid(SourceCharacter) && IsValid(TargetCharacter))
 		{
 			if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(SourceCharacter->GetController()))

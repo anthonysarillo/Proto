@@ -6,14 +6,20 @@
 #include "Characters/ProtoCharacter.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Characters/Player/Components/ProtoLocationComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Components/ProtoTalentComponent.h"
+#include "Characters/Player/ProtoPlayer.h"
+#include "AssetRegistry/AssetRegistryModule.h"
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Attributes/ProtoTalentData.h"
+#include "Data/Items/ProtoCollectibleData.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/Locations/ProtoLocationData.h"
 #include "Data/Items/ProtoProvisionData.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "GameFramework/PlayerState.h"
+#include "Modules/ModuleManager.h"
 
 UProtoPerkComponent::UProtoPerkComponent()
 {
@@ -127,6 +133,14 @@ bool UProtoPerkComponent::GrantPerkRank(UProtoPerkData* PerkData)
 	Perks[PerkIndex].PurchasedRank = FMath::Clamp(Perks[PerkIndex].PurchasedRank + 1, 0, MaxRanks);
 	AvailableHumanAttributePoints += FMath::Max(0, Perks[PerkIndex].PerkData->GameplayModifierPerRank.HumanAttributePointsGranted);
 	GrantPerkPurchaseItems(Perks[PerkIndex].PerkData);
+	if (Perks[PerkIndex].PerkData->GameplayModifierPerRank.bGrantAllSpecsOnPurchase)
+	{
+		GrantAllSpecItems();
+	}
+	if (Perks[PerkIndex].PerkData->GameplayModifierPerRank.bRevealAllLocationsOnPurchase)
+	{
+		RevealAllLocations();
+	}
 	if (IsValid(ProgressionComponent))
 	{
 		ProgressionComponent->GrantLevels(FMath::Max(0, Perks[PerkIndex].PerkData->GameplayModifierPerRank.InstantLevelsGrantedOnPurchase));
@@ -401,6 +415,35 @@ float UProtoPerkComponent::GetReadyHolsterMontagePlayRateMultiplier() const
 	return GetStackedGameplayMultiplier(&FProtoPerkGameplayModifierData::ReadyHolsterMontagePlayRateMultiplier);
 }
 
+float UProtoPerkComponent::GetAttackRateMultiplier(const UProtoWeaponData* WeaponData) const
+{
+	if (!IsValid(WeaponData))
+	{
+		return 1.f;
+	}
+
+	float Multiplier = 1.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (!IsValid(Perk.PerkData) || Perk.PurchasedRank <= 0)
+		{
+			continue;
+		}
+
+		const FProtoPerkGameplayModifierData& ModifierData = Perk.PerkData->GameplayModifierPerRank;
+		if (!ModifierData.AttackRateModifierWeaponTypes.IsEmpty()
+			&& !ModifierData.AttackRateModifierWeaponTypes.Contains(WeaponData->WeaponItemType))
+		{
+			continue;
+		}
+
+		const float PerRankMultiplier = FMath::Max(0.f, ModifierData.AttackRateMultiplier);
+		Multiplier *= FMath::Pow(PerRankMultiplier, Perk.PurchasedRank);
+	}
+
+	return FMath::Max(0.01f, Multiplier);
+}
+
 int32 UProtoPerkComponent::GetBonusTalentPointsOnLevelUp() const
 {
 	int32 BonusTalentPoints = 0;
@@ -586,6 +629,45 @@ int32 UProtoPerkComponent::GetWeaponMuscleRequirementReduction() const
 	return FMath::Max(0, RequirementReduction);
 }
 
+int32 UProtoPerkComponent::GetLockpickAttemptBonus() const
+{
+	int32 AttemptBonus = 0;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (IsValid(Perk.PerkData) && Perk.PurchasedRank > 0)
+		{
+			AttemptBonus += FMath::Max(0, Perk.PerkData->GameplayModifierPerRank.LockpickAttemptBonus) * Perk.PurchasedRank;
+		}
+	}
+	return FMath::Max(0, AttemptBonus);
+}
+
+float UProtoPerkComponent::GetStopMovementOnHitSeconds(const UProtoWeaponData* WeaponData) const
+{
+	if (!IsValid(WeaponData))
+	{
+		return 0.f;
+	}
+
+	float StopSeconds = 0.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (!IsValid(Perk.PerkData) || Perk.PurchasedRank <= 0)
+		{
+			continue;
+		}
+
+		const FProtoPerkGameplayModifierData& ModifierData = Perk.PerkData->GameplayModifierPerRank;
+		if (!ModifierData.StopMovementOnHitWeaponTypes.Contains(WeaponData->WeaponItemType))
+		{
+			continue;
+		}
+
+		StopSeconds = FMath::Max(StopSeconds, ModifierData.StopMovementOnHitSeconds * Perk.PurchasedRank);
+	}
+	return FMath::Max(0.f, StopSeconds);
+}
+
 float UProtoPerkComponent::GetBlockedTargetDamageMultiplier(const UProtoWeaponData* WeaponData) const
 {
 	if (!IsValid(WeaponData))
@@ -654,6 +736,19 @@ float UProtoPerkComponent::GetDamageThresholdGranted() const
 		}
 	}
 	return FMath::Max(0.f, DamageThreshold);
+}
+
+float UProtoPerkComponent::GetDamageResistanceGranted() const
+{
+	float DamageResistance = 0.f;
+	for (const FProtoPerkState& Perk : Perks)
+	{
+		if (IsValid(Perk.PerkData) && Perk.PurchasedRank > 0)
+		{
+			DamageResistance += FMath::Max(0.f, Perk.PerkData->GameplayModifierPerRank.DamageResistanceGranted) * Perk.PurchasedRank;
+		}
+	}
+	return FMath::Clamp(DamageResistance, 0.f, 0.8f);
 }
 
 float UProtoPerkComponent::GetDamageThresholdBonusAgainstWeapon(const UProtoWeaponData* WeaponData) const
@@ -845,12 +940,63 @@ void UProtoPerkComponent::GrantPerkPurchaseItems(const UProtoPerkData* PerkData)
 	}
 }
 
+void UProtoPerkComponent::GrantAllSpecItems() const
+{
+	UProtoInventoryComponent* InventoryComponent = GetOwnerInventoryComponent();
+	if (!IsValid(InventoryComponent))
+	{
+		return;
+	}
+
+	FAssetRegistryModule& AssetRegistryModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry");
+	TArray<FAssetData> AssetDataList;
+	AssetRegistryModule.Get().GetAssetsByClass(UProtoCollectibleData::StaticClass()->GetClassPathName(), AssetDataList, true);
+
+	for (const FAssetData& AssetData : AssetDataList)
+	{
+		UProtoCollectibleData* CollectibleData = Cast<UProtoCollectibleData>(AssetData.GetAsset());
+		if (IsValid(CollectibleData) && CollectibleData->CollectibleItemType == EProtoCollectibleItemType::Spec)
+		{
+			InventoryComponent->AddItem(CollectibleData, 1);
+		}
+	}
+}
+
+void UProtoPerkComponent::RevealAllLocations() const
+{
+	UProtoLocationComponent* LocationComponent = GetOwnerLocationComponent();
+	if (!IsValid(LocationComponent))
+	{
+		return;
+	}
+
+	FAssetRegistryModule& AssetRegistryModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry");
+	TArray<FAssetData> AssetDataList;
+	AssetRegistryModule.Get().GetAssetsByClass(UProtoLocationData::StaticClass()->GetClassPathName(), AssetDataList, true);
+
+	for (const FAssetData& AssetData : AssetDataList)
+	{
+		UProtoLocationData* LocationData = Cast<UProtoLocationData>(AssetData.GetAsset());
+		if (IsValid(LocationData))
+		{
+			LocationComponent->MarkLocationDiscovered(LocationData, false);
+		}
+	}
+}
+
 UProtoInventoryComponent* UProtoPerkComponent::GetOwnerInventoryComponent() const
 {
 	const APlayerState* OwnerPlayerState = Cast<APlayerState>(GetOwner());
 	APawn* OwnerPawn = IsValid(OwnerPlayerState) ? OwnerPlayerState->GetPawn() : nullptr;
 	AProtoCharacter* OwnerCharacter = Cast<AProtoCharacter>(OwnerPawn);
 	return IsValid(OwnerCharacter) ? OwnerCharacter->GetInventoryComponent() : nullptr;
+}
+
+UProtoLocationComponent* UProtoPerkComponent::GetOwnerLocationComponent() const
+{
+	const APlayerState* OwnerPlayerState = Cast<APlayerState>(GetOwner());
+	AProtoPlayer* OwnerPlayer = IsValid(OwnerPlayerState) ? Cast<AProtoPlayer>(OwnerPlayerState->GetPawn()) : nullptr;
+	return IsValid(OwnerPlayer) ? OwnerPlayer->GetLocationComponent() : nullptr;
 }
 
 UAbilitySystemComponent* UProtoPerkComponent::GetOwnerAbilitySystemComponent() const

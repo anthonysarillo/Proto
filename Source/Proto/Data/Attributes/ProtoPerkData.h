@@ -80,6 +80,12 @@ struct FProtoPerkGameplayModifierData
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float ReadyHolsterMontagePlayRateMultiplier = 1.f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
+	TArray<EProtoWeaponItemType> AttackRateModifierWeaponTypes;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float AttackRateMultiplier = 1.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float ThrowableExplosiveVelocityMultiplier = 1.f;
 
@@ -125,6 +131,15 @@ struct FProtoPerkGameplayModifierData
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	int32 SpecializedTalentBonus = 15;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	int32 LockpickAttemptBonus = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
+	TArray<EProtoWeaponItemType> StopMovementOnHitWeaponTypes;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
+	float StopMovementOnHitSeconds = 0.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
 	TArray<EProtoWeaponItemType> BlockedTargetDamageWeaponTypes;
 
@@ -151,6 +166,9 @@ struct FProtoPerkGameplayModifierData
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0"))
 	float DamageThresholdGranted = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay", meta=(ClampMin="0", ClampMax="0.8"))
+	float DamageResistanceGranted = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
 	TArray<EProtoWeaponItemType> DamageThresholdBonusWeaponTypes;
@@ -184,6 +202,12 @@ struct FProtoPerkGameplayModifierData
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
 	TArray<TObjectPtr<UProtoItemData>> ItemsGrantedOnPurchase;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
+	bool bGrantAllSpecsOnPurchase = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Gameplay")
+	bool bRevealAllLocationsOnPurchase = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Perk|Conversation")
 	bool bEnablesConversationIntimidation = false;

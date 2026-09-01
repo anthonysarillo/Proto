@@ -31,7 +31,7 @@ void UProtoLockPopup::NativeOnInitialized()
 	}
 }
 
-void UProtoLockPopup::OpenLockPopup(const FText& NewLockName, const FText& NewDifficultyText, float NewSuccessToleranceDegrees)
+void UProtoLockPopup::OpenLockPopup(const FText& NewLockName, const FText& NewDifficultyText, float NewSuccessToleranceDegrees, int32 NewMaxAttempts)
 {
 	if (IsValid(LockNameText))
 	{
@@ -49,6 +49,7 @@ void UProtoLockPopup::OpenLockPopup(const FText& NewLockName, const FText& NewDi
 	}
 
 	SuccessToleranceDegrees = FMath::Clamp(NewSuccessToleranceDegrees, 1.f, 90.f);
+	AttemptsRemaining = FMath::Max(1, NewMaxAttempts);
 	PickAngle = 0.f;
 	TargetAngle = FMath::FRandRange(-80.f, 80.f);
 	RefreshLockVisuals();
@@ -78,9 +79,15 @@ void UProtoLockPopup::HandleAttemptClicked()
 		return;
 	}
 
+	--AttemptsRemaining;
 	if (IsValid(InstructionText))
 	{
 		InstructionText->SetText(FailedAttemptText);
+	}
+
+	if (AttemptsRemaining <= 0)
+	{
+		OnCanceled.Broadcast();
 	}
 }
 

@@ -67,6 +67,9 @@ public:
 	bool DiscoverLocation(UProtoLocationData* LocationData);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Location")
+	bool MarkLocationDiscovered(UProtoLocationData* LocationData, bool bSetAsCurrentLocation = false);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Location")
 	bool SetCurrentLocation(UProtoLocationData* LocationData);
 
 	UFUNCTION(BlueprintPure, Category="Proto|Location")

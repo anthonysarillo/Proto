@@ -53,6 +53,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Progression")
 	int32 GetExperienceRequiredForCurrentLevel() const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Progression")
+	int32 GetMaxPlayerLevel() const;
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Progression")
 	void AddExperience(int32 ExperienceAmount);
 
@@ -103,16 +106,10 @@ private:
 		21200,
 		23800,
 		26550,
-		29450,
-		32500,
-		35700,
-		39050,
-		42550,
-		46200
+		29450
 	};
 
 	void ProcessLevelUps();
 	void BroadcastProgressionChanged();
 	int32 GetExperienceRequiredForLevel(int32 Level) const;
-	int32 GetMaxPlayerLevel() const;
 };

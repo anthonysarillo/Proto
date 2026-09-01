@@ -73,6 +73,35 @@ bool UProtoLocationComponent::DiscoverLocation(UProtoLocationData* LocationData)
 	return true;
 }
 
+bool UProtoLocationComponent::MarkLocationDiscovered(UProtoLocationData* LocationData, bool bSetAsCurrentLocation)
+{
+	if (!IsValid(LocationData) || LocationData->LocationId.IsNone())
+	{
+		return false;
+	}
+
+	if (IsLocationDiscovered(LocationData))
+	{
+		if (bSetAsCurrentLocation)
+		{
+			SetCurrentLocation(LocationData);
+		}
+		return false;
+	}
+
+	FProtoDiscoveredLocation DiscoveredLocation;
+	DiscoveredLocation.LocationData = LocationData;
+	DiscoveredLocations.Add(DiscoveredLocation);
+
+	if (bSetAsCurrentLocation)
+	{
+		SetCurrentLocation(LocationData);
+	}
+
+	OnLocationsChanged.Broadcast();
+	return true;
+}
+
 bool UProtoLocationComponent::SetCurrentLocation(UProtoLocationData* LocationData)
 {
 	if (CurrentLocation == LocationData)

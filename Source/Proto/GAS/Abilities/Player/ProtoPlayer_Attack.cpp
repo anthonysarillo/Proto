@@ -5,7 +5,9 @@
 #include "AbilitySystemComponent.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/ProtoCharacter.h"
+#include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/ProtoPlayer.h"
+#include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Combat/ProtoDamageFunctionLibrary.h"
 #include "Data/Items/ProtoWeaponData.h"
 #include "DrawDebugHelpers.h"
@@ -217,7 +219,16 @@ bool UProtoPlayer_Attack::IsAttackRateReady(const AProtoPlayer* AttackingPlayer,
 		return true;
 	}
 
-	const float SecondsPerAttack = WeaponData->GetSecondsPerAttack();
+	float AttackRateMultiplier = 1.f;
+	if (const AProtoPlayerState* ProtoPlayerState = AttackingPlayer->GetPlayerState<AProtoPlayerState>())
+	{
+		if (const UProtoPerkComponent* PerkComponent = ProtoPlayerState->GetPerkComponent())
+		{
+			AttackRateMultiplier = PerkComponent->GetAttackRateMultiplier(WeaponData);
+		}
+	}
+
+	const float SecondsPerAttack = WeaponData->GetSecondsPerAttack() / FMath::Max(0.01f, AttackRateMultiplier);
 	return SecondsPerAttack <= 0.f || World->GetTimeSeconds() - LastAttackTime >= SecondsPerAttack;
 }
 

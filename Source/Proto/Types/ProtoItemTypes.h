@@ -122,5 +122,6 @@ enum class EProtoCollectibleItemType : uint8
 	Note,
 	Audio,
 	Disc,
-	QuestItem
+	QuestItem,
+	Spec
 };

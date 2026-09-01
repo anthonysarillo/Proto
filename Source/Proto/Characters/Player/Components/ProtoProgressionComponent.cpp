@@ -12,6 +12,11 @@ UProtoProgressionComponent::UProtoProgressionComponent()
 
 int32 UProtoProgressionComponent::GetExperienceToNextLevel() const
 {
+	if (PlayerLevel >= GetMaxPlayerLevel())
+	{
+		return GetExperienceRequiredForCurrentLevel();
+	}
+
 	return GetExperienceRequiredForLevel(PlayerLevel + 1);
 }
 
@@ -49,6 +54,10 @@ void UProtoProgressionComponent::GrantLevels(int32 LevelCount)
 	const int32 OldLevel = PlayerLevel;
 	PlayerLevel = FMath::Clamp(PlayerLevel + LevelCount, 1, GetMaxPlayerLevel());
 	TotalExperience = FMath::Max(TotalExperience, GetExperienceRequiredForLevel(PlayerLevel));
+	if (PlayerLevel >= GetMaxPlayerLevel())
+	{
+		TotalExperience = FMath::Min(TotalExperience, GetExperienceRequiredForLevel(GetMaxPlayerLevel()));
+	}
 	CurrentExperience = TotalExperience;
 
 	if (OldLevel != PlayerLevel)
@@ -83,6 +92,11 @@ void UProtoProgressionComponent::SetProgressionState(int32 NewPlayerLevel, int32
 	PlayerLevel = FMath::Clamp(NewPlayerLevel, 1, GetMaxPlayerLevel());
 	CurrentExperience = FMath::Max(0, NewCurrentExperience);
 	TotalExperience = FMath::Max(0, NewTotalExperience);
+	if (PlayerLevel >= GetMaxPlayerLevel())
+	{
+		TotalExperience = FMath::Min(TotalExperience, GetExperienceRequiredForLevel(GetMaxPlayerLevel()));
+		CurrentExperience = FMath::Min(CurrentExperience, TotalExperience);
+	}
 
 	ProcessLevelUps();
 
@@ -117,6 +131,11 @@ void UProtoProgressionComponent::ProcessLevelUps()
 	}
 
 	CurrentExperience = TotalExperience;
+	if (PlayerLevel >= GetMaxPlayerLevel())
+	{
+		TotalExperience = FMath::Min(TotalExperience, GetExperienceRequiredForLevel(GetMaxPlayerLevel()));
+		CurrentExperience = TotalExperience;
+	}
 
 	if (OldLevel != PlayerLevel)
 	{

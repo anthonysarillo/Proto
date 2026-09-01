@@ -22,7 +22,7 @@ public:
 	virtual void NativeOnInitialized() override;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Lock")
-	void OpenLockPopup(const FText& NewLockName, const FText& NewDifficultyText, float NewSuccessToleranceDegrees = 12.f);
+	void OpenLockPopup(const FText& NewLockName, const FText& NewDifficultyText, float NewSuccessToleranceDegrees = 12.f, int32 NewMaxAttempts = 1);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Lock")
 	void SetPickAngle(float NewPickAngle);
@@ -75,6 +75,7 @@ private:
 
 	float PickAngle = 0.f;
 	float TargetAngle = 0.f;
+	int32 AttemptsRemaining = 1;
 
 	UFUNCTION()
 	void HandleRotateLeftClicked();

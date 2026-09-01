@@ -12,6 +12,7 @@
 #include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Characters/Player/Components/ProtoPlayerCameraComponent.h"
+#include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Characters/Player/Components/ProtoProgressionComponent.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Player/ProtoPlayer.h"
@@ -1219,7 +1220,10 @@ void AProtoPlayerController::ShowLockPopup(UProtoAccessComponent* AccessComponen
 		LockName = FText::FromString(AccessComponent->GetOwner()->GetName());
 	}
 
-	LockPopup->OpenLockPopup(LockName, AccessComponent->GetLockDifficultyText());
+	const AProtoPlayerState* ProtoPlayerState = GetPlayerState<AProtoPlayerState>();
+	const UProtoPerkComponent* PerkComponent = IsValid(ProtoPlayerState) ? ProtoPlayerState->GetPerkComponent() : nullptr;
+	const int32 MaxLockAttempts = 1 + (IsValid(PerkComponent) ? PerkComponent->GetLockpickAttemptBonus() : 0);
+	LockPopup->OpenLockPopup(LockName, AccessComponent->GetLockDifficultyText(), 12.f, MaxLockAttempts);
 	LockPopup->SetVisibility(ESlateVisibility::Visible);
 	bIsLockPopupVisible = true;
 	HidePlayerDisplay();
