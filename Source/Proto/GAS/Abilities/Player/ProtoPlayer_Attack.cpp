@@ -45,8 +45,14 @@ bool UProtoPlayer_Attack::CanActivateAbility(
 
 	const UProtoEquipmentComponent* EquipmentComponent = AttackingPlayer->GetEquipmentComponent();
 	UProtoWeaponData* WeaponData = GetWeaponData(AttackingPlayer);
+	const bool bUsesThrowAbility = IsValid(WeaponData)
+		&& WeaponData->WeaponItemType == EProtoWeaponItemType::Explosive
+		&& (WeaponData->ExplosiveWeaponItemType == EProtoExplosiveWeaponItemType::Thrown
+			|| WeaponData->ExplosiveWeaponItemType == EProtoExplosiveWeaponItemType::Placed);
+
 	return IsValid(WeaponData)
 		&& IsValid(EquipmentComponent)
+		&& !bUsesThrowAbility
 		&& IsAttackRateReady(AttackingPlayer, WeaponData);
 }
 

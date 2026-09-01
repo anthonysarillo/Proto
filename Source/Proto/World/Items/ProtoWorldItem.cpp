@@ -232,10 +232,20 @@ void AProtoWorldItem::ApplyWorldItemSaveData(const FProtoSavedWorldItemActorStat
 
 void AProtoWorldItem::EnableDroppedPhysics(const FVector& DropImpulse)
 {
-	ApplyWorldItemPhysics(DropImpulse);
+	ApplyWorldItemPhysicsInternal(DropImpulse, FVector::ZeroVector);
+}
+
+void AProtoWorldItem::LaunchPhysics(const FVector& LaunchVelocity)
+{
+	ApplyWorldItemPhysicsInternal(FVector::ZeroVector, LaunchVelocity);
 }
 
 void AProtoWorldItem::ApplyWorldItemPhysics(const FVector& OptionalImpulse)
+{
+	ApplyWorldItemPhysicsInternal(OptionalImpulse, FVector::ZeroVector);
+}
+
+void AProtoWorldItem::ApplyWorldItemPhysicsInternal(const FVector& OptionalImpulse, const FVector& OptionalLaunchVelocity)
 {
 	if (!IsValid(ItemMesh) || !IsValid(ItemMesh->GetStaticMesh()))
 	{
@@ -278,6 +288,11 @@ void AProtoWorldItem::ApplyWorldItemPhysics(const FVector& OptionalImpulse)
 	if (bSimulatePhysics && !OptionalImpulse.IsNearlyZero())
 	{
 		ItemMesh->AddImpulse(OptionalImpulse, NAME_None, true);
+	}
+
+	if (bSimulatePhysics && !OptionalLaunchVelocity.IsNearlyZero())
+	{
+		ItemMesh->SetPhysicsLinearVelocity(OptionalLaunchVelocity, false);
 	}
 }
 

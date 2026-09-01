@@ -64,6 +64,21 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Explosive", meta=(ClampMin="0"))
 	float AreaOfEffectRadius = 0.f;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Explosive|Throw", meta=(ClampMin="0", Units="cm/s"))
+	float ThrowVelocity = 1400.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Explosive|Throw", meta=(ClampMin="0", Units="cm/s"))
+	float ThrowUpwardVelocity = 350.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Explosive|Throw", meta=(ClampMin="0", Units="cm"))
+	float ThrowSpawnDistance = 80.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Explosive|Throw", meta=(ClampMin="0.05"))
+	float ThrowPreviewDuration = 1.5f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Explosive|Throw", meta=(ClampMin="0.01"))
+	float ThrowPreviewStepTime = 0.05f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Ammo")
 	EProtoAmmoItemType AmmoItemType = EProtoAmmoItemType::None;
 

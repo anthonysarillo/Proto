@@ -3,6 +3,7 @@
 #include "Data/Items/ProtoWeaponData.h"
 
 #include "Data/Attributes/ProtoTalentData.h"
+#include "World/Items/ProtoWorldItem.h"
 
 UProtoWeaponData::UProtoWeaponData()
 {
@@ -142,6 +143,21 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 	if (WeaponItemType == EProtoWeaponItemType::Explosive && AreaOfEffectRadius <= 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingAreaOfEffectRadius", "AreaOfEffectRadius is 0 for explosive weapon."));
+	}
+
+	if (WeaponItemType == EProtoWeaponItemType::Explosive
+		&& ExplosiveWeaponItemType == EProtoExplosiveWeaponItemType::Thrown
+		&& ThrowVelocity <= 0.f)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingThrowVelocity", "Thrown explosive weapons should have ThrowVelocity greater than 0."));
+	}
+
+	if (WeaponItemType == EProtoWeaponItemType::Explosive
+		&& ExplosiveWeaponItemType == EProtoExplosiveWeaponItemType::Thrown
+		&& !WorldItemClass
+		&& !IsValid(WorldMesh))
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingThrownExplosiveWorldVisual", "Thrown explosive weapons should have a WorldItemClass or WorldMesh."));
 	}
 
 	if (RequiredTalentValue > 0 && RequiredTalentId == NAME_None)

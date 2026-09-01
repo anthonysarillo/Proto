@@ -37,6 +37,9 @@ public:
 	void EnableDroppedPhysics(const FVector& DropImpulse);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem|Physics")
+	void LaunchPhysics(const FVector& LaunchVelocity);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem|Physics")
 	void ApplyWorldItemPhysics(const FVector& OptionalImpulse);
 
 	UFUNCTION(BlueprintPure, Category="Proto|WorldItem")
@@ -163,4 +166,6 @@ private:
 
 	UFUNCTION()
 	void HandleContacted(UProtoContactableComponent* ContactedComponent, AActor* ContactingActor);
+
+	void ApplyWorldItemPhysicsInternal(const FVector& OptionalImpulse, const FVector& OptionalLaunchVelocity);
 };

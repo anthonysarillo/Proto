@@ -23,6 +23,7 @@
 #include "AbilitySystemComponent.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
+#include "DrawDebugHelpers.h"
 
 
 AProtoPlayer::AProtoPlayer()
@@ -92,6 +93,7 @@ void AProtoPlayer::PossessedBy(AController* NewController)
 	Super::PossessedBy(NewController);
 	EnsureAttackAbilityGranted();
 	EnsureReloadAbilityGranted();
+	EnsureThrowAbilityGranted();
 
 	if (AProtoPlayerState* ProtoPlayerState = GetPlayerState<AProtoPlayerState>())
 	{
@@ -133,6 +135,12 @@ void AProtoPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EnhancedInputComponent->BindAction(Input_Attack, ETriggerEvent::Started, this, &ThisClass::StartAttack);
 	EnhancedInputComponent->BindAction(Input_Attack, ETriggerEvent::Completed, this, &ThisClass::StopAttack);
 	EnhancedInputComponent->BindAction(Input_Attack, ETriggerEvent::Canceled, this, &ThisClass::StopAttack);
+	if (Input_Throw)
+	{
+		EnhancedInputComponent->BindAction(Input_Throw, ETriggerEvent::Started, this, &ThisClass::StartThrow);
+		EnhancedInputComponent->BindAction(Input_Throw, ETriggerEvent::Completed, this, &ThisClass::StopThrow);
+		EnhancedInputComponent->BindAction(Input_Throw, ETriggerEvent::Canceled, this, &ThisClass::StopThrow);
+	}
 	
 	// UI
 	EnhancedInputComponent->BindAction(Input_PlayerMenu, ETriggerEvent::Started, this, &ThisClass::TogglePlayerMenu);
@@ -374,6 +382,164 @@ void AProtoPlayer::StopAttack()
 {
 	bAttackInputHeld = false;
 	GetWorldTimerManager().ClearTimer(AutomaticAttackTimerHandle);
+}
+
+void AProtoPlayer::StartThrow()
+{
+	if (bGameplayInputBlocked || !bCombatReady || !bWeaponReadyAnimationPose || bIsDrawingWeapon || bIsHolsteringWeapon)
+	{
+		return;
+	}
+
+	const UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent();
+	const UProtoWeaponData* WeaponData = IsValid(CharacterEquipment) ? CharacterEquipment->GetEquippedWeaponData() : nullptr;
+	if (!IsValid(WeaponData)
+		|| WeaponData->WeaponItemType != EProtoWeaponItemType::Explosive
+		|| WeaponData->ExplosiveWeaponItemType != EProtoExplosiveWeaponItemType::Thrown)
+	{
+		return;
+	}
+
+	bThrowInputHeld = true;
+	UpdateThrowArcPreview();
+
+	GetWorldTimerManager().ClearTimer(ThrowPreviewTimerHandle);
+	GetWorldTimerManager().SetTimer(
+		ThrowPreviewTimerHandle,
+		this,
+		&ThisClass::UpdateThrowArcPreview,
+		FMath::Max(0.01f, ThrowPreviewRefreshRate),
+		true);
+}
+
+void AProtoPlayer::StopThrow()
+{
+	const bool bWasThrowing = bThrowInputHeld;
+	bThrowInputHeld = false;
+	GetWorldTimerManager().ClearTimer(ThrowPreviewTimerHandle);
+
+	if (bWasThrowing)
+	{
+		TryActivateThrowAbility();
+	}
+}
+
+void AProtoPlayer::TryActivateThrowAbility()
+{
+	if (bGameplayInputBlocked || !ThrowAbilityClass)
+	{
+		return;
+	}
+
+	UAbilitySystemComponent* CharacterAbilitySystem = GetAbilitySystemComponent();
+	if (IsValid(CharacterAbilitySystem))
+	{
+		CharacterAbilitySystem->TryActivateAbilityByClass(ThrowAbilityClass);
+	}
+}
+
+void AProtoPlayer::EnsureThrowAbilityGranted()
+{
+	if (!ThrowAbilityClass)
+	{
+		return;
+	}
+
+	UAbilitySystemComponent* CharacterAbilitySystem = GetAbilitySystemComponent();
+	if (!IsValid(CharacterAbilitySystem))
+	{
+		return;
+	}
+
+	for (const FGameplayAbilitySpec& AbilitySpec : CharacterAbilitySystem->GetActivatableAbilities())
+	{
+		if (AbilitySpec.Ability && AbilitySpec.Ability->GetClass() == ThrowAbilityClass)
+		{
+			return;
+		}
+	}
+
+	CharacterAbilitySystem->GiveAbility(FGameplayAbilitySpec(ThrowAbilityClass, 1));
+}
+
+void AProtoPlayer::UpdateThrowArcPreview()
+{
+	if (!bDrawThrowPreview || !bThrowInputHeld)
+	{
+		return;
+	}
+
+	const UProtoEquipmentComponent* CharacterEquipment = GetEquipmentComponent();
+	const UProtoWeaponData* WeaponData = IsValid(CharacterEquipment) ? CharacterEquipment->GetEquippedWeaponData() : nullptr;
+	UWorld* World = GetWorld();
+	AController* PlayerController = GetController();
+	if (!IsValid(World) || !IsValid(PlayerController) || !IsValid(WeaponData))
+	{
+		return;
+	}
+
+	FVector ViewLocation = FVector::ZeroVector;
+	FRotator ViewRotation = FRotator::ZeroRotator;
+	PlayerController->GetPlayerViewPoint(ViewLocation, ViewRotation);
+
+	const FVector StartLocation = ViewLocation + ViewRotation.Vector() * WeaponData->ThrowSpawnDistance;
+	const FVector LaunchVelocity = GetThrowLaunchVelocity(WeaponData);
+	const FVector Gravity(0.f, 0.f, World->GetGravityZ());
+	const float StepTime = FMath::Max(0.01f, WeaponData->ThrowPreviewStepTime);
+	const float PreviewDuration = FMath::Max(StepTime, WeaponData->ThrowPreviewDuration);
+
+	FVector PreviousLocation = StartLocation;
+	for (float Time = StepTime; Time <= PreviewDuration + KINDA_SMALL_NUMBER; Time += StepTime)
+	{
+		const FVector CurrentLocation = StartLocation + LaunchVelocity * Time + 0.5f * Gravity * Time * Time;
+		DrawDebugLine(World, PreviousLocation, CurrentLocation, FColor::Green, false, ThrowPreviewRefreshRate + 0.01f, 0, 2.f);
+		PreviousLocation = CurrentLocation;
+	}
+}
+
+FVector AProtoPlayer::GetThrowLaunchVelocity(const UProtoWeaponData* WeaponData) const
+{
+	if (!IsValid(WeaponData))
+	{
+		return FVector::ZeroVector;
+	}
+
+	FVector ViewLocation = FVector::ZeroVector;
+	FRotator ViewRotation = FRotator::ZeroRotator;
+	if (const AController* PlayerController = GetController())
+	{
+		PlayerController->GetPlayerViewPoint(ViewLocation, ViewRotation);
+	}
+
+	float VelocityMultiplier = 1.f;
+	if (const AProtoPlayerState* ProtoPlayerState = GetPlayerState<AProtoPlayerState>())
+	{
+		if (const UProtoPerkComponent* PerkComponent = ProtoPlayerState->GetPerkComponent())
+		{
+			VelocityMultiplier = PerkComponent->GetThrowableExplosiveVelocityMultiplier();
+		}
+	}
+
+	return ViewRotation.Vector() * WeaponData->ThrowVelocity * FMath::Max(0.f, VelocityMultiplier)
+		+ FVector::UpVector * WeaponData->ThrowUpwardVelocity;
+}
+
+void AProtoPlayer::SetThrowingAnimationState(bool bNewIsThrowing, float StateTime)
+{
+	bIsThrowing = bNewIsThrowing;
+	GetWorldTimerManager().ClearTimer(ThrowAnimationStateTimerHandle);
+
+	if (bNewIsThrowing && StateTime > 0.f)
+	{
+		GetWorldTimerManager().SetTimer(
+			ThrowAnimationStateTimerHandle,
+			[this]()
+			{
+				bIsThrowing = false;
+			},
+			StateTime,
+			false);
+	}
 }
 
 void AProtoPlayer::TryActivateAttackAbility()

@@ -62,6 +62,7 @@ void UProtoPlayerAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	IsReady = IsValid(ProtoPlayer) ? ProtoPlayer->IsCombatReady() : false;
 	IsAiming = IsValid(ProtoPlayer) ? ProtoPlayer->IsAiming() : false;
 	IsBlocking = IsValid(ProtoPlayer) ? ProtoPlayer->IsBlocking() : false;
+	IsThrowing = IsValid(ProtoPlayer) ? ProtoPlayer->IsThrowing() : false;
 	WeaponAnimType = IsValid(ProtoPlayer) ? ProtoPlayer->GetWeaponAnimType() : EProtoPlayerWeaponAnimType::Unarmed;
 
 	const bool bWeaponReadyPoseActive = IsValid(ProtoPlayer) && ProtoPlayer->IsWeaponReadyAnimationPoseActive() && !IsFalling;

@@ -62,6 +62,12 @@ public:
 	bool IsHolsteringWeapon() const { return bIsHolsteringWeapon; }
 
 	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
+	bool IsThrowing() const { return bIsThrowing; }
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Player|Animation")
+	void SetThrowingAnimationState(bool bNewIsThrowing, float StateTime = 0.35f);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Player|Animation")
 	EProtoPlayerWeaponAnimType GetWeaponAnimType() const { return WeaponAnimType; }
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Player|Animation")
@@ -296,6 +302,9 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
 	bool bIsHolsteringWeapon = false;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
+	bool bIsThrowing = false;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Animation", meta=(AllowPrivateAccess="true"))
 	EProtoPlayerWeaponAnimType WeaponAnimType = EProtoPlayerWeaponAnimType::Unarmed;
 	
@@ -345,6 +354,35 @@ private:
 
 	UPROPERTY(Transient)
 	bool bAttackInputHeld = false;
+
+	// Player | Input | Abilities | Throw
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Input|Abilities")
+	TObjectPtr<UInputAction> Input_Throw;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|Player|Combat", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UGameplayAbility> ThrowAbilityClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Combat|Throw", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float ThrowPreviewRefreshRate = 0.03f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Player|Combat|Throw", meta=(AllowPrivateAccess="true"))
+	bool bDrawThrowPreview = true;
+
+	void StartThrow();
+	void StopThrow();
+	void TryActivateThrowAbility();
+	void EnsureThrowAbilityGranted();
+	void UpdateThrowArcPreview();
+	FVector GetThrowLaunchVelocity(const UProtoWeaponData* WeaponData) const;
+
+	UPROPERTY(Transient)
+	FTimerHandle ThrowPreviewTimerHandle;
+
+	UPROPERTY(Transient)
+	FTimerHandle ThrowAnimationStateTimerHandle;
+
+	UPROPERTY(Transient)
+	bool bThrowInputHeld = false;
 	
 	// Player | Input | Abilities | Reload
 
