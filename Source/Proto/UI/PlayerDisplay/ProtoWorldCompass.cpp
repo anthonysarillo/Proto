@@ -38,8 +38,22 @@ void UProtoWorldCompassMarker::SetMarkerViewData(const FProtoCompassMarkerViewDa
 	}
 
 	SetVisibility(ESlateVisibility::HitTestInvisible);
+	const bool bStyleChanged =
+		!bHasAppliedMarkerStyle
+		|| !LastAppliedMarkerColor.Equals(MarkerColor, 0.001f)
+		|| bLastAppliedUseMarkerColor != NewMarkerViewData.bUseMarkerColor
+		|| bLastAppliedHollow != NewMarkerViewData.bHollow;
+	if (!bStyleChanged)
+	{
+		return;
+	}
+
 	K2_OnMarkerViewDataSet(NewMarkerViewData, bBlinkVisible);
 	ApplyMarkerStyleToImages(MarkerColor, NewMarkerViewData.bUseMarkerColor, NewMarkerViewData.bHollow);
+	LastAppliedMarkerColor = MarkerColor;
+	bLastAppliedUseMarkerColor = NewMarkerViewData.bUseMarkerColor;
+	bLastAppliedHollow = NewMarkerViewData.bHollow;
+	bHasAppliedMarkerStyle = true;
 }
 
 void UProtoWorldCompassMarker::CacheMarkerStyleImages()
@@ -164,9 +178,13 @@ void UProtoWorldCompass::RefreshCompass(UProtoCompassComponent* CompassComponent
 			const float EffectiveWidth = GetEffectiveCompassWidth();
 			const float RawMarkerX = (EffectiveWidth * 0.5f) + (ViewData.NormalizedOffset * EffectiveWidth * 0.5f) - (MarkerSize.X * 0.5f);
 			const float MarkerX = FMath::Clamp(RawMarkerX, 0.f, FMath::Max(0.f, EffectiveWidth - MarkerSize.X));
-			CanvasSlot->SetPosition(FVector2D(MarkerX, MarkerY));
-			CanvasSlot->SetSize(MarkerSize);
-			CanvasSlot->SetAutoSize(false);
+			const FVector2D NewMarkerPosition(MarkerX, MarkerY);
+			if (ShouldUpdateMarkerSlot(MarkerIndex, NewMarkerPosition, MarkerSize))
+			{
+				CanvasSlot->SetPosition(NewMarkerPosition);
+				CanvasSlot->SetSize(MarkerSize);
+				CanvasSlot->SetAutoSize(false);
+			}
 		}
 	}
 }
@@ -222,6 +240,8 @@ void UProtoWorldCompass::EnsureMarkerWidgetCount(int32 DesiredCount)
 
 		MarkerCanvas->AddChild(NewMarkerWidget);
 		MarkerWidgets.Add(NewMarkerWidget);
+		LastMarkerPositions.Add(FVector2D(FLT_MAX, FLT_MAX));
+		LastMarkerSizes.Add(FVector2D(FLT_MAX, FLT_MAX));
 	}
 }
 
@@ -262,11 +282,21 @@ UTextBlock* UProtoWorldCompass::EnsureDirectionTextWidget(UTextBlock* ExistingTe
 
 void UProtoWorldCompass::ClearMarkerWidgets()
 {
-	for (UProtoWorldCompassMarker* MarkerWidget : MarkerWidgets)
+	for (int32 MarkerIndex = 0; MarkerIndex < MarkerWidgets.Num(); ++MarkerIndex)
 	{
+		UProtoWorldCompassMarker* MarkerWidget = MarkerWidgets[MarkerIndex];
 		if (IsValid(MarkerWidget))
 		{
 			MarkerWidget->SetVisibility(ESlateVisibility::Collapsed);
+		}
+
+		if (LastMarkerPositions.IsValidIndex(MarkerIndex))
+		{
+			LastMarkerPositions[MarkerIndex] = FVector2D(FLT_MAX, FLT_MAX);
+		}
+		if (LastMarkerSizes.IsValidIndex(MarkerIndex))
+		{
+			LastMarkerSizes[MarkerIndex] = FVector2D(FLT_MAX, FLT_MAX);
 		}
 	}
 }
@@ -388,4 +418,28 @@ void UProtoWorldCompass::SetCompassChildPosition(UWidget* ChildWidget, const FVe
 		CanvasSlot->SetSize(Size);
 		CanvasSlot->SetAutoSize(false);
 	}
+}
+
+bool UProtoWorldCompass::ShouldUpdateMarkerSlot(int32 MarkerIndex, const FVector2D& Position, const FVector2D& Size)
+{
+	if (!LastMarkerPositions.IsValidIndex(MarkerIndex))
+	{
+		LastMarkerPositions.SetNum(MarkerIndex + 1);
+	}
+	if (!LastMarkerSizes.IsValidIndex(MarkerIndex))
+	{
+		LastMarkerSizes.SetNum(MarkerIndex + 1);
+	}
+
+	constexpr float PositionTolerance = 0.5f;
+	const bool bPositionChanged = !LastMarkerPositions[MarkerIndex].Equals(Position, PositionTolerance);
+	const bool bSizeChanged = !LastMarkerSizes[MarkerIndex].Equals(Size, PositionTolerance);
+	if (!bPositionChanged && !bSizeChanged)
+	{
+		return false;
+	}
+
+	LastMarkerPositions[MarkerIndex] = Position;
+	LastMarkerSizes[MarkerIndex] = Size;
+	return true;
 }

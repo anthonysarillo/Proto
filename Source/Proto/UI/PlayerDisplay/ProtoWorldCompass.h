@@ -36,6 +36,11 @@ private:
 
 	TMap<TWeakObjectPtr<UImage>, FSlateBrush> MarkerImageBaseBrushes;
 
+	FLinearColor LastAppliedMarkerColor = FLinearColor::Transparent;
+	bool bLastAppliedUseMarkerColor = false;
+	bool bLastAppliedHollow = false;
+	bool bHasAppliedMarkerStyle = false;
+
 	void CacheMarkerStyleImages();
 	void ApplyMarkerStyleToImages(FLinearColor MarkerColor, bool bUseMarkerColor, bool bHollow);
 	void ApplyMarkerStyleToImage(UImage* ImageWidget, FLinearColor MarkerColor, bool bUseMarkerColor, bool bHollow);
@@ -108,6 +113,12 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UProtoWorldCompassMarker>> MarkerWidgets;
 
+	UPROPERTY(Transient)
+	TArray<FVector2D> LastMarkerPositions;
+
+	UPROPERTY(Transient)
+	TArray<FVector2D> LastMarkerSizes;
+
 	bool IsBlinkVisible() const;
 	float GetEffectiveCompassWidth() const;
 	void EnsureMarkerWidgetCount(int32 DesiredCount);
@@ -118,4 +129,5 @@ private:
 	void RefreshDirectionTexts(const UProtoCompassComponent* CompassComponent);
 	void RefreshDirectionText(UTextBlock* DirectionText, UWidget* DirectionWidget, const FText& DisplayText, float CardinalYaw, float PlayerYaw, float CompassHalfAngle);
 	void SetCompassChildPosition(UWidget* ChildWidget, const FVector2D& Position, const FVector2D& Size) const;
+	bool ShouldUpdateMarkerSlot(int32 MarkerIndex, const FVector2D& Position, const FVector2D& Size);
 };

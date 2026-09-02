@@ -247,6 +247,7 @@ void AProtoPlayerController::CreatePlayerDisplay()
 void AProtoPlayerController::ShowPlayerDisplay()
 {
 	if (!IsValid(PlayerDisplay)) return;
+	if (IsPlayerDisplayVisible && PlayerDisplay->GetVisibility() == ESlateVisibility::Visible) return;
 	
 	PlayerDisplay->SetVisibility(ESlateVisibility::Visible);
 	IsPlayerDisplayVisible = true;
@@ -255,6 +256,7 @@ void AProtoPlayerController::ShowPlayerDisplay()
 void AProtoPlayerController::HidePlayerDisplay()
 {
 	if (!IsValid(PlayerDisplay)) return;
+	if (!IsPlayerDisplayVisible && PlayerDisplay->GetVisibility() == ESlateVisibility::Collapsed) return;
 	
 	PlayerDisplay->SetVisibility(ESlateVisibility::Collapsed);
 	IsPlayerDisplayVisible = false;
@@ -377,11 +379,23 @@ void AProtoPlayerController::RefreshWorldStatus()
 		}
 
 		CurrentWorldStatusType = EProtoWorldStatusType::None;
+		LastDisplayedWorldStatusText.Reset();
+		LastDisplayedWorldStatusColor = FLinearColor::Transparent;
 		PlayerDisplay->ClearWorldStatus();
 		return;
 	}
 
+	const FString BestStatusText = BestStatusEntry.StatusText.ToString();
+	if (CurrentWorldStatusType == BestStatusEntry.StatusType
+		&& LastDisplayedWorldStatusText == BestStatusText
+		&& LastDisplayedWorldStatusColor.Equals(BestStatusEntry.StatusColor, 0.001f))
+	{
+		return;
+	}
+
 	CurrentWorldStatusType = BestStatusEntry.StatusType;
+	LastDisplayedWorldStatusText = BestStatusText;
+	LastDisplayedWorldStatusColor = BestStatusEntry.StatusColor;
 	PlayerDisplay->SetWorldStatusWithStyle(BestStatusEntry.StatusText, BestStatusEntry.StatusType, BestStatusEntry.StatusColor, BestStatusEntry.TextStyle);
 }
 
@@ -413,6 +427,7 @@ void AProtoPlayerController::SetCombatTarget(AProtoCharacter* NewCombatTarget)
 		return;
 	}
 
+	const bool bSameCombatTarget = CombatTarget.Get() == NewCombatTarget;
 	if (AProtoCharacter* PreviousCombatTarget = CombatTarget.Get())
 	{
 		if (PreviousCombatTarget != NewCombatTarget)
@@ -434,7 +449,12 @@ void AProtoPlayerController::SetCombatTarget(AProtoCharacter* NewCombatTarget)
 		FLinearColor(1.f, 0.f, 0.f, 1.f),
 		100,
 		CombatTextStyle);
-	ShowEnemyHealth(NewCombatTarget);
+	if (!bSameCombatTarget || LastDisplayedEnemyHealthTarget.Get() != NewCombatTarget)
+	{
+		ShowEnemyHealth(NewCombatTarget);
+		LastDisplayedEnemyHealthTarget = NewCombatTarget;
+		ResetDisplayedContactPromptState();
+	}
 }
 
 void AProtoPlayerController::ClearCombatTarget()
@@ -445,6 +465,7 @@ void AProtoPlayerController::ClearCombatTarget()
 	}
 
 	CombatTarget.Reset();
+	LastDisplayedEnemyHealthTarget.Reset();
 	LastCombatTargetTime = -1000.f;
 	ClearWorldStatus(this);
 
@@ -452,6 +473,7 @@ void AProtoPlayerController::ClearCombatTarget()
 	{
 		PlayerDisplay->HideContactSwitcher();
 	}
+	ResetDisplayedContactPromptState();
 }
 
 void AProtoPlayerController::ShowExperiencePopup(
@@ -952,7 +974,12 @@ void AProtoPlayerController::UpdateCombatTarget()
 		return;
 	}
 
-	ShowEnemyHealth(CurrentCombatTarget);
+	if (LastDisplayedEnemyHealthTarget.Get() != CurrentCombatTarget)
+	{
+		ShowEnemyHealth(CurrentCombatTarget);
+		LastDisplayedEnemyHealthTarget = CurrentCombatTarget;
+		ResetDisplayedContactPromptState();
+	}
 }
 
 void AProtoPlayerController::HandleCombatTargetDied(AProtoCharacter* DeadCharacter)
@@ -961,6 +988,17 @@ void AProtoPlayerController::HandleCombatTargetDied(AProtoCharacter* DeadCharact
 	{
 		ClearCombatTarget();
 	}
+}
+
+void AProtoPlayerController::ResetDisplayedContactPromptState()
+{
+	LastDisplayedContactable.Reset();
+	LastDisplayedContactActionText.Reset();
+	LastDisplayedContactNameText.Reset();
+	LastDisplayedContactDetailText.Reset();
+	LastDisplayedContactActionColor = FLinearColor::Transparent;
+	bLastDisplayedContactWasSteal = false;
+	bContactPromptVisible = false;
 }
 
 bool AProtoPlayerController::WaitHours(int32 Hours)
@@ -1790,8 +1828,13 @@ void AProtoPlayerController::TraceForContactable()
 		ThisContactable = nullptr;
 		if (IsValid(PlayerDisplay))
 		{
-			PlayerDisplay->ShowEnemyHealth(CombatTarget.Get());
+			if (LastDisplayedEnemyHealthTarget.Get() != CombatTarget.Get())
+			{
+				PlayerDisplay->ShowEnemyHealth(CombatTarget.Get());
+				LastDisplayedEnemyHealthTarget = CombatTarget.Get();
+			}
 		}
+		ResetDisplayedContactPromptState();
 		return;
 	}
 	
@@ -1840,29 +1883,64 @@ void AProtoPlayerController::TraceForContactable()
 		{
 			const AProtoCharacter* ContactedCharacter = Cast<AProtoCharacter>(ThisContactable->GetOwner());
 			const bool bCanStealFromLivingCharacter = CanOpenLivingCharacterLoot(ContactedCharacter);
+			const FText ActionText = bCanStealFromLivingCharacter
+				? NSLOCTEXT("ProtoPlayerController", "StealContactAction", "E) Steal")
+				: ThisContactable->GetActionText();
+			const FText DisplayName = ThisContactable->GetDisplayName();
+			const FText DetailText = ThisContactable->GetPromptDetailText();
+			const FLinearColor ActionColor = bCanStealFromLivingCharacter
+				? FLinearColor(1.f, 0.f, 0.f, 1.f)
+				: FLinearColor::Transparent;
+			const FString ActionString = ActionText.ToString();
+			const FString NameString = DisplayName.ToString();
+			const FString DetailString = DetailText.ToString();
+			const bool bPromptAlreadyCurrent =
+				bContactPromptVisible
+				&& LastDisplayedContactable.Get() == ThisContactable.Get()
+				&& bLastDisplayedContactWasSteal == bCanStealFromLivingCharacter
+				&& LastDisplayedContactActionText == ActionString
+				&& LastDisplayedContactNameText == NameString
+				&& LastDisplayedContactDetailText == DetailString
+				&& (bCanStealFromLivingCharacter || LastDisplayedContactActionColor.Equals(ActionColor, 0.001f));
+
+			if (bPromptAlreadyCurrent)
+			{
+				return;
+			}
+
 			if (bCanStealFromLivingCharacter)
 			{
 				PlayerDisplay->ShowContactPromptWithActionColor(
-					NSLOCTEXT("ProtoPlayerController", "StealContactAction", "E) Steal"),
-					ThisContactable->GetDisplayName(),
-					ThisContactable->GetPromptDetailText(),
-					FLinearColor(1.f, 0.f, 0.f, 1.f));
+					ActionText,
+					DisplayName,
+					DetailText,
+					ActionColor);
 			}
 			else
 			{
 				PlayerDisplay->ShowContactPrompt(
-					ThisContactable->GetActionText(),
-					ThisContactable->GetDisplayName(),
-					ThisContactable->GetPromptDetailText());
+					ActionText,
+					DisplayName,
+					DetailText);
 			}
+
+			LastDisplayedContactable = ThisContactable;
+			LastDisplayedContactActionText = ActionString;
+			LastDisplayedContactNameText = NameString;
+			LastDisplayedContactDetailText = DetailString;
+			LastDisplayedContactActionColor = ActionColor;
+			bLastDisplayedContactWasSteal = bCanStealFromLivingCharacter;
+			bContactPromptVisible = true;
+			LastDisplayedEnemyHealthTarget.Reset();
 		}
 		return;
 	}
 
-	if (IsValid(PlayerDisplay))
+	if (IsValid(PlayerDisplay) && bContactPromptVisible)
 	{
 		PlayerDisplay->HideContactPrompt();
 	}
+	ResetDisplayedContactPromptState();
 }
 
 bool AProtoPlayerController::ContactActor()

@@ -267,6 +267,8 @@ private:
 	bool IsPlayerDisplayVisible;
 	TMap<TWeakObjectPtr<AActor>, FProtoWorldStatusEntry> WorldStatusEntries;
 	EProtoWorldStatusType CurrentWorldStatusType = EProtoWorldStatusType::None;
+	FString LastDisplayedWorldStatusText;
+	FLinearColor LastDisplayedWorldStatusColor = FLinearColor::Transparent;
 	float LastWorldStatusRefreshTime = -1000.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|PlayerDisplay|Performance", meta=(AllowPrivateAccess="true", ClampMin="0.05"))
@@ -493,6 +495,14 @@ private:
 	// Proto | Contact
 	TWeakObjectPtr<UProtoContactableComponent> ThisContactable;
 	TWeakObjectPtr<UProtoContactableComponent> LastContactable;
+	TWeakObjectPtr<UProtoContactableComponent> LastDisplayedContactable;
+	FString LastDisplayedContactActionText;
+	FString LastDisplayedContactNameText;
+	FString LastDisplayedContactDetailText;
+	FLinearColor LastDisplayedContactActionColor = FLinearColor::Transparent;
+	bool bLastDisplayedContactWasSteal = false;
+	bool bContactPromptVisible = false;
+	TWeakObjectPtr<AProtoCharacter> LastDisplayedEnemyHealthTarget;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true"))
 	double ContactTraceLengthThirdPerson = 500.f;
@@ -512,4 +522,5 @@ private:
 	float LastContactTraceTime = -1000.f;
 	
 	void TraceForContactable();
+	void ResetDisplayedContactPromptState();
 };
