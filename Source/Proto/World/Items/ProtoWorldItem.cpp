@@ -179,7 +179,7 @@ void AProtoWorldItem::ApplyItemData()
 			ItemData->DisplayName,
 			ResolvedActionText,
 			ResolvedDetailText,
-			true);
+			!bContactTemporarilySuppressed);
 	}
 }
 
@@ -237,7 +237,25 @@ void AProtoWorldItem::EnableDroppedPhysics(const FVector& DropImpulse)
 
 void AProtoWorldItem::LaunchPhysics(const FVector& LaunchVelocity)
 {
+	SuppressContactForSeconds(ThrownContactSuppressionSeconds);
 	ApplyWorldItemPhysicsInternal(FVector::ZeroVector, LaunchVelocity);
+}
+
+void AProtoWorldItem::SuppressContactForSeconds(float SuppressionSeconds)
+{
+	if (SuppressionSeconds <= 0.f)
+	{
+		return;
+	}
+
+	SetContactTemporarilySuppressed(true);
+	GetWorldTimerManager().ClearTimer(ContactSuppressionTimerHandle);
+	GetWorldTimerManager().SetTimer(
+		ContactSuppressionTimerHandle,
+		this,
+		&ThisClass::ClearContactSuppression,
+		SuppressionSeconds,
+		false);
 }
 
 void AProtoWorldItem::ApplyWorldItemPhysics(const FVector& OptionalImpulse)
@@ -294,6 +312,25 @@ void AProtoWorldItem::ApplyWorldItemPhysicsInternal(const FVector& OptionalImpul
 	{
 		ItemMesh->SetPhysicsLinearVelocity(OptionalLaunchVelocity, false);
 	}
+}
+
+void AProtoWorldItem::SetContactTemporarilySuppressed(bool bNewContactTemporarilySuppressed)
+{
+	bContactTemporarilySuppressed = bNewContactTemporarilySuppressed;
+
+	if (IsValid(ContactCollision))
+	{
+		ContactCollision->SetCollisionEnabled(bContactTemporarilySuppressed
+			? ECollisionEnabled::NoCollision
+			: ECollisionEnabled::QueryOnly);
+	}
+
+	ApplyItemData();
+}
+
+void AProtoWorldItem::ClearContactSuppression()
+{
+	SetContactTemporarilySuppressed(false);
 }
 
 void AProtoWorldItem::HandleContacted(UProtoContactableComponent* ContactedComponent, AActor* ContactingActor)

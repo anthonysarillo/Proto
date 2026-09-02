@@ -39,6 +39,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem|Physics")
 	void LaunchPhysics(const FVector& LaunchVelocity);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem|Contact")
+	void SuppressContactForSeconds(float SuppressionSeconds);
+
 	UFUNCTION(BlueprintCallable, Category="Proto|WorldItem|Physics")
 	void ApplyWorldItemPhysics(const FVector& OptionalImpulse);
 
@@ -110,6 +113,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Contact", meta=(AllowPrivateAccess="true"))
 	bool bDestroyOnContact = false;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Contact", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float ThrownContactSuppressionSeconds = 0.5f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|WorldItem|Events", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UProtoEventData> EventToRecordOnPickup = nullptr;
 
@@ -164,8 +170,16 @@ private:
 	UPROPERTY(Transient)
 	bool bRuntimeSpawnedWorldItem = false;
 
+	UPROPERTY(Transient)
+	bool bContactTemporarilySuppressed = false;
+
+	UPROPERTY(Transient)
+	FTimerHandle ContactSuppressionTimerHandle;
+
 	UFUNCTION()
 	void HandleContacted(UProtoContactableComponent* ContactedComponent, AActor* ContactingActor);
 
 	void ApplyWorldItemPhysicsInternal(const FVector& OptionalImpulse, const FVector& OptionalLaunchVelocity);
+	void SetContactTemporarilySuppressed(bool bNewContactTemporarilySuppressed);
+	void ClearContactSuppression();
 };
