@@ -24,11 +24,13 @@
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
 #include "DrawDebugHelpers.h"
+#include "GAS/Abilities/Player/ProtoPlayer_Throw.h"
 
 
 AProtoPlayer::AProtoPlayer()
 {
 	PrimaryActorTick.bCanEverTick = false;
+	ThrowAbilityClass = UProtoPlayer_Throw::StaticClass();
 	
 	GetCharacterMovement()->MaxWalkSpeed = DefaultWalkSpeed;
 	GetCharacterMovement()->MaxWalkSpeedCrouched = DefaultWalkSpeedCrouched;
@@ -426,40 +428,53 @@ void AProtoPlayer::StopThrow()
 
 void AProtoPlayer::TryActivateThrowAbility()
 {
-	if (bGameplayInputBlocked || !ThrowAbilityClass)
+	if (bGameplayInputBlocked)
 	{
 		return;
+	}
+
+	EnsureThrowAbilityGranted();
+	TSubclassOf<UGameplayAbility> ResolvedThrowAbilityClass = ThrowAbilityClass;
+	if (!ResolvedThrowAbilityClass)
+	{
+		ResolvedThrowAbilityClass = UProtoPlayer_Throw::StaticClass();
 	}
 
 	UAbilitySystemComponent* CharacterAbilitySystem = GetAbilitySystemComponent();
 	if (IsValid(CharacterAbilitySystem))
 	{
-		CharacterAbilitySystem->TryActivateAbilityByClass(ThrowAbilityClass);
+		CharacterAbilitySystem->TryActivateAbilityByClass(ResolvedThrowAbilityClass);
 	}
 }
 
 void AProtoPlayer::EnsureThrowAbilityGranted()
 {
-	if (!ThrowAbilityClass)
-	{
-		return;
-	}
-
 	UAbilitySystemComponent* CharacterAbilitySystem = GetAbilitySystemComponent();
 	if (!IsValid(CharacterAbilitySystem))
 	{
 		return;
 	}
 
+	TSubclassOf<UGameplayAbility> ResolvedThrowAbilityClass = ThrowAbilityClass;
+	if (!ResolvedThrowAbilityClass)
+	{
+		ResolvedThrowAbilityClass = UProtoPlayer_Throw::StaticClass();
+	}
+
+	if (!ResolvedThrowAbilityClass)
+	{
+		return;
+	}
+
 	for (const FGameplayAbilitySpec& AbilitySpec : CharacterAbilitySystem->GetActivatableAbilities())
 	{
-		if (AbilitySpec.Ability && AbilitySpec.Ability->GetClass() == ThrowAbilityClass)
+		if (AbilitySpec.Ability && AbilitySpec.Ability->GetClass() == ResolvedThrowAbilityClass)
 		{
 			return;
 		}
 	}
 
-	CharacterAbilitySystem->GiveAbility(FGameplayAbilitySpec(ThrowAbilityClass, 1));
+	CharacterAbilitySystem->GiveAbility(FGameplayAbilitySpec(ResolvedThrowAbilityClass, 1));
 }
 
 void AProtoPlayer::UpdateThrowArcPreview()

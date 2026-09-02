@@ -52,6 +52,7 @@ void UProtoEquippedWeaponDisplay::RefreshEquippedWeaponDisplay()
 	UProtoWeaponData* EquippedWeaponData = nullptr;
 	int32 ClipAmmo = 0;
 	int32 ReserveAmmo = 0;
+	int32 ThrowableQuantity = 0;
 	float Condition = -1.f;
 	float MaxCondition = 0.f;
 	const bool bShouldShowWeaponInfo = IsValid(OwningProtoPlayer) && OwningProtoPlayer->IsCombatReady();
@@ -65,6 +66,11 @@ void UProtoEquippedWeaponDisplay::RefreshEquippedWeaponDisplay()
 			ReserveAmmo = EquipmentComponent->GetEquippedWeaponReserveAmmo();
 			Condition = EquipmentComponent->GetEquippedWeaponCondition();
 			MaxCondition = EquipmentComponent->GetEquippedWeaponMaxCondition();
+		}
+
+		if (UProtoInventoryComponent* InventoryComponent = OwningProtoPlayer->GetInventoryComponent())
+		{
+			ThrowableQuantity = IsValid(EquippedWeaponData) ? InventoryComponent->CountItem(EquippedWeaponData) : 0;
 		}
 	}
 
@@ -84,6 +90,16 @@ void UProtoEquippedWeaponDisplay::RefreshEquippedWeaponDisplay()
 				NSLOCTEXT("ProtoEquippedWeaponDisplay", "AmmoFormat", "{0} / {1}"),
 				FText::AsNumber(ClipAmmo),
 				FText::AsNumber(ReserveAmmo)));
+			EquippedWeaponAmmoText->SetVisibility(ESlateVisibility::HitTestInvisible);
+		}
+		else if (bShouldShowWeaponInfo
+			&& IsValid(EquippedWeaponData)
+			&& EquippedWeaponData->WeaponItemType == EProtoWeaponItemType::Explosive
+			&& EquippedWeaponData->ExplosiveWeaponItemType == EProtoExplosiveWeaponItemType::Thrown)
+		{
+			EquippedWeaponAmmoText->SetText(FText::Format(
+				NSLOCTEXT("ProtoEquippedWeaponDisplay", "ThrowableQuantityFormat", "x{0}"),
+				FText::AsNumber(ThrowableQuantity)));
 			EquippedWeaponAmmoText->SetVisibility(ESlateVisibility::HitTestInvisible);
 		}
 		else

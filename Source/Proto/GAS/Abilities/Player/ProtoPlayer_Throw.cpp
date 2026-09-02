@@ -34,16 +34,48 @@ bool UProtoPlayer_Throw::CanActivateAbility(
 	const AProtoPlayer* ThrowingPlayer = GetThrowingPlayer(ActorInfo);
 	UProtoWeaponData* WeaponData = GetThrowableWeaponData(ThrowingPlayer);
 	const UProtoInventoryComponent* InventoryComponent = IsValid(ThrowingPlayer) ? ThrowingPlayer->GetInventoryComponent() : nullptr;
-	return IsValid(ThrowingPlayer)
-		&& !ThrowingPlayer->IsDead()
-		&& !ThrowingPlayer->IsGameplayInputBlocked()
-		&& ThrowingPlayer->IsCombatReady()
-		&& ThrowingPlayer->IsWeaponReadyAnimationPoseActive()
-		&& !ThrowingPlayer->IsDrawingWeapon()
-		&& !ThrowingPlayer->IsHolsteringWeapon()
-		&& IsValid(WeaponData)
-		&& IsValid(InventoryComponent)
-		&& InventoryComponent->HasItem(WeaponData, 1);
+	auto RejectThrow = [this, ThrowingPlayer](const TCHAR* Reason)
+	{
+		if (bLogThrow)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Throw rejected: Player=%s Reason=%s."),
+				*GetNameSafe(ThrowingPlayer),
+				Reason);
+		}
+		return false;
+	};
+
+	if (!IsValid(ThrowingPlayer))
+	{
+		return RejectThrow(TEXT("Invalid player"));
+	}
+
+	if (ThrowingPlayer->IsDead() || ThrowingPlayer->IsGameplayInputBlocked())
+	{
+		return RejectThrow(TEXT("Player cannot use gameplay input"));
+	}
+
+	if (!ThrowingPlayer->IsCombatReady() || !ThrowingPlayer->IsWeaponReadyAnimationPoseActive())
+	{
+		return RejectThrow(TEXT("Weapon is not ready"));
+	}
+
+	if (ThrowingPlayer->IsDrawingWeapon() || ThrowingPlayer->IsHolsteringWeapon())
+	{
+		return RejectThrow(TEXT("Weapon ready transition is active"));
+	}
+
+	if (!IsValid(WeaponData))
+	{
+		return RejectThrow(TEXT("Equipped weapon is not a thrown explosive"));
+	}
+
+	if (!IsValid(InventoryComponent) || !InventoryComponent->HasItem(WeaponData, 1))
+	{
+		return RejectThrow(TEXT("No throwable explosive in inventory"));
+	}
+
+	return true;
 }
 
 void UProtoPlayer_Throw::ActivateAbility(
