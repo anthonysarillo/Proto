@@ -27,6 +27,7 @@ class UProtoWeaponData;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FProtoCharacterDiedSignature, AProtoCharacter*, DeadCharacter);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FProtoCharacterDamageTakenSignature, AProtoCharacter*, DamagedCharacter, AActor*, DamageSource, UProtoWeaponData*, DamageWeaponData, const FProtoDamageResult&, DamageResult);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FProtoCharacterCriticalHitTakenSignature, AProtoCharacter*, DamagedCharacter, AActor*, DamageSource, UProtoWeaponData*, DamageWeaponData, const FProtoDamageResult&, DamageResult);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(FProtoCharacterBodyPartCrippledSignature, AProtoCharacter*, DamagedCharacter, EProtoBodyPart, BodyPart, AActor*, DamageSource, UProtoWeaponData*, DamageWeaponData, const FProtoDamageResult&, DamageResult);
 
 UCLASS(Abstract)
 class PROTO_API AProtoCharacter : public ACharacter, public IAbilitySystemInterface
@@ -71,6 +72,27 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Character|Damage")
 	void NotifyDamageTaken(AActor* DamageSource, UProtoWeaponData* DamageWeaponData, const FProtoDamageResult& DamageResult);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Body")
+	bool ApplyBodyPartDamage(EProtoBodyPart BodyPart, float DamageAmount, AActor* DamageSource, UProtoWeaponData* DamageWeaponData, const FProtoDamageResult& DamageResult);
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	float GetBodyPartCondition(EProtoBodyPart BodyPart) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	float GetMaxBodyPartCondition() const { return MaxBodyPartCondition; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	float GetBodyPartConditionPercent(EProtoBodyPart BodyPart) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	bool IsBodyPartCrippled(EProtoBodyPart BodyPart) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	EProtoBodyPart ResolveBodyPartFromBone(FName BoneName) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	static FText GetBodyPartDisplayName(EProtoBodyPart BodyPart);
+
 	UFUNCTION(BlueprintPure, Category="Proto|Character|Damage")
 	AActor* GetLastDamageSource() const { return LastDamageSource.Get(); }
 
@@ -85,6 +107,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|Character|Damage")
 	FProtoCharacterCriticalHitTakenSignature OnCriticalHitTaken;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|Character|Body")
+	FProtoCharacterBodyPartCrippledSignature OnBodyPartCrippled;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Character|Components")
 	UProtoEquipmentComponent* GetEquipmentComponent() const { return EquipmentComponent; }
@@ -158,12 +183,27 @@ private:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Proto|Character|Damage", meta=(AllowPrivateAccess="true"))
 	bool bHasLastDamageImpact = false;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body", meta=(AllowPrivateAccess="true", ClampMin="1"))
+	float MaxBodyPartCondition = 100.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body", meta=(AllowPrivateAccess="true", ClampMin="0"))
+	float BodyPartDamageMultiplier = 1.f;
+
+	UPROPERTY(Transient)
+	TMap<EProtoBodyPart, float> BodyPartConditions;
+
+	UPROPERTY(Transient)
+	TSet<EProtoBodyPart> CrippledBodyParts;
+
 	FDelegateHandle HealthChangedHandle;
 	
 	void GiveAbilities();
 	void BindDeathDelegates();
 	void UnbindDeathDelegates();
 	void HandleHealthChanged(const FOnAttributeChangeData& ChangeData);
+	void InitializeBodyPartConditions();
+	TArray<FProtoSavedBodyPartState> MakeBodyPartSaveData() const;
+	void ApplyBodyPartSaveData(const TArray<FProtoSavedBodyPartState>& SavedBodyParts);
 	void ApplyDeathRagdollImpulse(float ImpulseMultiplier);
 	void ApplyNonRagdollDeathPose();
 	void ScheduleCorpseCleanup(const UProtoEnemyData* EnemyData);

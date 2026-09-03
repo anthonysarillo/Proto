@@ -111,6 +111,8 @@ AProtoCharacter::AProtoCharacter()
 	
 	AbilitySystemComponent = CreateDefaultSubobject<UProtoAbilitySystemComponent>("AbilitySystemComponent");
 	AttributeSet = CreateDefaultSubobject<UProtoAttributeSet>("AttributeSet");
+
+	InitializeBodyPartConditions();
 }
 
 void AProtoCharacter::PostInitializeComponents()
@@ -139,6 +141,8 @@ void AProtoCharacter::PossessedBy(AController* NewController)
 void AProtoCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	InitializeBodyPartConditions();
 
 	if (UProtoWorldRegistrySubsystem* RegistrySubsystem = GetWorld() ? GetWorld()->GetSubsystem<UProtoWorldRegistrySubsystem>() : nullptr)
 	{
@@ -240,6 +244,115 @@ void AProtoCharacter::NotifyDamageTaken(AActor* DamageSource, UProtoWeaponData* 
 	}
 }
 
+bool AProtoCharacter::ApplyBodyPartDamage(EProtoBodyPart BodyPart, float DamageAmount, AActor* DamageSource, UProtoWeaponData* DamageWeaponData, const FProtoDamageResult& DamageResult)
+{
+	if (BodyPart == EProtoBodyPart::None || DamageAmount <= 0.f || IsDead())
+	{
+		return false;
+	}
+
+	InitializeBodyPartConditions();
+
+	const float CurrentCondition = GetBodyPartCondition(BodyPart);
+	const float NewCondition = FMath::Clamp(CurrentCondition - (DamageAmount * FMath::Max(0.f, BodyPartDamageMultiplier)), 0.f, MaxBodyPartCondition);
+	BodyPartConditions.FindOrAdd(BodyPart) = NewCondition;
+
+	if (NewCondition > 0.f || CrippledBodyParts.Contains(BodyPart))
+	{
+		return false;
+	}
+
+	CrippledBodyParts.Add(BodyPart);
+	OnBodyPartCrippled.Broadcast(this, BodyPart, DamageSource, DamageWeaponData, DamageResult);
+
+	return true;
+}
+
+float AProtoCharacter::GetBodyPartCondition(EProtoBodyPart BodyPart) const
+{
+	if (BodyPart == EProtoBodyPart::None)
+	{
+		return 0.f;
+	}
+
+	if (const float* Condition = BodyPartConditions.Find(BodyPart))
+	{
+		return *Condition;
+	}
+
+	return MaxBodyPartCondition;
+}
+
+float AProtoCharacter::GetBodyPartConditionPercent(EProtoBodyPart BodyPart) const
+{
+	return MaxBodyPartCondition > 0.f
+		? FMath::Clamp(GetBodyPartCondition(BodyPart) / MaxBodyPartCondition, 0.f, 1.f)
+		: 0.f;
+}
+
+bool AProtoCharacter::IsBodyPartCrippled(EProtoBodyPart BodyPart) const
+{
+	return CrippledBodyParts.Contains(BodyPart);
+}
+
+EProtoBodyPart AProtoCharacter::ResolveBodyPartFromBone(FName BoneName) const
+{
+	const FString BoneString = BoneName.ToString().ToLower();
+	if (BoneString.IsEmpty())
+	{
+		return EProtoBodyPart::Torso;
+	}
+
+	if (BoneString.Contains(TEXT("head")) || BoneString.Contains(TEXT("neck")))
+	{
+		return EProtoBodyPart::Head;
+	}
+
+	if (BoneString.Contains(TEXT("hand_l")) || BoneString.Contains(TEXT("lowerarm_l")) || BoneString.Contains(TEXT("upperarm_l")) || BoneString.Contains(TEXT("clavicle_l")) || (BoneString.Contains(TEXT("_l")) && BoneString.Contains(TEXT("arm"))))
+	{
+		return EProtoBodyPart::LeftArm;
+	}
+
+	if (BoneString.Contains(TEXT("hand_r")) || BoneString.Contains(TEXT("lowerarm_r")) || BoneString.Contains(TEXT("upperarm_r")) || BoneString.Contains(TEXT("clavicle_r")) || (BoneString.Contains(TEXT("_r")) && BoneString.Contains(TEXT("arm"))))
+	{
+		return EProtoBodyPart::RightArm;
+	}
+
+	if (BoneString.Contains(TEXT("foot_l")) || BoneString.Contains(TEXT("calf_l")) || BoneString.Contains(TEXT("thigh_l")) || (BoneString.Contains(TEXT("_l")) && BoneString.Contains(TEXT("leg"))))
+	{
+		return EProtoBodyPart::LeftLeg;
+	}
+
+	if (BoneString.Contains(TEXT("foot_r")) || BoneString.Contains(TEXT("calf_r")) || BoneString.Contains(TEXT("thigh_r")) || (BoneString.Contains(TEXT("_r")) && BoneString.Contains(TEXT("leg"))))
+	{
+		return EProtoBodyPart::RightLeg;
+	}
+
+	return EProtoBodyPart::Torso;
+}
+
+FText AProtoCharacter::GetBodyPartDisplayName(EProtoBodyPart BodyPart)
+{
+	switch (BodyPart)
+	{
+	case EProtoBodyPart::Head:
+		return NSLOCTEXT("ProtoCharacter", "BodyPartHead", "Head");
+	case EProtoBodyPart::Torso:
+		return NSLOCTEXT("ProtoCharacter", "BodyPartTorso", "Torso");
+	case EProtoBodyPart::LeftArm:
+		return NSLOCTEXT("ProtoCharacter", "BodyPartLeftArm", "Left Arm");
+	case EProtoBodyPart::RightArm:
+		return NSLOCTEXT("ProtoCharacter", "BodyPartRightArm", "Right Arm");
+	case EProtoBodyPart::LeftLeg:
+		return NSLOCTEXT("ProtoCharacter", "BodyPartLeftLeg", "Left Leg");
+	case EProtoBodyPart::RightLeg:
+		return NSLOCTEXT("ProtoCharacter", "BodyPartRightLeg", "Right Leg");
+	case EProtoBodyPart::None:
+	default:
+		return NSLOCTEXT("ProtoCharacter", "BodyPartNone", "None");
+	}
+}
+
 void AProtoCharacter::ApplySavedDeathState()
 {
 	bIsDead = true;
@@ -296,6 +409,8 @@ FProtoSavedCharacterActorState AProtoCharacter::MakeCharacterActorSaveData(FName
 		SaveData.EquipmentState = EquipmentComponent->MakeSaveData();
 	}
 
+	SaveData.BodyParts = MakeBodyPartSaveData();
+
 	return SaveData;
 }
 
@@ -318,6 +433,8 @@ void AProtoCharacter::ApplyCharacterActorSaveData(const FProtoSavedCharacterActo
 	{
 		EquipmentComponent->ApplySaveData(SaveData.EquipmentState);
 	}
+
+	ApplyBodyPartSaveData(SaveData.BodyParts);
 
 	if (SaveData.bDead)
 	{
@@ -593,6 +710,74 @@ void AProtoCharacter::HandleHealthChanged(const FOnAttributeChangeData& ChangeDa
 	{
 		Die(LastDamageSource.Get());
 	}
+}
+
+void AProtoCharacter::InitializeBodyPartConditions()
+{
+	MaxBodyPartCondition = FMath::Max(1.f, MaxBodyPartCondition);
+
+	static constexpr EProtoBodyPart BodyParts[] =
+	{
+		EProtoBodyPart::Head,
+		EProtoBodyPart::Torso,
+		EProtoBodyPart::LeftArm,
+		EProtoBodyPart::RightArm,
+		EProtoBodyPart::LeftLeg,
+		EProtoBodyPart::RightLeg
+	};
+
+	for (const EProtoBodyPart BodyPart : BodyParts)
+	{
+		float& Condition = BodyPartConditions.FindOrAdd(BodyPart);
+		if (Condition <= 0.f && !CrippledBodyParts.Contains(BodyPart))
+		{
+			Condition = MaxBodyPartCondition;
+		}
+	}
+}
+
+TArray<FProtoSavedBodyPartState> AProtoCharacter::MakeBodyPartSaveData() const
+{
+	TArray<FProtoSavedBodyPartState> SavedBodyParts;
+	SavedBodyParts.Reserve(BodyPartConditions.Num());
+
+	for (const TPair<EProtoBodyPart, float>& BodyPartCondition : BodyPartConditions)
+	{
+		if (BodyPartCondition.Key == EProtoBodyPart::None)
+		{
+			continue;
+		}
+
+		FProtoSavedBodyPartState SavedBodyPart;
+		SavedBodyPart.BodyPart = BodyPartCondition.Key;
+		SavedBodyPart.Condition = FMath::Clamp(BodyPartCondition.Value, 0.f, MaxBodyPartCondition);
+		SavedBodyPart.bCrippled = CrippledBodyParts.Contains(BodyPartCondition.Key);
+		SavedBodyParts.Add(SavedBodyPart);
+	}
+
+	return SavedBodyParts;
+}
+
+void AProtoCharacter::ApplyBodyPartSaveData(const TArray<FProtoSavedBodyPartState>& SavedBodyParts)
+{
+	BodyPartConditions.Reset();
+	CrippledBodyParts.Reset();
+
+	for (const FProtoSavedBodyPartState& SavedBodyPart : SavedBodyParts)
+	{
+		if (SavedBodyPart.BodyPart == EProtoBodyPart::None)
+		{
+			continue;
+		}
+
+		BodyPartConditions.Add(SavedBodyPart.BodyPart, FMath::Clamp(SavedBodyPart.Condition, 0.f, MaxBodyPartCondition));
+		if (SavedBodyPart.bCrippled || SavedBodyPart.Condition <= 0.f)
+		{
+			CrippledBodyParts.Add(SavedBodyPart.BodyPart);
+		}
+	}
+
+	InitializeBodyPartConditions();
 }
 
 void AProtoCharacter::ApplyDeathRagdollImpulse(float ImpulseMultiplier)

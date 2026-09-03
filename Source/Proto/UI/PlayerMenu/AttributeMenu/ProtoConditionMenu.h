@@ -9,13 +9,17 @@
 class UProgressBar;
 class UScrollBox;
 class UAbilitySystemComponent;
+class AProtoCharacter;
+class UButton;
 class UProtoAddictionCurePopup;
 class UProtoActiveEffectEntry;
 class UProtoActiveEffectComponent;
+class UProtoBodyConditionMenu;
 class UProtoConditionComponent;
 class UProtoInventoryComponent;
 class UProtoProvisionData;
 class UTextBlock;
+class UWidgetSwitcher;
 
 UCLASS()
 class PROTO_API UProtoConditionMenu : public UUserWidget
@@ -25,7 +29,6 @@ class PROTO_API UProtoConditionMenu : public UUserWidget
 public:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
-	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Condition")
 	void SetConditionComponent(UProtoConditionComponent* NewConditionComponent);
@@ -39,7 +42,19 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Condition")
 	void SetInventoryComponent(UProtoInventoryComponent* NewInventoryComponent);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Condition")
+	void SetObservedCharacter(AProtoCharacter* NewObservedCharacter);
+
 private:
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UWidgetSwitcher> ConditionMenuSwitcher;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UButton> ConditionOverviewButton;
+
+	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UButton> BodyButton;
+
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UProgressBar> HungerBar;
 
@@ -68,6 +83,9 @@ private:
 	TObjectPtr<UTextBlock> ExhaustionDescriptionText;
 
 	UPROPERTY(meta=(BindWidget))
+	TObjectPtr<UProtoBodyConditionMenu> BodyConditionMenu;
+
+	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UScrollBox> ActiveEffectsScrollBox;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true"))
@@ -81,9 +99,6 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true"))
 	TEnumAsByte<EVerticalAlignment> ActiveEffectEntryVerticalAlignment = VAlign_Fill;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true", ClampMin="0.1"))
-	float ActiveEffectRefreshInterval = 1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Condition|Effects", meta=(AllowPrivateAccess="true"))
 	TSubclassOf<UProtoAddictionCurePopup> AddictionCurePopupClass;
@@ -110,10 +125,10 @@ private:
 	TObjectPtr<UProtoInventoryComponent> InventoryComponent;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UProtoProvisionData> PendingDependencyProvisionData;
+	TObjectPtr<AProtoCharacter> ObservedCharacter;
 
 	UPROPERTY(Transient)
-	float ActiveEffectRefreshTimer = 0.f;
+	TObjectPtr<UProtoProvisionData> PendingDependencyProvisionData;
 
 	UFUNCTION()
 	void HandleConditionChanged(float Hunger, float Thirst, float Exhaustion);
@@ -130,8 +145,17 @@ private:
 	UFUNCTION()
 	void HandleAddictionCureCanceled();
 
+	UFUNCTION()
+	void HandleBodyButtonClicked();
+
+	UFUNCTION()
+	void HandleConditionOverviewButtonClicked();
+
 	void RefreshConditionValues();
+	void RefreshBodyPartValues();
 	void RefreshActiveEffects();
+	void ShowConditionOverviewPage();
+	void ShowBodyConditionPage();
 	void BindConditionComponent(UProtoConditionComponent* NewConditionComponent);
 	void BindActiveEffectComponent(UProtoActiveEffectComponent* NewActiveEffectComponent);
 	void SetConditionDisplay(UProgressBar* ProgressBar, UTextBlock* ValueText, float Value, float MaxValue) const;

@@ -12,7 +12,7 @@
 UProtoActiveEffectComponent::UProtoActiveEffectComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
-	PrimaryComponentTick.bStartWithTickEnabled = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
 	PrimaryComponentTick.TickInterval = 0.25f;
 }
 
@@ -67,6 +67,7 @@ void UProtoActiveEffectComponent::HandleProvisionConsumedForDependency(UProtoPro
 		FProtoDependencyEffect& ExistingDependency = Dependencies[ExistingDependencyIndex];
 		ResetDependencyWithdrawal(ExistingDependency);
 		ExistingDependency.SecondsUntilWithdrawal = FMath::Max(0.f, ProvisionData->WithdrawalStartsAfterSeconds);
+		UpdateActiveEffectTickEnabled();
 		OnActiveEffectsChanged.Broadcast();
 
 		UE_LOG(LogTemp, Log, TEXT("Dependency use reset withdrawal timer: %s SecondsUntilWithdrawal=%.2f."),
@@ -95,6 +96,7 @@ void UProtoActiveEffectComponent::HandleProvisionConsumedForDependency(UProtoPro
 	NewDependency.DisplayName = ProvisionData->DisplayName;
 	NewDependency.SecondsUntilWithdrawal = FMath::Max(0.f, ProvisionData->WithdrawalStartsAfterSeconds);
 	Dependencies.Add(NewDependency);
+	UpdateActiveEffectTickEnabled();
 	OnActiveEffectsChanged.Broadcast();
 
 	UE_LOG(LogTemp, Log, TEXT("Dependency started: %s SecondsUntilWithdrawal=%.2f."),
@@ -115,6 +117,7 @@ bool UProtoActiveEffectComponent::CureDependency(UProtoProvisionData* ProvisionD
 
 	const FText CuredDependencyName = Dependency.DisplayName;
 	Dependencies.RemoveAt(DependencyIndex);
+	UpdateActiveEffectTickEnabled();
 	OnActiveEffectsChanged.Broadcast();
 
 	UE_LOG(LogTemp, Log, TEXT("Dependency cured: %s."), *CuredDependencyName.ToString());
@@ -171,6 +174,7 @@ bool UProtoActiveEffectComponent::ApplyProvisionActiveEffectWithDuration(UProtoP
 	}
 
 	ActiveEffects.Add(ActiveEffect);
+	UpdateActiveEffectTickEnabled();
 	OnActiveEffectsChanged.Broadcast();
 
 	UE_LOG(LogTemp, Log, TEXT("Active effect applied: %s RemainingSeconds=%.2f HumanEffects=%d TalentEffects=%d."),
@@ -185,8 +189,14 @@ bool UProtoActiveEffectComponent::ApplyProvisionActiveEffectWithDuration(UProtoP
 void UProtoActiveEffectComponent::AdvanceActiveEffectsSeconds(float Seconds)
 {
 	const float ClampedSeconds = FMath::Max(0.f, Seconds);
-	if (ClampedSeconds <= 0.f || (ActiveEffects.IsEmpty() && Dependencies.IsEmpty()))
+	if (ClampedSeconds <= 0.f)
 	{
+		return;
+	}
+
+	if (ActiveEffects.IsEmpty() && Dependencies.IsEmpty())
+	{
+		UpdateActiveEffectTickEnabled();
 		return;
 	}
 
@@ -218,6 +228,7 @@ void UProtoActiveEffectComponent::AdvanceActiveEffectsSeconds(float Seconds)
 
 	if (bChanged)
 	{
+		UpdateActiveEffectTickEnabled();
 		OnActiveEffectsChanged.Broadcast();
 	}
 }
@@ -226,6 +237,7 @@ void UProtoActiveEffectComponent::ClearActiveEffects()
 {
 	if (ActiveEffects.IsEmpty() && Dependencies.IsEmpty())
 	{
+		UpdateActiveEffectTickEnabled();
 		return;
 	}
 
@@ -240,6 +252,7 @@ void UProtoActiveEffectComponent::ClearActiveEffects()
 		RemoveWithdrawal(Dependency);
 	}
 	Dependencies.Reset();
+	UpdateActiveEffectTickEnabled();
 	OnActiveEffectsChanged.Broadcast();
 }
 
@@ -362,6 +375,7 @@ void UProtoActiveEffectComponent::ApplySaveData(const FProtoSavedActiveEffectSta
 		Dependencies.Add(Dependency);
 	}
 
+	UpdateActiveEffectTickEnabled();
 	OnActiveEffectsChanged.Broadcast();
 }
 
@@ -518,6 +532,8 @@ void UProtoActiveEffectComponent::ApplyWithdrawal(FProtoDependencyEffect& Depend
 	{
 		UE_LOG(LogTemp, Log, TEXT("Dependency withdrawal active: %s."), *Dependency.DisplayName.ToString());
 	}
+
+	UpdateActiveEffectTickEnabled();
 }
 
 void UProtoActiveEffectComponent::RemoveWithdrawal(FProtoDependencyEffect& Dependency)
@@ -541,4 +557,28 @@ void UProtoActiveEffectComponent::RemoveWithdrawal(FProtoDependencyEffect& Depen
 	Dependency.AppliedWithdrawalHumanEffects.Reset();
 	Dependency.AppliedWithdrawalTalentEffects.Reset();
 	Dependency.bWithdrawalActive = false;
+	UpdateActiveEffectTickEnabled();
+}
+
+void UProtoActiveEffectComponent::UpdateActiveEffectTickEnabled()
+{
+	SetComponentTickEnabled(HasActiveEffectTimers());
+}
+
+bool UProtoActiveEffectComponent::HasActiveEffectTimers() const
+{
+	if (!ActiveEffects.IsEmpty())
+	{
+		return true;
+	}
+
+	for (const FProtoDependencyEffect& Dependency : Dependencies)
+	{
+		if (!Dependency.bWithdrawalActive)
+		{
+			return true;
+		}
+	}
+
+	return false;
 }

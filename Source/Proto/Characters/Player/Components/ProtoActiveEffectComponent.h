@@ -198,4 +198,6 @@ private:
 	void ResetDependencyWithdrawal(FProtoDependencyEffect& Dependency);
 	void ApplyWithdrawal(FProtoDependencyEffect& Dependency);
 	void RemoveWithdrawal(FProtoDependencyEffect& Dependency);
+	void UpdateActiveEffectTickEnabled();
+	bool HasActiveEffectTimers() const;
 };

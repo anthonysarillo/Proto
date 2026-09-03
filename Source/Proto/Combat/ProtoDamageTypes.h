@@ -10,6 +10,18 @@ class AActor;
 class AProtoCharacter;
 class UProtoWeaponData;
 
+UENUM(BlueprintType)
+enum class EProtoBodyPart : uint8
+{
+	None,
+	Head,
+	Torso,
+	LeftArm,
+	RightArm,
+	LeftLeg,
+	RightLeg
+};
+
 USTRUCT(BlueprintType)
 struct FProtoDamageModifierData
 {
@@ -172,6 +184,9 @@ struct FProtoDamageResult
 	FName HitBoneName = NAME_None;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage|Impact")
+	EProtoBodyPart HitBodyPart = EProtoBodyPart::None;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage|Impact")
 	float DeathImpulseStrength = 0.f;
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage|Impact")
@@ -185,4 +200,7 @@ struct FProtoDamageResult
 
 	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
 	bool bKilledTarget = false;
+
+	UPROPERTY(BlueprintReadOnly, Category="Proto|Damage")
+	bool bCrippledBodyPart = false;
 };

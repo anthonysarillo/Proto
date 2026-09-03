@@ -3,21 +3,35 @@
 #include "UI/PlayerMenu/AttributeMenu/ProtoConditionMenu.h"
 
 #include "AbilitySystemComponent.h"
+#include "Characters/ProtoCharacter.h"
 #include "Characters/Player/Components/ProtoActiveEffectComponent.h"
 #include "Characters/Player/Components/ProtoConditionComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Components/Button.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
+#include "Components/WidgetSwitcher.h"
 #include "Data/Items/ProtoProvisionData.h"
 #include "GameplayEffect.h"
 #include "UI/PlayerMenu/AttributeMenu/ProtoActiveEffectEntry.h"
+#include "UI/PlayerMenu/AttributeMenu/ProtoBodyConditionMenu.h"
 #include "UI/Popups/ProtoAddictionCurePopup.h"
 
 void UProtoConditionMenu::NativeConstruct()
 {
 	Super::NativeConstruct();
+
+	if (IsValid(ConditionOverviewButton))
+	{
+		ConditionOverviewButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleConditionOverviewButtonClicked);
+	}
+
+	if (IsValid(BodyButton))
+	{
+		BodyButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleBodyButtonClicked);
+	}
 
 	if (IsValid(HungerDescriptionText))
 	{
@@ -33,7 +47,9 @@ void UProtoConditionMenu::NativeConstruct()
 	}
 
 	RefreshConditionValues();
+	RefreshBodyPartValues();
 	RefreshActiveEffects();
+	ShowConditionOverviewPage();
 }
 
 void UProtoConditionMenu::NativeDestruct()
@@ -57,7 +73,6 @@ void UProtoConditionMenu::SetAbilitySystemComponent(UAbilitySystemComponent* New
 	}
 
 	AbilitySystemComponent = NewAbilitySystemComponent;
-	ActiveEffectRefreshTimer = 0.f;
 	RefreshActiveEffects();
 }
 
@@ -72,21 +87,15 @@ void UProtoConditionMenu::SetInventoryComponent(UProtoInventoryComponent* NewInv
 	InventoryComponent = NewInventoryComponent;
 }
 
-void UProtoConditionMenu::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+void UProtoConditionMenu::SetObservedCharacter(AProtoCharacter* NewObservedCharacter)
 {
-	Super::NativeTick(MyGeometry, InDeltaTime);
-
-	if (!IsVisible())
+	if (ObservedCharacter == NewObservedCharacter)
 	{
 		return;
 	}
 
-	ActiveEffectRefreshTimer -= InDeltaTime;
-	if (ActiveEffectRefreshTimer <= 0.f)
-	{
-		ActiveEffectRefreshTimer = FMath::Max(0.05f, ActiveEffectRefreshInterval);
-		RefreshActiveEffects();
-	}
+	ObservedCharacter = NewObservedCharacter;
+	RefreshBodyPartValues();
 }
 
 void UProtoConditionMenu::HandleConditionChanged(float Hunger, float Thirst, float Exhaustion)
@@ -109,6 +118,15 @@ void UProtoConditionMenu::RefreshConditionValues()
 	}
 
 	HandleConditionChanged(0.f, 0.f, 0.f);
+}
+
+void UProtoConditionMenu::RefreshBodyPartValues()
+{
+	if (IsValid(BodyConditionMenu))
+	{
+		BodyConditionMenu->SetObservedCharacter(ObservedCharacter);
+		BodyConditionMenu->RefreshBodyPartValues();
+	}
 }
 
 void UProtoConditionMenu::RefreshActiveEffects()
@@ -262,6 +280,16 @@ void UProtoConditionMenu::HandleAddictionCureCanceled()
 	PendingDependencyProvisionData = nullptr;
 }
 
+void UProtoConditionMenu::HandleBodyButtonClicked()
+{
+	ShowBodyConditionPage();
+}
+
+void UProtoConditionMenu::HandleConditionOverviewButtonClicked()
+{
+	ShowConditionOverviewPage();
+}
+
 void UProtoConditionMenu::BindActiveEffectComponent(UProtoActiveEffectComponent* NewActiveEffectComponent)
 {
 	if (ActiveEffectComponent == NewActiveEffectComponent)
@@ -299,6 +327,24 @@ void UProtoConditionMenu::SetConditionDisplay(UProgressBar* ProgressBar, UTextBl
 			NSLOCTEXT("ProtoConditionMenu", "ConditionValueFormat", "{0}/{1}"),
 			FText::AsNumber(RoundedValue),
 			FText::AsNumber(RoundedMaxValue)));
+	}
+}
+
+void UProtoConditionMenu::ShowConditionOverviewPage()
+{
+	if (IsValid(ConditionMenuSwitcher))
+	{
+		ConditionMenuSwitcher->SetActiveWidgetIndex(0);
+	}
+}
+
+void UProtoConditionMenu::ShowBodyConditionPage()
+{
+	RefreshBodyPartValues();
+
+	if (IsValid(ConditionMenuSwitcher))
+	{
+		ConditionMenuSwitcher->SetActiveWidgetIndex(1);
 	}
 }
 

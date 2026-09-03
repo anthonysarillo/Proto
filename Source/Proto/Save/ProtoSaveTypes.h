@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Characters/Components/ProtoEquipmentComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
+#include "Combat/ProtoDamageTypes.h"
 #include "World/Access/ProtoAccessComponent.h"
 #include "ProtoSaveTypes.generated.h"
 
@@ -185,6 +186,21 @@ struct FProtoSavedDeviceActorState
 };
 
 USTRUCT(BlueprintType)
+struct FProtoSavedBodyPartState
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Body")
+	EProtoBodyPart BodyPart = EProtoBodyPart::None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Body")
+	float Condition = 100.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|Body")
+	bool bCrippled = false;
+};
+
+USTRUCT(BlueprintType)
 struct FProtoSavedCharacterActorState
 {
 	GENERATED_BODY()
@@ -203,6 +219,9 @@ struct FProtoSavedCharacterActorState
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
 	float MaxHealth = 100.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
+	TArray<FProtoSavedBodyPartState> BodyParts;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Save|World")
 	bool bHasHostilePlayerMemory = false;

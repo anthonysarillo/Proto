@@ -461,6 +461,9 @@ namespace
 		OutDamageResult.ImpactPoint = GetDamageImpactPoint(DamageTarget, HitResult);
 		OutDamageResult.DeathImpulseDirection = GetDamageDirection(DamageSource, DamageTarget, HitResult);
 		OutDamageResult.HitBoneName = HitResult ? HitResult->BoneName : NAME_None;
+		OutDamageResult.HitBodyPart = IsValid(TargetCharacter)
+			? TargetCharacter->ResolveBodyPartFromBone(OutDamageResult.HitBoneName)
+			: EProtoBodyPart::None;
 		OutDamageResult.DeathImpulseStrength = FMath::Max(0.f, WeaponData->DeathImpulseStrength * OutDamageResult.DeathImpulseMultiplier);
 		if (OutDamageResult.FinalDamage <= 0.f)
 		{
@@ -514,6 +517,13 @@ namespace
 
 		if (IsValid(TargetCharacter))
 		{
+			OutDamageResult.bCrippledBodyPart = TargetCharacter->ApplyBodyPartDamage(
+				OutDamageResult.HitBodyPart,
+				OutDamageResult.FinalDamage,
+				DamageSource,
+				const_cast<UProtoWeaponData*>(WeaponData),
+				OutDamageResult);
+
 			TargetCharacter->NotifyDamageTaken(DamageSource, const_cast<UProtoWeaponData*>(WeaponData), OutDamageResult);
 
 			if (UProtoEquipmentComponent* TargetEquipmentComponent = TargetCharacter->GetEquipmentComponent())
@@ -533,6 +543,16 @@ namespace
 			if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(SourceCharacter->GetController()))
 			{
 				ProtoPlayerController->QueueGameplayPopupMessage(NSLOCTEXT("ProtoDamage", "CriticalHitPopup", "Critical Hit"));
+			}
+		}
+
+		if (OutDamageResult.bCrippledBodyPart && IsValid(SourceCharacter))
+		{
+			if (AProtoPlayerController* ProtoPlayerController = Cast<AProtoPlayerController>(SourceCharacter->GetController()))
+			{
+				ProtoPlayerController->QueueGameplayPopupMessage(FText::Format(
+					NSLOCTEXT("ProtoDamage", "CrippledBodyPartPopup", "Crippled {0}"),
+					AProtoCharacter::GetBodyPartDisplayName(OutDamageResult.HitBodyPart)));
 			}
 		}
 
@@ -558,7 +578,7 @@ namespace
 			}
 		}
 
-		UE_LOG(LogTemp, Log, TEXT("Weapon damage applied. Source=%s Target=%s Weapon=%s Distance=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f Final=%.2f Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f CritChanceBonus=%.2f CritHitBonus=%.2f DR=%.2f DT=%.2f ConditionalDT=%.2f DTIgnored=%.2f CritChance=%.2f Crit=%s Bone=%s Impulse=%.2f ImpulseMult=%.2f."),
+		UE_LOG(LogTemp, Log, TEXT("Weapon damage applied. Source=%s Target=%s Weapon=%s Distance=%.2f RangeMultiplier=%.2f Base=%.2f PreDefense=%.2f Final=%.2f Perk=%.2f DamageMult=%.2f Condition=%.2f Skill=%.2f Ammo=%.2f CritChanceBonus=%.2f CritHitBonus=%.2f DR=%.2f DT=%.2f ConditionalDT=%.2f DTIgnored=%.2f CritChance=%.2f Crit=%s Bone=%s BodyPart=%d Crippled=%s Impulse=%.2f ImpulseMult=%.2f."),
 			*GetNameSafe(DamageSource),
 			*GetNameSafe(DamageTarget),
 			*GetNameSafe(WeaponData),
@@ -581,6 +601,8 @@ namespace
 			OutDamageResult.CriticalChance,
 			OutDamageResult.bCriticalHit ? TEXT("true") : TEXT("false"),
 			*OutDamageResult.HitBoneName.ToString(),
+			static_cast<int32>(OutDamageResult.HitBodyPart),
+			OutDamageResult.bCrippledBodyPart ? TEXT("true") : TEXT("false"),
 			OutDamageResult.DeathImpulseStrength,
 			OutDamageResult.DeathImpulseMultiplier);
 
