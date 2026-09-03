@@ -478,7 +478,7 @@ private:
 	float LastCombatTargetRefreshTime = -1000.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Combat", meta=(AllowPrivateAccess="true", ClampMin="0.01"))
-	float CombatTargetRefreshRate = 0.1f;
+	float CombatTargetRefreshRate = 0.2f;
 
 	void UpdateCombatTarget();
 
@@ -511,7 +511,7 @@ private:
 	double ContactTraceLengthFirstPerson = 300.f;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true", ClampMin="0"))
-	float ContactTraceRate = .05f;
+	float ContactTraceRate = .1f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|Contact", meta=(AllowPrivateAccess = "true", ClampMin="0"))
 	float ContactTraceRadius = 24.f;

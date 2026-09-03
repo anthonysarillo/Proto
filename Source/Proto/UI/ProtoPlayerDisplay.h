@@ -189,7 +189,7 @@ private:
 	float EnemyHealthDisplayTime = 4.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Performance", meta=(AllowPrivateAccess="true", ClampMin="0.05"))
-	float HudRefreshRate = 0.25f;
+	float HudRefreshRate = 0.5f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<AProtoPlayer> OwningProtoPlayer = nullptr;
