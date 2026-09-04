@@ -119,15 +119,7 @@ void AProtoPlayerController::BeginPlay()
 
 	CreatePlayerDisplay();
 	ApplyPendingCharacterCreationData();
-	CreatePlayerMenu();
 	BindProgressionComponent(GetPlayerState<AProtoPlayerState>() ? GetPlayerState<AProtoPlayerState>()->GetProgressionComponent() : nullptr);
-	CreatePauseMenu();
-	CreateLootMenu();
-	CreateVendorMenu();
-	CreateConversationMenu();
-	CreateLockPopup();
-	CreateDevicePopup();
-	CreateCraftingMenu();
 	ApplyGameplayInputMode();
 }
 
