@@ -2,6 +2,7 @@
 
 #include "UI/PlayerMenu/AttributeMenu/ProtoPerksMenu.h"
 
+#include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Characters/Player/Components/ProtoPerkComponent.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
@@ -9,28 +10,6 @@
 #include "Data/Attributes/ProtoPerkData.h"
 #include "Data/Attributes/ProtoTalentData.h"
 #include "UI/PlayerMenu/AttributeMenu/ProtoPerkEntry.h"
-
-namespace
-{
-	FText GetHumanAttributeText(EProtoHumanAttribute HumanAttribute)
-	{
-		switch (HumanAttribute)
-		{
-		case EProtoHumanAttribute::Heart:
-			return NSLOCTEXT("ProtoPerksMenu", "HumanHeart", "Heart");
-		case EProtoHumanAttribute::Utility:
-			return NSLOCTEXT("ProtoPerksMenu", "HumanUtility", "Utility");
-		case EProtoHumanAttribute::Muscle:
-			return NSLOCTEXT("ProtoPerksMenu", "HumanMuscle", "Muscle");
-		case EProtoHumanAttribute::Acumen:
-			return NSLOCTEXT("ProtoPerksMenu", "HumanAcumen", "Acumen");
-		case EProtoHumanAttribute::Nerve:
-			return NSLOCTEXT("ProtoPerksMenu", "HumanNerve", "Nerve");
-		default:
-			return NSLOCTEXT("ProtoPerksMenu", "HumanUnknown", "Human");
-		}
-	}
-}
 
 void UProtoPerksMenu::NativeConstruct()
 {
@@ -204,7 +183,7 @@ FText UProtoPerksMenu::MakeRequirementText(const UProtoPerkData* PerkData) const
 
 		Requirements.Add(FText::Format(
 			NSLOCTEXT("ProtoPerksMenu", "HumanRequirementFormat", "{0} {1}"),
-			GetHumanAttributeText(HumanRequirement.HumanAttribute),
+			UProtoHumanComponent::GetHumanAttributeDisplayName(HumanRequirement.HumanAttribute),
 			FText::AsNumber(HumanRequirement.RequiredValue)));
 	}
 

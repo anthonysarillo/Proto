@@ -104,6 +104,7 @@ private:
 	void RefreshSelectedSpec();
 	UProtoCraftingComponent* GetCraftingComponent() const;
 	UProtoInventoryComponent* GetPlayerInventoryComponent() const;
+	FText MakeRequirementText(UProtoCraftingSpecData* SpecData) const;
 	FText MakeIngredientText(UProtoCraftingSpecData* SpecData, bool& bOutHasAllIngredients) const;
 	void QueueCraftingMessage(const FText& Message) const;
 };

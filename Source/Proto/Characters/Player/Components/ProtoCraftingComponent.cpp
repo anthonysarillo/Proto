@@ -65,7 +65,8 @@ bool UProtoCraftingComponent::CanUnlockSpec(UProtoCraftingSpecData* SpecData, FT
 		if (!IsValid(HumanComponent) || HumanComponent->GetEffectiveValue(HumanRequirement.HumanAttribute) < HumanRequirement.RequiredValue)
 		{
 			OutFailureReason = FText::Format(
-				NSLOCTEXT("ProtoCrafting", "HumanRequirementFailed", "You need Human {0} to unpack this spec."),
+				NSLOCTEXT("ProtoCrafting", "HumanRequirementFailed", "You need {0} {1} to unpack this spec."),
+				UProtoHumanComponent::GetHumanAttributeDisplayName(HumanRequirement.HumanAttribute),
 				FText::AsNumber(HumanRequirement.RequiredValue));
 			return false;
 		}

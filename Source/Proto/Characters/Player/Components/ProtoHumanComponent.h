@@ -71,6 +71,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Human")
 	int32 GetEffectiveValue(EProtoHumanAttribute HumanAttribute) const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Human")
+	static FText GetHumanAttributeDisplayName(EProtoHumanAttribute HumanAttribute);
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Human")
 	void SetBaseValue(EProtoHumanAttribute HumanAttribute, int32 NewBaseValue);
 

@@ -4,6 +4,8 @@
 
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/Player/Components/ProtoCraftingComponent.h"
+#include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Characters/Player/Components/ProtoTalentComponent.h"
 #include "Characters/Player/Core/ProtoPlayerController.h"
 #include "Characters/Player/Core/ProtoPlayerState.h"
 #include "Characters/Player/ProtoPlayer.h"
@@ -14,6 +16,7 @@
 #include "Components/ScrollBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Data/Crafting/ProtoCraftingSpecData.h"
+#include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Items/ProtoItemData.h"
 #include "UI/Popups/Crafting/ProtoCraftingSpecEntry.h"
 #include "World/Crafting/ProtoCraftingStation.h"
@@ -253,10 +256,22 @@ void UProtoCraftingMenu::RefreshSelectedSpec()
 	}
 
 	bool bHasAllIngredients = false;
+	TArray<FText> CraftingDetails;
+	const FText Requirements = MakeRequirementText(SelectedSpecData);
+	if (!Requirements.IsEmpty())
+	{
+		CraftingDetails.Add(Requirements);
+	}
+
 	const FText Ingredients = MakeIngredientText(SelectedSpecData, bHasAllIngredients);
+	if (!Ingredients.IsEmpty())
+	{
+		CraftingDetails.Add(Ingredients);
+	}
+
 	if (IsValid(IngredientText))
 	{
-		IngredientText->SetText(Ingredients);
+		IngredientText->SetText(FText::Join(FText::FromString(TEXT("\n\n")), CraftingDetails));
 	}
 
 	FText FailureReason;
@@ -279,6 +294,50 @@ UProtoInventoryComponent* UProtoCraftingMenu::GetPlayerInventoryComponent() cons
 	return IsValid(Player) ? Player->GetInventoryComponent() : nullptr;
 }
 
+FText UProtoCraftingMenu::MakeRequirementText(UProtoCraftingSpecData* SpecData) const
+{
+	if (!IsValid(SpecData) || (SpecData->HumanRequirements.IsEmpty() && SpecData->TalentRequirements.IsEmpty()))
+	{
+		return FText::GetEmpty();
+	}
+
+	const AProtoPlayerState* ProtoPlayerState = IsValid(Player) ? Player->GetPlayerState<AProtoPlayerState>() : nullptr;
+	const UProtoHumanComponent* HumanComponent = IsValid(ProtoPlayerState) ? ProtoPlayerState->GetHumanComponent() : nullptr;
+	const UProtoTalentComponent* TalentComponent = IsValid(ProtoPlayerState) ? ProtoPlayerState->GetTalentComponent() : nullptr;
+
+	TArray<FText> RequirementLines;
+	RequirementLines.Add(NSLOCTEXT("ProtoCraftingMenu", "RequirementsHeader", "Requirements:"));
+
+	for (const FProtoHumanCheck& HumanRequirement : SpecData->HumanRequirements)
+	{
+		const int32 RequiredValue = FMath::Clamp(HumanRequirement.RequiredValue, 1, 10);
+		const int32 CurrentValue = IsValid(HumanComponent) ? HumanComponent->GetEffectiveValue(HumanRequirement.HumanAttribute) : 0;
+		RequirementLines.Add(FText::Format(
+			NSLOCTEXT("ProtoCraftingMenu", "HumanRequirementLineFormat", "{0} {1}/{2}"),
+			UProtoHumanComponent::GetHumanAttributeDisplayName(HumanRequirement.HumanAttribute),
+			FText::AsNumber(CurrentValue),
+			FText::AsNumber(RequiredValue)));
+	}
+
+	for (const FProtoTalentCheck& TalentRequirement : SpecData->TalentRequirements)
+	{
+		if (!IsValid(TalentRequirement.TalentData.Get()))
+		{
+			continue;
+		}
+
+		const int32 RequiredValue = FMath::Clamp(TalentRequirement.RequiredValue, 1, 100);
+		const int32 CurrentValue = IsValid(TalentComponent) ? TalentComponent->GetTalentValue(TalentRequirement.TalentData.Get()) : 0;
+		RequirementLines.Add(FText::Format(
+			NSLOCTEXT("ProtoCraftingMenu", "TalentRequirementLineFormat", "{0} {1}/{2}"),
+			TalentRequirement.TalentData->DisplayName,
+			FText::AsNumber(CurrentValue),
+			FText::AsNumber(RequiredValue)));
+	}
+
+	return FText::Join(FText::FromString(TEXT("\n")), RequirementLines);
+}
+
 FText UProtoCraftingMenu::MakeIngredientText(UProtoCraftingSpecData* SpecData, bool& bOutHasAllIngredients) const
 {
 	bOutHasAllIngredients = true;
@@ -296,6 +355,7 @@ FText UProtoCraftingMenu::MakeIngredientText(UProtoCraftingSpecData* SpecData, b
 	}
 
 	TArray<FText> IngredientLines;
+	IngredientLines.Add(NSLOCTEXT("ProtoCraftingMenu", "IngredientsHeader", "Ingredients:"));
 	for (const FProtoCraftingIngredient& Ingredient : SpecData->Ingredients)
 	{
 		if (!IsValid(Ingredient.ItemData.Get()))

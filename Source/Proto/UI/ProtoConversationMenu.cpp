@@ -105,7 +105,7 @@ FText UProtoConversationResponseEntry::BuildHumanCheckText(const FProtoConversat
 
 		CheckParts.Add(FText::Format(
 			NSLOCTEXT("ProtoConversation", "HumanCheckFormat", "[{0} {1}/{2}]"),
-			GetHumanAttributeDisplayName(HumanCheck.HumanAttribute),
+			UProtoHumanComponent::GetHumanAttributeDisplayName(HumanCheck.HumanAttribute),
 			FText::AsNumber(CurrentValue),
 			FText::AsNumber(HumanCheck.RequiredValue)));
 	}
@@ -118,7 +118,7 @@ FText UProtoConversationResponseEntry::BuildHumanCheckText(const FProtoConversat
 
 		CheckParts.Add(FText::Format(
 			NSLOCTEXT("ProtoConversation", "LegacyHumanCheckFormat", "[{0} {1}/{2}]"),
-			GetHumanAttributeDisplayName(Topic.RequiredHumanAttribute),
+			UProtoHumanComponent::GetHumanAttributeDisplayName(Topic.RequiredHumanAttribute),
 			FText::AsNumber(CurrentValue),
 			FText::AsNumber(Topic.RequiredHumanValue)));
 	}
@@ -220,25 +220,6 @@ bool UProtoConversationResponseEntry::CanSelectResponse(const FProtoConversation
 	}
 
 	return true;
-}
-
-FText UProtoConversationResponseEntry::GetHumanAttributeDisplayName(EProtoHumanAttribute HumanAttribute) const
-{
-	switch (HumanAttribute)
-	{
-	case EProtoHumanAttribute::Heart:
-		return NSLOCTEXT("ProtoHuman", "HeartName", "Heart");
-	case EProtoHumanAttribute::Utility:
-		return NSLOCTEXT("ProtoHuman", "UtilityName", "Utility");
-	case EProtoHumanAttribute::Muscle:
-		return NSLOCTEXT("ProtoHuman", "MuscleName", "Muscle");
-	case EProtoHumanAttribute::Acumen:
-		return NSLOCTEXT("ProtoHuman", "AcumenName", "Acumen");
-	case EProtoHumanAttribute::Nerve:
-		return NSLOCTEXT("ProtoHuman", "NerveName", "Nerve");
-	default:
-		return FText::GetEmpty();
-	}
 }
 
 void UProtoConversationResponseEntry::SetCheckText(UTextBlock* CheckTextBlock, const FText& CheckText)

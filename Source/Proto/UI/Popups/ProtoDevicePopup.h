@@ -68,5 +68,4 @@ private:
 	void RebuildOptions();
 	bool MeetsOptionRequirements(const struct FProtoDeviceOption& Option, FText& OutRequirementText, FText& OutFailureText) const;
 	void ApplyOption(const struct FProtoDeviceOption& Option);
-	FText GetHumanAttributeText(EProtoHumanAttribute HumanAttribute) const;
 };

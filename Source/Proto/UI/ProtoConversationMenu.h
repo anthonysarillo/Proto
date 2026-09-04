@@ -58,7 +58,6 @@ private:
 	FText BuildHumanCheckText(const FProtoConversationTopic& Topic, const UProtoHumanComponent* HumanComponent) const;
 	FText BuildTalentCheckText(const FProtoConversationTopic& Topic, const UProtoTalentComponent* TalentComponent) const;
 	bool CanSelectResponse(const FProtoConversationTopic& Topic, const UProtoHumanComponent* HumanComponent, const UProtoTalentComponent* TalentComponent, bool bAlreadySelected) const;
-	FText GetHumanAttributeDisplayName(EProtoHumanAttribute HumanAttribute) const;
 	static void SetCheckText(UTextBlock* CheckTextBlock, const FText& CheckText);
 
 	UFUNCTION()

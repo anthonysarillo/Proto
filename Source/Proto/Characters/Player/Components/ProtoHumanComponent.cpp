@@ -23,6 +23,25 @@ int32 UProtoHumanComponent::GetEffectiveValue(EProtoHumanAttribute HumanAttribut
 	return FMath::Clamp(AttributeValue.BaseValue + AttributeValue.Modifier, 1, 10);
 }
 
+FText UProtoHumanComponent::GetHumanAttributeDisplayName(EProtoHumanAttribute HumanAttribute)
+{
+	switch (HumanAttribute)
+	{
+	case EProtoHumanAttribute::Heart:
+		return NSLOCTEXT("ProtoHuman", "HeartName", "Heart");
+	case EProtoHumanAttribute::Utility:
+		return NSLOCTEXT("ProtoHuman", "UtilityName", "Utility");
+	case EProtoHumanAttribute::Muscle:
+		return NSLOCTEXT("ProtoHuman", "MuscleName", "Muscle");
+	case EProtoHumanAttribute::Acumen:
+		return NSLOCTEXT("ProtoHuman", "AcumenName", "Acumen");
+	case EProtoHumanAttribute::Nerve:
+		return NSLOCTEXT("ProtoHuman", "NerveName", "Nerve");
+	default:
+		return NSLOCTEXT("ProtoHuman", "UnknownName", "Human");
+	}
+}
+
 void UProtoHumanComponent::SetBaseValue(EProtoHumanAttribute HumanAttribute, int32 NewBaseValue)
 {
 	FProtoHumanAttributeValue& AttributeValue = GetMutableAttributeValue(HumanAttribute);

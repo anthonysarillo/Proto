@@ -136,7 +136,7 @@ bool UProtoDevicePopup::MeetsOptionRequirements(const FProtoDeviceOption& Option
 		const int32 CurrentValue = IsValid(HumanComponent) ? HumanComponent->GetEffectiveValue(Option.RequiredHumanAttribute) : 0;
 		RequirementParts.Add(FText::Format(
 			NSLOCTEXT("ProtoDevicePopup", "HumanRequirementFormat", "[{0} {1}/{2}]"),
-			GetHumanAttributeText(Option.RequiredHumanAttribute),
+			UProtoHumanComponent::GetHumanAttributeDisplayName(Option.RequiredHumanAttribute),
 			FText::AsNumber(CurrentValue),
 			FText::AsNumber(Option.RequiredHumanValue)));
 		bMeetsRequirements = bMeetsRequirements && CurrentValue >= Option.RequiredHumanValue;
@@ -215,23 +215,5 @@ void UProtoDevicePopup::ApplyOption(const FProtoDeviceOption& Option)
 	if (Option.bClosesDevice)
 	{
 		CloseDevicePopup();
-	}
-}
-
-FText UProtoDevicePopup::GetHumanAttributeText(EProtoHumanAttribute HumanAttribute) const
-{
-	switch (HumanAttribute)
-	{
-	case EProtoHumanAttribute::Heart:
-		return NSLOCTEXT("ProtoDevicePopup", "HumanHeart", "Heart");
-	case EProtoHumanAttribute::Utility:
-		return NSLOCTEXT("ProtoDevicePopup", "HumanUtility", "Utility");
-	case EProtoHumanAttribute::Muscle:
-		return NSLOCTEXT("ProtoDevicePopup", "HumanMuscle", "Muscle");
-	case EProtoHumanAttribute::Acumen:
-		return NSLOCTEXT("ProtoDevicePopup", "HumanAcumen", "Acumen");
-	case EProtoHumanAttribute::Nerve:
-	default:
-		return NSLOCTEXT("ProtoDevicePopup", "HumanNerve", "Nerve");
 	}
 }

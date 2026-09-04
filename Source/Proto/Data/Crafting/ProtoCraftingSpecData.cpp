@@ -2,6 +2,7 @@
 
 #include "Data/Crafting/ProtoCraftingSpecData.h"
 
+#include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Items/ProtoItemData.h"
 
@@ -39,6 +40,16 @@ TArray<FText> UProtoCraftingSpecData::ValidateData() const
 		if (Ingredient.Quantity <= 0)
 		{
 			Warnings.Add(NSLOCTEXT("ProtoCraftingSpecValidation", "InvalidIngredientQuantity", "Ingredient quantity must be at least 1."));
+		}
+	}
+
+	for (const FProtoHumanCheck& HumanRequirement : HumanRequirements)
+	{
+		if (HumanRequirement.RequiredValue < 1 || HumanRequirement.RequiredValue > 10)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoCraftingSpecValidation", "InvalidHumanRequirement", "Human requirement {0} has a RequiredValue outside 1-10."),
+				UProtoHumanComponent::GetHumanAttributeDisplayName(HumanRequirement.HumanAttribute)));
 		}
 	}
 
