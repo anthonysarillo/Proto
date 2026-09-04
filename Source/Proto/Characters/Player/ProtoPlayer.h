@@ -83,6 +83,9 @@ public:
 	UFUNCTION()
 	void HandleBodyPartConditionChanged(AProtoCharacter* ChangedCharacter, EProtoBodyPart BodyPart, float NewCondition);
 
+	UFUNCTION()
+	void HandleBodyPartCrippled(AProtoCharacter* DamagedCharacter, EProtoBodyPart BodyPart, AActor* DamageSource, UProtoWeaponData* DamageWeaponData, const FProtoDamageResult& DamageResult);
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Player|Input")
 	void SetGameplayInputBlocked(bool bNewGameplayInputBlocked);
 

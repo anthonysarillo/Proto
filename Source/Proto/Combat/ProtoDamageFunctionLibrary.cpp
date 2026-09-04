@@ -197,6 +197,34 @@ namespace
 		}
 	}
 
+	FName GetBodyPartChallengeName(EProtoBodyPart BodyPart)
+	{
+		switch (BodyPart)
+		{
+		case EProtoBodyPart::Head:
+			return TEXT("Head");
+
+		case EProtoBodyPart::Torso:
+			return TEXT("Torso");
+
+		case EProtoBodyPart::LeftArm:
+			return TEXT("LeftArm");
+
+		case EProtoBodyPart::RightArm:
+			return TEXT("RightArm");
+
+		case EProtoBodyPart::LeftLeg:
+			return TEXT("LeftLeg");
+
+		case EProtoBodyPart::RightLeg:
+			return TEXT("RightLeg");
+
+		case EProtoBodyPart::None:
+		default:
+			return NAME_None;
+		}
+	}
+
 	float GetAttributeBaseDamageBonus(const AProtoCharacter* DamageSource, const UProtoWeaponData* WeaponData)
 	{
 		if (!IsValid(DamageSource) || !IsValid(WeaponData))
@@ -347,7 +375,7 @@ namespace
 		}
 
 		ChallengeComponent->ReportDamage(
-			NAME_None,
+			GetBodyPartChallengeName(DamageResult.HitBodyPart),
 			NAME_None,
 			FMath::Max(1, FMath::RoundToInt(DamageResult.FinalDamage)),
 			DamageResult.WeaponData);

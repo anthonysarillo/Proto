@@ -90,6 +90,7 @@ void AProtoPlayer::PostInitializeComponents()
 	}
 
 	OnBodyPartConditionChanged.AddUniqueDynamic(this, &ThisClass::HandleBodyPartConditionChanged);
+	OnBodyPartCrippled.AddUniqueDynamic(this, &ThisClass::HandleBodyPartCrippled);
 }
 
 void AProtoPlayer::PossessedBy(AController* NewController)
@@ -1082,6 +1083,21 @@ void AProtoPlayer::HandleBodyPartConditionChanged(AProtoCharacter* ChangedCharac
 	if (BodyPart == EProtoBodyPart::LeftLeg || BodyPart == EProtoBodyPart::RightLeg)
 	{
 		RefreshMovementSpeeds();
+	}
+}
+
+void AProtoPlayer::HandleBodyPartCrippled(AProtoCharacter* DamagedCharacter, EProtoBodyPart BodyPart, AActor* DamageSource, UProtoWeaponData* DamageWeaponData, const FProtoDamageResult& DamageResult)
+{
+	if (DamagedCharacter != this)
+	{
+		return;
+	}
+
+	if (AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController())
+	{
+		ProtoPlayerController->QueueGameplayPopupMessage(FText::Format(
+			NSLOCTEXT("ProtoPlayer", "PlayerBodyPartCrippledFormat", "Your {0} is crippled"),
+			GetBodyPartDisplayName(BodyPart)));
 	}
 }
 
