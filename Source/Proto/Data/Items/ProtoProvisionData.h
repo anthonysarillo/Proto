@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
+#include "Combat/ProtoDamageTypes.h"
 #include "Data/Items/ProtoItemData.h"
 #include "GameplayEffect.h"
 #include "Types/ProtoItemTypes.h"
@@ -33,6 +34,18 @@ struct FProtoProvisionTalentEffect
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Effects")
 	int32 ValueDelta = 0;
+};
+
+USTRUCT(BlueprintType)
+struct FProtoProvisionBodyPartEffect
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Effects")
+	EProtoBodyPart BodyPart = EProtoBodyPart::None;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Effects", meta=(ClampMin="0"))
+	float RestoreAmount = 0.f;
 };
 
 UCLASS(BlueprintType)
@@ -74,6 +87,12 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Effects")
 	TArray<FProtoProvisionTalentEffect> TalentEffects;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Effects", meta=(ClampMin="0"))
+	float AllBodyPartsRestoreAmount = 0.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Effects")
+	TArray<FProtoProvisionBodyPartEffect> BodyPartEffects;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Provision|Effects", meta=(ClampMin="0"))
 	float EffectDurationSeconds = 0.f;

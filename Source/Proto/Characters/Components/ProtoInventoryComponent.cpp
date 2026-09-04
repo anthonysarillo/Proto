@@ -644,6 +644,26 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 		}
 	}
 
+	if (ProvisionData->MenderType == EProtoProvisionMenderType::Body)
+	{
+		bAppliedEffect |= OwningCharacter->UncrippleAllBodyParts();
+	}
+
+	if (ProvisionData->AllBodyPartsRestoreAmount > 0.f)
+	{
+		bAppliedEffect |= OwningCharacter->RestoreAllBodyPartConditions(ProvisionData->AllBodyPartsRestoreAmount);
+	}
+
+	for (const FProtoProvisionBodyPartEffect& BodyPartEffect : ProvisionData->BodyPartEffects)
+	{
+		if (BodyPartEffect.RestoreAmount <= 0.f)
+		{
+			continue;
+		}
+
+		bAppliedEffect |= OwningCharacter->RestoreBodyPartCondition(BodyPartEffect.BodyPart, BodyPartEffect.RestoreAmount);
+	}
+
 	if (IsValid(ProtoPlayerState))
 	{
 		if (ProvisionData->EffectDurationSeconds > 0.f)
@@ -731,6 +751,8 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 			&& FMath::IsNearlyZero(ProvisionData->ExhaustionDelta)
 			&& ProvisionData->HumanEffects.IsEmpty()
 			&& ProvisionData->TalentEffects.IsEmpty()
+			&& FMath::IsNearlyZero(ProvisionData->AllBodyPartsRestoreAmount)
+			&& ProvisionData->BodyPartEffects.IsEmpty()
 			&& ProvisionData->GameplayEffects.IsEmpty();
 		if (bHealthOnlyProvision && IsValid(AttributeSet) && AttributeSet->GetHealth() >= AttributeSet->GetMaxHealth())
 		{
@@ -753,12 +775,14 @@ bool UProtoInventoryComponent::UseProvision(UProtoProvisionData* ProvisionData)
 		}
 	}
 
-	UE_LOG(LogTemp, Log, TEXT("Inventory used provision %s. HealthDelta=%.2f HungerDelta=%.2f ThirstDelta=%.2f ExhaustionDelta=%.2f GameplayEffects=%d HumanEffects=%d TalentEffects=%d."),
+	UE_LOG(LogTemp, Log, TEXT("Inventory used provision %s. HealthDelta=%.2f HungerDelta=%.2f ThirstDelta=%.2f ExhaustionDelta=%.2f BodyRestore=%.2f BodyPartEffects=%d GameplayEffects=%d HumanEffects=%d TalentEffects=%d."),
 		*ProvisionData->DisplayName.ToString(),
 		ProvisionData->HealthDelta,
 		ProvisionData->HungerDelta,
 		ProvisionData->ThirstDelta,
 		ProvisionData->ExhaustionDelta,
+		ProvisionData->AllBodyPartsRestoreAmount,
+		ProvisionData->BodyPartEffects.Num(),
 		ProvisionData->GameplayEffects.Num(),
 		ProvisionData->HumanEffects.Num(),
 		ProvisionData->TalentEffects.Num());
@@ -1118,6 +1142,148 @@ UProtoProvisionData* UProtoInventoryComponent::FindAddictionMenderProvision() co
 		if (IsValid(ProvisionData)
 			&& InventoryEntry.Quantity > 0
 			&& ProvisionData->MenderType == EProtoProvisionMenderType::Addiction)
+		{
+			return ProvisionData;
+		}
+	}
+
+	return nullptr;
+}
+
+bool UProtoInventoryComponent::UseFirstAidKitOnBodyPart(EProtoBodyPart BodyPart)
+{
+	if (!IsValid(OwningCharacter) || BodyPart == EProtoBodyPart::None)
+	{
+		return false;
+	}
+
+	UProtoProvisionData* FirstAidKit = FindFirstAidKitForBodyPart(BodyPart);
+	if (!IsValid(FirstAidKit))
+	{
+		return false;
+	}
+
+	const int32 FirstAidKitIndex = FindItemIndex(FirstAidKit);
+	if (!Items.IsValidIndex(FirstAidKitIndex) || Items[FirstAidKitIndex].Quantity <= 0)
+	{
+		return false;
+	}
+
+	const float RestoreAmount = GetBodyPartRestoreAmountForProvision(FirstAidKit, BodyPart);
+	if (RestoreAmount <= 0.f || !OwningCharacter->RestoreBodyPartCondition(BodyPart, RestoreAmount))
+	{
+		return false;
+	}
+
+	Items[FirstAidKitIndex].Quantity -= 1;
+	if (Items[FirstAidKitIndex].Quantity <= 0)
+	{
+		UProtoItemData* RemovedProvisionData = Items[FirstAidKitIndex].ItemData;
+		Items.RemoveAt(FirstAidKitIndex);
+		ClearQuickSlotsForMissingItem(RemovedProvisionData);
+	}
+
+	BroadcastInventoryChanged();
+
+	UE_LOG(LogTemp, Log, TEXT("Inventory used first aid kit %s on body part %d for %.2f condition."),
+		*GetNameSafe(FirstAidKit),
+		static_cast<int32>(BodyPart),
+		RestoreAmount);
+
+	return true;
+}
+
+bool UProtoInventoryComponent::UseBodyMenderOnBodyPart(EProtoBodyPart BodyPart)
+{
+	if (!IsValid(OwningCharacter) || BodyPart == EProtoBodyPart::None)
+	{
+		return false;
+	}
+
+	UProtoProvisionData* BodyMender = FindBodyMenderProvision();
+	if (!IsValid(BodyMender))
+	{
+		return false;
+	}
+
+	const int32 BodyMenderIndex = FindItemIndex(BodyMender);
+	if (!Items.IsValidIndex(BodyMenderIndex) || Items[BodyMenderIndex].Quantity <= 0)
+	{
+		return false;
+	}
+
+	if (!OwningCharacter->UncrippleAllBodyParts())
+	{
+		return false;
+	}
+
+	Items[BodyMenderIndex].Quantity -= 1;
+	if (Items[BodyMenderIndex].Quantity <= 0)
+	{
+		UProtoItemData* RemovedProvisionData = Items[BodyMenderIndex].ItemData;
+		Items.RemoveAt(BodyMenderIndex);
+		ClearQuickSlotsForMissingItem(RemovedProvisionData);
+	}
+
+	BroadcastInventoryChanged();
+
+	UE_LOG(LogTemp, Log, TEXT("Inventory used body mender %s from selected body part %d."),
+		*GetNameSafe(BodyMender),
+		static_cast<int32>(BodyPart));
+
+	return true;
+}
+
+UProtoProvisionData* UProtoInventoryComponent::FindFirstAidKitForBodyPart(EProtoBodyPart BodyPart) const
+{
+	if (!IsValid(OwningCharacter)
+		|| BodyPart == EProtoBodyPart::None
+		|| OwningCharacter->IsBodyPartCrippled(BodyPart)
+		|| OwningCharacter->GetBodyPartCondition(BodyPart) >= OwningCharacter->GetMaxBodyPartCondition())
+	{
+		return nullptr;
+	}
+
+	for (const FProtoInventoryEntry& InventoryEntry : Items)
+	{
+		UProtoProvisionData* ProvisionData = Cast<UProtoProvisionData>(InventoryEntry.ItemData);
+		if (IsValid(ProvisionData)
+			&& InventoryEntry.Quantity > 0
+			&& ProvisionData->bIsFirstAidKit
+			&& GetBodyPartRestoreAmountForProvision(ProvisionData, BodyPart) > 0.f)
+		{
+			return ProvisionData;
+		}
+	}
+
+	return nullptr;
+}
+
+UProtoProvisionData* UProtoInventoryComponent::FindBodyMenderProvision() const
+{
+	if (!IsValid(OwningCharacter))
+	{
+		return nullptr;
+	}
+
+	const bool bHasCrippledBodyPart =
+		OwningCharacter->IsBodyPartCrippled(EProtoBodyPart::Head)
+		|| OwningCharacter->IsBodyPartCrippled(EProtoBodyPart::Torso)
+		|| OwningCharacter->IsBodyPartCrippled(EProtoBodyPart::LeftArm)
+		|| OwningCharacter->IsBodyPartCrippled(EProtoBodyPart::RightArm)
+		|| OwningCharacter->IsBodyPartCrippled(EProtoBodyPart::LeftLeg)
+		|| OwningCharacter->IsBodyPartCrippled(EProtoBodyPart::RightLeg);
+	if (!bHasCrippledBodyPart)
+	{
+		return nullptr;
+	}
+
+	for (const FProtoInventoryEntry& InventoryEntry : Items)
+	{
+		UProtoProvisionData* ProvisionData = Cast<UProtoProvisionData>(InventoryEntry.ItemData);
+		if (IsValid(ProvisionData)
+			&& InventoryEntry.Quantity > 0
+			&& ProvisionData->MenderType == EProtoProvisionMenderType::Body)
 		{
 			return ProvisionData;
 		}
@@ -1645,6 +1811,24 @@ int32 UProtoInventoryComponent::FindSimilarMendItemIndex(const FProtoInventoryEn
 	}
 
 	return INDEX_NONE;
+}
+
+float UProtoInventoryComponent::GetBodyPartRestoreAmountForProvision(const UProtoProvisionData* ProvisionData, EProtoBodyPart BodyPart) const
+{
+	if (!IsValid(ProvisionData) || BodyPart == EProtoBodyPart::None)
+	{
+		return 0.f;
+	}
+
+	for (const FProtoProvisionBodyPartEffect& BodyPartEffect : ProvisionData->BodyPartEffects)
+	{
+		if (BodyPartEffect.BodyPart == BodyPart && BodyPartEffect.RestoreAmount > 0.f)
+		{
+			return BodyPartEffect.RestoreAmount;
+		}
+	}
+
+	return FMath::Max(0.f, ProvisionData->AllBodyPartsRestoreAmount);
 }
 
 void UProtoInventoryComponent::ClearQuickSlotsForMissingItem(UProtoItemData* ItemData)

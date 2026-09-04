@@ -80,6 +80,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Player|Condition")
 	void HandleConditionChanged(float NewConditionMovementSpeedMultiplier);
 
+	UFUNCTION()
+	void HandleBodyPartConditionChanged(AProtoCharacter* ChangedCharacter, EProtoBodyPart BodyPart, float NewCondition);
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Player|Input")
 	void SetGameplayInputBlocked(bool bNewGameplayInputBlocked);
 

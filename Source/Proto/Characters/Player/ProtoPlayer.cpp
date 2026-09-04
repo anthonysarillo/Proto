@@ -88,6 +88,8 @@ void AProtoPlayer::PostInitializeComponents()
 	{
 		CharacterEquipment->OnEquipmentChanged.AddUniqueDynamic(this, &ThisClass::HandleEquipmentChanged);
 	}
+
+	OnBodyPartConditionChanged.AddUniqueDynamic(this, &ThisClass::HandleBodyPartConditionChanged);
 }
 
 void AProtoPlayer::PossessedBy(AController* NewController)
@@ -1070,6 +1072,19 @@ void AProtoPlayer::HandleConditionChanged(float NewConditionMovementSpeedMultipl
 	RefreshMovementSpeeds();
 }
 
+void AProtoPlayer::HandleBodyPartConditionChanged(AProtoCharacter* ChangedCharacter, EProtoBodyPart BodyPart, float NewCondition)
+{
+	if (ChangedCharacter != this)
+	{
+		return;
+	}
+
+	if (BodyPart == EProtoBodyPart::LeftLeg || BodyPart == EProtoBodyPart::RightLeg)
+	{
+		RefreshMovementSpeeds();
+	}
+}
+
 void AProtoPlayer::HandleEquipmentChanged()
 {
 	RefreshMovementSpeeds();
@@ -1114,7 +1129,10 @@ void AProtoPlayer::RefreshMovementSpeeds()
 		ArmorPerkMovementMultiplier = IsValid(PerkComponent) ? PerkComponent->GetLightArmorOrNoArmorMovementSpeedMultiplier() : 1.f;
 	}
 
-	const float FinalMovementMultiplier = ConditionMovementSpeedMultiplier * FMath::Max(0.f, ArmorPerkMovementMultiplier);
+	const float FinalMovementMultiplier =
+		ConditionMovementSpeedMultiplier
+		* FMath::Max(0.f, ArmorPerkMovementMultiplier)
+		* GetBodyPartMovementSpeedMultiplier();
 	MovementComponent->MaxWalkSpeed = WalkSpeed * FinalMovementMultiplier;
 	MovementComponent->MaxWalkSpeedCrouched = CrouchedWalkSpeed * FinalMovementMultiplier;
 }

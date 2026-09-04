@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/ProtoDamageTypes.h"
 #include "Components/ActorComponent.h"
 #include "Types/ProtoItemTypes.h"
 #include "ProtoInventoryComponent.generated.h"
@@ -178,8 +179,20 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Provision")
 	bool UseAddictionMenderOnDependency(UProtoActiveEffectComponent* ActiveEffectComponent, UProtoProvisionData* DependencyProvisionData);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Provision")
+	bool UseFirstAidKitOnBodyPart(EProtoBodyPart BodyPart);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Inventory|Provision")
+	bool UseBodyMenderOnBodyPart(EProtoBodyPart BodyPart);
+
 	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Provision")
 	UProtoProvisionData* FindAddictionMenderProvision() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Provision")
+	UProtoProvisionData* FindFirstAidKitForBodyPart(EProtoBodyPart BodyPart) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Inventory|Provision")
+	UProtoProvisionData* FindBodyMenderProvision() const;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Inventory")
 	bool TransferItemTo(UProtoInventoryComponent* TargetInventory, const FProtoInventoryEntry& InventoryEntry, int32 Quantity = 1);
@@ -321,6 +334,7 @@ private:
 	bool DoesOwnerHaveSimilarItemMendingPerk() const;
 	bool AreSimilarMendItems(UProtoItemData* TargetItemData, UProtoItemData* SourceItemData) const;
 	int32 FindSimilarMendItemIndex(const FProtoInventoryEntry& TargetInventoryEntry) const;
+	float GetBodyPartRestoreAmountForProvision(const UProtoProvisionData* ProvisionData, EProtoBodyPart BodyPart) const;
 	void ClearQuickSlotsForMissingItem(UProtoItemData* ItemData);
 	void QueueInventoryGameplayMessage(const FText& Message) const;
 };

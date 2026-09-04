@@ -27,6 +27,7 @@ class UProtoWeaponData;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FProtoCharacterDiedSignature, AProtoCharacter*, DeadCharacter);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FProtoCharacterDamageTakenSignature, AProtoCharacter*, DamagedCharacter, AActor*, DamageSource, UProtoWeaponData*, DamageWeaponData, const FProtoDamageResult&, DamageResult);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FProtoCharacterCriticalHitTakenSignature, AProtoCharacter*, DamagedCharacter, AActor*, DamageSource, UProtoWeaponData*, DamageWeaponData, const FProtoDamageResult&, DamageResult);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FProtoCharacterBodyPartConditionChangedSignature, AProtoCharacter*, DamagedCharacter, EProtoBodyPart, BodyPart, float, NewCondition);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(FProtoCharacterBodyPartCrippledSignature, AProtoCharacter*, DamagedCharacter, EProtoBodyPart, BodyPart, AActor*, DamageSource, UProtoWeaponData*, DamageWeaponData, const FProtoDamageResult&, DamageResult);
 
 UCLASS(Abstract)
@@ -75,6 +76,21 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Proto|Character|Body")
 	bool ApplyBodyPartDamage(EProtoBodyPart BodyPart, float DamageAmount, AActor* DamageSource, UProtoWeaponData* DamageWeaponData, const FProtoDamageResult& DamageResult);
 
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Body")
+	bool RestoreBodyPartCondition(EProtoBodyPart BodyPart, float RestoreAmount);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Body")
+	bool RestoreAllBodyPartConditions(float RestoreAmount);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Body")
+	bool RestoreAllBodyPartConditionsToFull();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Body")
+	bool UncrippleBodyPart(EProtoBodyPart BodyPart);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Character|Body")
+	bool UncrippleAllBodyParts();
+
 	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
 	float GetBodyPartCondition(EProtoBodyPart BodyPart) const;
 
@@ -86,6 +102,15 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
 	bool IsBodyPartCrippled(EProtoBodyPart BodyPart) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	bool HasCrippledLeg() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	bool HasCrippledArm() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	float GetBodyPartMovementSpeedMultiplier() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
 	EProtoBodyPart ResolveBodyPartFromBone(FName BoneName) const;
@@ -107,6 +132,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|Character|Damage")
 	FProtoCharacterCriticalHitTakenSignature OnCriticalHitTaken;
+
+	UPROPERTY(BlueprintAssignable, Category="Proto|Character|Body")
+	FProtoCharacterBodyPartConditionChangedSignature OnBodyPartConditionChanged;
 
 	UPROPERTY(BlueprintAssignable, Category="Proto|Character|Body")
 	FProtoCharacterBodyPartCrippledSignature OnBodyPartCrippled;
@@ -188,6 +216,12 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body", meta=(AllowPrivateAccess="true", ClampMin="0"))
 	float BodyPartDamageMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body", meta=(AllowPrivateAccess="true", ClampMin="0", ClampMax="1"))
+	float OneCrippledLegMovementSpeedMultiplier = 0.75f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body", meta=(AllowPrivateAccess="true", ClampMin="0", ClampMax="1"))
+	float BothCrippledLegsMovementSpeedMultiplier = 0.5f;
 
 	UPROPERTY(Transient)
 	TMap<EProtoBodyPart, float> BodyPartConditions;

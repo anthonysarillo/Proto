@@ -23,6 +23,28 @@ namespace
 		Lines.Add(FText::Format(NSLOCTEXT("ProtoProvision", "UseEffectLineFormat", "{0} {1}"), Label, SignedValueText));
 	}
 
+	FText GetBodyPartText(EProtoBodyPart BodyPart)
+	{
+		switch (BodyPart)
+		{
+		case EProtoBodyPart::Head:
+			return NSLOCTEXT("ProtoProvision", "HeadBodyPartLabel", "Head");
+		case EProtoBodyPart::Torso:
+			return NSLOCTEXT("ProtoProvision", "TorsoBodyPartLabel", "Torso");
+		case EProtoBodyPart::LeftArm:
+			return NSLOCTEXT("ProtoProvision", "LeftArmBodyPartLabel", "Left Arm");
+		case EProtoBodyPart::RightArm:
+			return NSLOCTEXT("ProtoProvision", "RightArmBodyPartLabel", "Right Arm");
+		case EProtoBodyPart::LeftLeg:
+			return NSLOCTEXT("ProtoProvision", "LeftLegBodyPartLabel", "Left Leg");
+		case EProtoBodyPart::RightLeg:
+			return NSLOCTEXT("ProtoProvision", "RightLegBodyPartLabel", "Right Leg");
+		case EProtoBodyPart::None:
+		default:
+			return NSLOCTEXT("ProtoProvision", "AllBodyPartsLabel", "Body Condition");
+		}
+	}
+
 	FText GetProvisionHumanAttributeText(EProtoHumanAttribute HumanAttribute)
 	{
 		switch (HumanAttribute)
@@ -93,6 +115,21 @@ FText UProtoProvisionData::MakeUseEffectText() const
 			MakeSignedEffectAmountText(TalentEffect.ValueDelta)));
 	}
 
+	AppendProvisionEffectLine(Lines, NSLOCTEXT("ProtoProvision", "AllBodyPartsEffectLabel", "Body Condition"), AllBodyPartsRestoreAmount);
+
+	for (const FProtoProvisionBodyPartEffect& BodyPartEffect : BodyPartEffects)
+	{
+		if (BodyPartEffect.RestoreAmount <= 0.f)
+		{
+			continue;
+		}
+
+		Lines.Add(FText::Format(
+			NSLOCTEXT("ProtoProvision", "BodyPartEffectFormat", "{0} {1}"),
+			GetBodyPartText(BodyPartEffect.BodyPart),
+			MakeSignedEffectAmountText(BodyPartEffect.RestoreAmount)));
+	}
+
 	if (EffectDurationSeconds > 0.f && (!HumanEffects.IsEmpty() || !TalentEffects.IsEmpty()))
 	{
 		Lines.Add(FText::Format(
@@ -118,6 +155,10 @@ FText UProtoProvisionData::MakeUseEffectText() const
 	else if (MenderType == EProtoProvisionMenderType::Addiction)
 	{
 		Lines.Add(NSLOCTEXT("ProtoProvision", "AddictionMenderEffect", "Cures selected dependency"));
+	}
+	else if (MenderType == EProtoProvisionMenderType::Body)
+	{
+		Lines.Add(NSLOCTEXT("ProtoProvision", "BodyMenderEffect", "Uncripples body parts"));
 	}
 
 	if (bCanCauseDependency)
@@ -158,6 +199,8 @@ TArray<FText> UProtoProvisionData::ValidateData() const
 		&& FMath::IsNearlyZero(ExhaustionDelta)
 		&& HumanEffects.IsEmpty()
 		&& TalentEffects.IsEmpty()
+		&& FMath::IsNearlyZero(AllBodyPartsRestoreAmount)
+		&& BodyPartEffects.IsEmpty()
 		&& GameplayEffects.IsEmpty()
 		&& MenderType == EProtoProvisionMenderType::None)
 	{
@@ -205,6 +248,16 @@ TArray<FText> UProtoProvisionData::ValidateData() const
 			Warnings.Add(FText::Format(
 				NSLOCTEXT("ProtoProvisionValidation", "EmptyTalentEffect", "TalentEffects[{0}] has no ValueDelta."),
 			FText::AsNumber(Index)));
+		}
+	}
+
+	for (int32 Index = 0; Index < BodyPartEffects.Num(); ++Index)
+	{
+		if (BodyPartEffects[Index].RestoreAmount <= 0.f)
+		{
+			Warnings.Add(FText::Format(
+				NSLOCTEXT("ProtoProvisionValidation", "EmptyBodyPartEffect", "BodyPartEffects[{0}] has no RestoreAmount."),
+				FText::AsNumber(Index)));
 		}
 	}
 
