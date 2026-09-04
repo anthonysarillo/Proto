@@ -2,6 +2,7 @@
 
 #include "FunctionLibraries/ProtoRewardFunctionLibrary.h"
 
+#include "AbilitySystemComponent.h"
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
 #include "Characters/Player/Components/ProtoHonorComponent.h"
@@ -15,6 +16,7 @@
 #include "Data/Events/ProtoEventData.h"
 #include "Data/Items/ProtoItemData.h"
 #include "Data/World/ProtoTribeData.h"
+#include "GAS/Attributes/ProtoAttributeSet.h"
 
 namespace
 {
@@ -67,6 +69,32 @@ void ShowRewardExperiencePopup(AProtoPlayer* ProtoPlayer, UProtoProgressionCompo
 			ProgressionComponent->GetExperienceToNextLevel());
 	}
 }
+
+bool FullyHealPlayer(AProtoPlayer* ProtoPlayer)
+{
+	if (!IsValid(ProtoPlayer) || ProtoPlayer->IsDead())
+	{
+		return false;
+	}
+
+	UAbilitySystemComponent* AbilitySystemComponent = ProtoPlayer->GetAbilitySystemComponent();
+	const UProtoAttributeSet* AttributeSet = ProtoPlayer->GetAttributeSet();
+	bool bAppliedAnyHeal = false;
+
+	if (IsValid(AbilitySystemComponent) && IsValid(AttributeSet))
+	{
+		const float MaxHealth = FMath::Max(0.f, AttributeSet->GetMaxHealth());
+		const float OldHealth = FMath::Clamp(AttributeSet->GetHealth(), 0.f, MaxHealth);
+		if (!FMath::IsNearlyEqual(OldHealth, MaxHealth))
+		{
+			AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetHealthAttribute(), MaxHealth);
+			bAppliedAnyHeal = true;
+		}
+	}
+
+	bAppliedAnyHeal |= ProtoPlayer->RestoreAllBodyPartConditionsToFull();
+	return bAppliedAnyHeal;
+}
 }
 
 bool UProtoRewardFunctionLibrary::ApplyRewardBundle(AActor* RewardReceiver, const FProtoRewardBundle& RewardBundle, AActor* InstigatorActor, AActor* TargetActor)
@@ -84,6 +112,20 @@ bool UProtoRewardFunctionLibrary::ApplyRewardBundle(AActor* RewardReceiver, cons
 	}
 
 	AProtoPlayerController* PlayerController = ProtoPlayer->GetProtoPlayerController();
+	UProtoInventoryComponent* InventoryComponent = ProtoPlayer->GetInventoryComponent();
+
+	if (RewardBundle.CurrencyDelta < 0)
+	{
+		const int32 CurrencyCost = FMath::Abs(RewardBundle.CurrencyDelta);
+		if (!IsValid(InventoryComponent) || InventoryComponent->GetCurrency() < CurrencyCost)
+		{
+			QueueGameplayRewardMessage(PlayerController, FText::Format(
+				NSLOCTEXT("ProtoReward", "NotEnoughCurrencyFormat", "You need ${0}."),
+				FText::AsNumber(CurrencyCost)));
+			return false;
+		}
+	}
+
 	bool bAppliedAnyReward = false;
 
 	if (UProtoProgressionComponent* ProgressionComponent = ProtoPlayerState->GetProgressionComponent())
@@ -95,7 +137,7 @@ bool UProtoRewardFunctionLibrary::ApplyRewardBundle(AActor* RewardReceiver, cons
 		}
 	}
 
-	if (UProtoInventoryComponent* InventoryComponent = ProtoPlayer->GetInventoryComponent())
+	if (IsValid(InventoryComponent))
 	{
 		if (RewardBundle.CurrencyDelta > 0 && InventoryComponent->AddCurrency(RewardBundle.CurrencyDelta))
 		{
@@ -173,6 +215,12 @@ bool UProtoRewardFunctionLibrary::ApplyRewardBundle(AActor* RewardReceiver, cons
 				RewardBundle.PerkGiven->DisplayName));
 			bAppliedAnyReward = true;
 		}
+	}
+
+	if (RewardBundle.bFullyHealPlayer && FullyHealPlayer(ProtoPlayer))
+	{
+		QueueGameplayRewardMessage(PlayerController, NSLOCTEXT("ProtoReward", "PlayerFullyHealed", "You were fully healed."));
+		bAppliedAnyReward = true;
 	}
 
 	if (UProtoEventComponent* EventComponent = ProtoPlayerState->GetEventComponent())

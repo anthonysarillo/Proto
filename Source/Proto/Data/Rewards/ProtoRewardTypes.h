@@ -60,6 +60,9 @@ struct FProtoRewardBundle
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Reward")
 	TObjectPtr<UProtoEventData> EventToRecord = nullptr;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Reward|Player")
+	bool bFullyHealPlayer = false;
+
 	bool HasAnyReward() const
 	{
 		return ExperienceGained > 0
@@ -68,6 +71,7 @@ struct FProtoRewardBundle
 			|| RespectDelta != 0
 			|| !HonorDeltas.IsEmpty()
 			|| PerkGiven != nullptr
-			|| EventToRecord != nullptr;
+			|| EventToRecord != nullptr
+			|| bFullyHealPlayer;
 	}
 };

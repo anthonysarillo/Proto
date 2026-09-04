@@ -1646,6 +1646,7 @@ void AProtoPlayerController::RestorePlayerHealthToFull()
 	}
 
 	AbilitySystemComponent->SetNumericAttributeBase(UProtoAttributeSet::GetHealthAttribute(), AttributeSet->GetMaxHealth());
+	ProtoPlayer->RestoreAllBodyPartConditionsToFull();
 }
 
 void AProtoPlayerController::TogglePauseMenu()
