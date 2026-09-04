@@ -62,7 +62,7 @@ void UProtoChallengeComponent::ReportKill(EProtoEnemyType EnemyTypeKilled, FName
 	}
 }
 
-void UProtoChallengeComponent::ReportDamage(EProtoBodyPart BodyPartDamaged, FName DamageType, int32 DamageAmount, UProtoWeaponData* WeaponUsed)
+void UProtoChallengeComponent::ReportDamage(EProtoBodyPart BodyPartDamaged, EProtoDamageType DamageType, int32 DamageAmount, UProtoWeaponData* WeaponUsed)
 {
 	for (FProtoChallengeState& ChallengeState : Challenges)
 	{
@@ -74,10 +74,11 @@ void UProtoChallengeComponent::ReportDamage(EProtoBodyPart BodyPartDamaged, FNam
 
 		const bool bRequiresWeaponType = ChallengeData->DamageRules.WeaponTypeToUse != EProtoWeaponItemType::None;
 		const bool bRequiresBodyPart = ChallengeData->DamageRules.BodyPartToDamage != EProtoBodyPart::None;
+		const bool bRequiresDamageType = ChallengeData->DamageRules.DamageType != EProtoDamageType::None;
 		if (!CanProgressChallenge(ChallengeState)
 			|| ChallengeData->ChallengeType != EProtoChallengeType::Damage
 			|| (bRequiresBodyPart && ChallengeData->DamageRules.BodyPartToDamage != BodyPartDamaged)
-			|| (!ChallengeData->DamageRules.TypeOfDamage.IsNone() && ChallengeData->DamageRules.TypeOfDamage != DamageType)
+			|| (bRequiresDamageType && ChallengeData->DamageRules.DamageType != DamageType)
 			|| (bRequiresWeaponType && (!IsValid(WeaponUsed) || WeaponUsed->WeaponItemType != ChallengeData->DamageRules.WeaponTypeToUse)))
 		{
 			continue;

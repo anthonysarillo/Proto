@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/ProtoDamageTypes.h"
 #include "Data/Items/ProtoItemData.h"
 #include "GameplayEffect.h"
 #include "Types/ProtoAnimationTypes.h"
@@ -30,6 +31,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="0"))
 	float Damage = 5.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage")
+	EProtoDamageType DamageType = EProtoDamageType::Physical;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Weapon|Damage", meta=(ClampMin="0.01"))
 	float AttacksPerSecond = 1.f;

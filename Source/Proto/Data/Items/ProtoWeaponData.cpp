@@ -41,6 +41,11 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingWeaponItemType", "WeaponItemType is None."));
 	}
 
+	if (DamageType == EProtoDamageType::None)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingDamageType", "DamageType is None."));
+	}
+
 	if (AttacksPerSecond <= 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "InvalidAttacksPerSecond", "AttacksPerSecond must be greater than 0."));
@@ -143,6 +148,11 @@ TArray<FText> UProtoWeaponData::ValidateData() const
 	if (WeaponItemType == EProtoWeaponItemType::Explosive && AreaOfEffectRadius <= 0.f)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "MissingAreaOfEffectRadius", "AreaOfEffectRadius is 0 for explosive weapon."));
+	}
+
+	if (WeaponItemType == EProtoWeaponItemType::Explosive && DamageType != EProtoDamageType::Explosive)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoWeaponValidation", "ExplosiveWeaponDamageTypeMismatch", "Explosive weapons should use DamageType Explosive."));
 	}
 
 	if (WeaponItemType == EProtoWeaponItemType::Explosive

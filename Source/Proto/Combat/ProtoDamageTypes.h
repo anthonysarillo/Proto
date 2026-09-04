@@ -22,6 +22,18 @@ enum class EProtoBodyPart : uint8
 	RightLeg
 };
 
+UENUM(BlueprintType)
+enum class EProtoDamageType : uint8
+{
+	None,
+	Physical,
+	Ballistic,
+	Explosive,
+	Fire,
+	Energy,
+	Poison
+};
+
 USTRUCT(BlueprintType)
 struct FProtoDamageModifierData
 {

@@ -58,7 +58,7 @@ struct FProtoDamageChallengeRules
 	EProtoBodyPart BodyPartToDamage = EProtoBodyPart::None;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Challenge|Damage")
-	FName TypeOfDamage = NAME_None;
+	EProtoDamageType DamageType = EProtoDamageType::None;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Challenge|Damage", meta=(ClampMin="1"))
 	int32 AmountOfDamageType = 1;

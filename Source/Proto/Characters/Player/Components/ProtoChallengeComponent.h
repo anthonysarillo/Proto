@@ -81,7 +81,7 @@ public:
 	void ReportKill(EProtoEnemyType EnemyTypeKilled, FName SpecificEnemyId, UProtoWeaponData* WeaponUsed);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Challenge")
-	void ReportDamage(EProtoBodyPart BodyPartDamaged, FName DamageType, int32 DamageAmount, UProtoWeaponData* WeaponUsed);
+	void ReportDamage(EProtoBodyPart BodyPartDamaged, EProtoDamageType DamageType, int32 DamageAmount, UProtoWeaponData* WeaponUsed);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Challenge")
 	bool ReportOther(FName Requirement, int32 Amount = 1);

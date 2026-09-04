@@ -348,7 +348,7 @@ namespace
 
 		ChallengeComponent->ReportDamage(
 			DamageResult.HitBodyPart,
-			NAME_None,
+			DamageResult.WeaponData->DamageType,
 			FMath::Max(1, FMath::RoundToInt(DamageResult.FinalDamage)),
 			DamageResult.WeaponData);
 	}

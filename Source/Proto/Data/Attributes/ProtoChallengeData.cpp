@@ -42,7 +42,7 @@ TArray<FText> UProtoChallengeData::ValidateData() const
 
 	if (ChallengeType == EProtoChallengeType::Damage
 		&& DamageRules.BodyPartToDamage == EProtoBodyPart::None
-		&& DamageRules.TypeOfDamage.IsNone()
+		&& DamageRules.DamageType == EProtoDamageType::None
 		&& DamageRules.WeaponTypeToUse == EProtoWeaponItemType::None)
 	{
 		Warnings.Add(NSLOCTEXT("ProtoChallengeData", "BroadDamageChallenge", "Damage challenge has no body part, damage type, or weapon type filter, so all player damage will count."));
