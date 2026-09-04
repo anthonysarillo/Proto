@@ -113,6 +113,21 @@ public:
 	float GetBodyPartMovementSpeedMultiplier() const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	float GetBodyPartWeaponSpreadMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	float GetBodyPartReloadTimeMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	float GetBodyPartAttackRateMultiplier(EProtoWeaponItemType WeaponItemType) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	float GetBodyPartOutgoingDamageMultiplier(EProtoWeaponItemType WeaponItemType) const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
+	float GetBodyPartCriticalChanceMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
 	EProtoBodyPart ResolveBodyPartFromBone(FName BoneName) const;
 
 	UFUNCTION(BlueprintPure, Category="Proto|Character|Body")
@@ -222,6 +237,33 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body", meta=(AllowPrivateAccess="true", ClampMin="0", ClampMax="1"))
 	float BothCrippledLegsMovementSpeedMultiplier = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body|Penalties", meta=(AllowPrivateAccess="true", ClampMin="1"))
+	float OneCrippledArmWeaponSpreadMultiplier = 1.35f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body|Penalties", meta=(AllowPrivateAccess="true", ClampMin="1"))
+	float BothCrippledArmsWeaponSpreadMultiplier = 1.8f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body|Penalties", meta=(AllowPrivateAccess="true", ClampMin="1"))
+	float OneCrippledArmReloadTimeMultiplier = 1.35f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body|Penalties", meta=(AllowPrivateAccess="true", ClampMin="1"))
+	float BothCrippledArmsReloadTimeMultiplier = 2.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body|Penalties", meta=(AllowPrivateAccess="true", ClampMin="0", ClampMax="1"))
+	float OneCrippledArmAttackRateMultiplier = 0.8f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body|Penalties", meta=(AllowPrivateAccess="true", ClampMin="0", ClampMax="1"))
+	float BothCrippledArmsAttackRateMultiplier = 0.55f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body|Penalties", meta=(AllowPrivateAccess="true", ClampMin="0", ClampMax="1"))
+	float CrippledArmMeleeDamageMultiplier = 0.8f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body|Penalties", meta=(AllowPrivateAccess="true", ClampMin="0", ClampMax="1"))
+	float CrippledTorsoOutgoingDamageMultiplier = 0.85f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Character|Body|Penalties", meta=(AllowPrivateAccess="true", ClampMin="0", ClampMax="1"))
+	float CrippledHeadCriticalChanceMultiplier = 0.5f;
 
 	UPROPERTY(Transient)
 	TMap<EProtoBodyPart, float> BodyPartConditions;

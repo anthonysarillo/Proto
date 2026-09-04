@@ -279,6 +279,8 @@ namespace
 			ApplyDamageModifierData(EquipmentComponent->GetEquippedFullBodyArmorData() ? EquipmentComponent->GetEquippedFullBodyArmorData()->DamageModifier : FProtoDamageModifierData(), WeaponData, DamageModifiers);
 		}
 
+		DamageModifiers.DamageMultiplier *= DamageSource->GetBodyPartOutgoingDamageMultiplier(WeaponData->WeaponItemType);
+
 		const AProtoPlayerState* ProtoPlayerState = DamageSource->GetPlayerState<AProtoPlayerState>();
 		if (IsValid(ProtoPlayerState))
 		{
@@ -701,7 +703,8 @@ FProtoDamageResult UProtoDamageFunctionLibrary::CalculateWeaponDamage(
 	{
 		if (const UProtoAttributeSet* AttributeSet = DamageSource->GetAttributeSet())
 		{
-			Result.CriticalChance = FMath::Clamp(AttributeSet->GetCriticalChance() + Result.CriticalChanceBonus, 0.f, 1.f);
+			const float BodyCriticalChanceMultiplier = DamageSource->GetBodyPartCriticalChanceMultiplier();
+			Result.CriticalChance = FMath::Clamp((AttributeSet->GetCriticalChance() + Result.CriticalChanceBonus) * BodyCriticalChanceMultiplier, 0.f, 1.f);
 		}
 	}
 

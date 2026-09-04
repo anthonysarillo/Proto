@@ -234,7 +234,8 @@ bool UProtoPlayer_Attack::IsAttackRateReady(const AProtoPlayer* AttackingPlayer,
 		}
 	}
 
-	const float SecondsPerAttack = WeaponData->GetSecondsPerAttack() / FMath::Max(0.01f, AttackRateMultiplier);
+	const float BodyAttackRateMultiplier = AttackingPlayer->GetBodyPartAttackRateMultiplier(WeaponData->WeaponItemType);
+	const float SecondsPerAttack = WeaponData->GetSecondsPerAttack() / FMath::Max(0.01f, AttackRateMultiplier * BodyAttackRateMultiplier);
 	return SecondsPerAttack <= 0.f || World->GetTimeSeconds() - LastAttackTime >= SecondsPerAttack;
 }
 
@@ -262,7 +263,7 @@ UAnimMontage* UProtoPlayer_Attack::GetAttackMontage(const AProtoPlayer* Attackin
 		: WeaponData->AlternateAttackMontage;
 }
 
-float UProtoPlayer_Attack::GetAttackMontagePlayRate(const UProtoWeaponData* WeaponData, const UAnimMontage* AttackMontage) const
+float UProtoPlayer_Attack::GetAttackMontagePlayRate(const AProtoPlayer* AttackingPlayer, const UProtoWeaponData* WeaponData, const UAnimMontage* AttackMontage) const
 {
 	if (!IsValid(WeaponData))
 	{
@@ -277,6 +278,11 @@ float UProtoPlayer_Attack::GetAttackMontagePlayRate(const UProtoWeaponData* Weap
 		{
 			PlayRate *= AttackMontage->GetPlayLength() / SecondsPerAttack;
 		}
+	}
+
+	if (IsValid(AttackingPlayer))
+	{
+		PlayRate *= AttackingPlayer->GetBodyPartAttackRateMultiplier(WeaponData->WeaponItemType);
 	}
 
 	return FMath::Max(0.01f, PlayRate);
@@ -310,7 +316,7 @@ void UProtoPlayer_Attack::PlayAttackMontage(AProtoPlayer* AttackingPlayer, const
 		return;
 	}
 
-	const float PlayRate = GetAttackMontagePlayRate(WeaponData, AttackMontage);
+	const float PlayRate = GetAttackMontagePlayRate(AttackingPlayer, WeaponData, AttackMontage);
 	const float Duration = AnimInstance->Montage_Play(AttackMontage, PlayRate);
 	if (Duration > 0.f && bUsingDefaultAlternatingMontage)
 	{

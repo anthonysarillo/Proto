@@ -421,7 +421,8 @@ float UProtoEquipmentComponent::GetEffectiveEquippedWeaponSpread() const
 		PerkSpreadMultiplier = IsValid(PerkComponent) ? PerkComponent->GetSpreadMultiplier(EquippedWeaponData, bAiming, bMoving) : 1.f;
 	}
 
-	return FMath::Max(0.f, EquippedWeaponData->Spread * SpreadMultiplier * FMath::Max(0.f, PerkSpreadMultiplier));
+	const float BodySpreadMultiplier = IsValid(OwningCharacter) ? OwningCharacter->GetBodyPartWeaponSpreadMultiplier() : 1.f;
+	return FMath::Max(0.f, EquippedWeaponData->Spread * SpreadMultiplier * BodySpreadMultiplier * FMath::Max(0.f, PerkSpreadMultiplier));
 }
 
 float UProtoEquipmentComponent::GetEffectiveEquippedWeaponReloadTime() const
@@ -441,7 +442,8 @@ float UProtoEquipmentComponent::GetEffectiveEquippedWeaponReloadTime() const
 		PerkReloadTimeMultiplier = IsValid(PerkComponent) ? PerkComponent->GetReloadTimeMultiplier() : 1.f;
 	}
 
-	return FMath::Max(0.f, EquippedWeaponData->ReloadTime * ReloadTimeMultiplier * FMath::Max(0.f, PerkReloadTimeMultiplier));
+	const float BodyReloadTimeMultiplier = IsValid(OwningCharacter) ? OwningCharacter->GetBodyPartReloadTimeMultiplier() : 1.f;
+	return FMath::Max(0.f, EquippedWeaponData->ReloadTime * ReloadTimeMultiplier * BodyReloadTimeMultiplier * FMath::Max(0.f, PerkReloadTimeMultiplier));
 }
 
 bool UProtoEquipmentComponent::IsEquippedWeaponBroken() const

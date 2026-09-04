@@ -81,7 +81,7 @@ private:
 	bool IsRangedWeapon(const UProtoWeaponData* WeaponData) const;
 	bool IsAttackRateReady(const AProtoPlayer* AttackingPlayer, const UProtoWeaponData* WeaponData) const;
 	UAnimMontage* GetAttackMontage(const AProtoPlayer* AttackingPlayer, const UProtoWeaponData* WeaponData) const;
-	float GetAttackMontagePlayRate(const UProtoWeaponData* WeaponData, const UAnimMontage* AttackMontage) const;
+	float GetAttackMontagePlayRate(const AProtoPlayer* AttackingPlayer, const UProtoWeaponData* WeaponData, const UAnimMontage* AttackMontage) const;
 	void PlayAttackMontage(AProtoPlayer* AttackingPlayer, const UProtoWeaponData* WeaponData);
 	bool FindAttackHit(AProtoPlayer* AttackingPlayer, const UProtoWeaponData* WeaponData, FHitResult& OutHit) const;
 	bool ApplyWeaponDamage(AProtoPlayer* AttackingPlayer, const FHitResult& Hit, const UProtoWeaponData* WeaponData, FProtoDamageResult& OutDamageResult) const;

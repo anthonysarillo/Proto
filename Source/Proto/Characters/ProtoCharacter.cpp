@@ -464,6 +464,92 @@ float AProtoCharacter::GetBodyPartMovementSpeedMultiplier() const
 	return 1.f;
 }
 
+float AProtoCharacter::GetBodyPartWeaponSpreadMultiplier() const
+{
+	const bool bLeftArmCrippled = IsBodyPartCrippled(EProtoBodyPart::LeftArm);
+	const bool bRightArmCrippled = IsBodyPartCrippled(EProtoBodyPart::RightArm);
+	if (bLeftArmCrippled && bRightArmCrippled)
+	{
+		return FMath::Max(1.f, BothCrippledArmsWeaponSpreadMultiplier);
+	}
+
+	if (bLeftArmCrippled || bRightArmCrippled)
+	{
+		return FMath::Max(1.f, OneCrippledArmWeaponSpreadMultiplier);
+	}
+
+	return 1.f;
+}
+
+float AProtoCharacter::GetBodyPartReloadTimeMultiplier() const
+{
+	const bool bLeftArmCrippled = IsBodyPartCrippled(EProtoBodyPart::LeftArm);
+	const bool bRightArmCrippled = IsBodyPartCrippled(EProtoBodyPart::RightArm);
+	if (bLeftArmCrippled && bRightArmCrippled)
+	{
+		return FMath::Max(1.f, BothCrippledArmsReloadTimeMultiplier);
+	}
+
+	if (bLeftArmCrippled || bRightArmCrippled)
+	{
+		return FMath::Max(1.f, OneCrippledArmReloadTimeMultiplier);
+	}
+
+	return 1.f;
+}
+
+float AProtoCharacter::GetBodyPartAttackRateMultiplier(EProtoWeaponItemType WeaponItemType) const
+{
+	const bool bLeftArmCrippled = IsBodyPartCrippled(EProtoBodyPart::LeftArm);
+	const bool bRightArmCrippled = IsBodyPartCrippled(EProtoBodyPart::RightArm);
+	if (!bLeftArmCrippled && !bRightArmCrippled)
+	{
+		return 1.f;
+	}
+
+	const bool bArmDrivenWeapon =
+		WeaponItemType == EProtoWeaponItemType::Unarmed
+		|| WeaponItemType == EProtoWeaponItemType::MeleeOneHanded
+		|| WeaponItemType == EProtoWeaponItemType::MeleeTwoHanded
+		|| WeaponItemType == EProtoWeaponItemType::Pistol
+		|| WeaponItemType == EProtoWeaponItemType::Rifle
+		|| WeaponItemType == EProtoWeaponItemType::Shotgun
+		|| WeaponItemType == EProtoWeaponItemType::Explosive;
+	if (!bArmDrivenWeapon)
+	{
+		return 1.f;
+	}
+
+	return bLeftArmCrippled && bRightArmCrippled
+		? FMath::Clamp(BothCrippledArmsAttackRateMultiplier, 0.f, 1.f)
+		: FMath::Clamp(OneCrippledArmAttackRateMultiplier, 0.f, 1.f);
+}
+
+float AProtoCharacter::GetBodyPartOutgoingDamageMultiplier(EProtoWeaponItemType WeaponItemType) const
+{
+	float DamageMultiplier = IsBodyPartCrippled(EProtoBodyPart::Torso)
+		? FMath::Clamp(CrippledTorsoOutgoingDamageMultiplier, 0.f, 1.f)
+		: 1.f;
+
+	const bool bMeleeWeapon =
+		WeaponItemType == EProtoWeaponItemType::Unarmed
+		|| WeaponItemType == EProtoWeaponItemType::MeleeOneHanded
+		|| WeaponItemType == EProtoWeaponItemType::MeleeTwoHanded;
+	if (bMeleeWeapon && HasCrippledArm())
+	{
+		DamageMultiplier *= FMath::Clamp(CrippledArmMeleeDamageMultiplier, 0.f, 1.f);
+	}
+
+	return FMath::Clamp(DamageMultiplier, 0.f, 1.f);
+}
+
+float AProtoCharacter::GetBodyPartCriticalChanceMultiplier() const
+{
+	return IsBodyPartCrippled(EProtoBodyPart::Head)
+		? FMath::Clamp(CrippledHeadCriticalChanceMultiplier, 0.f, 1.f)
+		: 1.f;
+}
+
 EProtoBodyPart AProtoCharacter::ResolveBodyPartFromBone(FName BoneName) const
 {
 	const FString BoneString = BoneName.ToString().ToLower();

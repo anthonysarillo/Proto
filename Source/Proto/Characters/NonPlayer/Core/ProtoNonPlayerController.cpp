@@ -1557,7 +1557,14 @@ void AProtoNonPlayerController::FaceBehaviorTarget(AProtoCharacter* TargetCharac
 float AProtoNonPlayerController::GetAttackRateMultiplier() const
 {
 	const UProtoBehaviorComponent* ControlledBehavior = GetControlledBehaviorComponent();
-	return IsValid(ControlledBehavior) ? ControlledBehavior->GetAttackRateMultiplier() : 0.65f;
+	const AProtoCharacter* ControlledCharacter = GetControlledProtoCharacter();
+	const UProtoEquipmentComponent* EquipmentComponent = IsValid(ControlledCharacter) ? ControlledCharacter->GetEquipmentComponent() : nullptr;
+	const UProtoWeaponData* WeaponData = IsValid(EquipmentComponent) ? EquipmentComponent->GetEquippedWeaponData() : nullptr;
+	const float BehaviorAttackRateMultiplier = IsValid(ControlledBehavior) ? ControlledBehavior->GetAttackRateMultiplier() : 0.65f;
+	const float BodyAttackRateMultiplier = IsValid(ControlledCharacter) && IsValid(WeaponData)
+		? ControlledCharacter->GetBodyPartAttackRateMultiplier(WeaponData->WeaponItemType)
+		: 1.f;
+	return FMath::Max(0.01f, BehaviorAttackRateMultiplier * BodyAttackRateMultiplier);
 }
 
 bool AProtoNonPlayerController::IsRangedWeapon(const UProtoWeaponData* WeaponData) const
