@@ -40,5 +40,13 @@ TArray<FText> UProtoChallengeData::ValidateData() const
 		Warnings.Add(NSLOCTEXT("ProtoChallengeData", "InvalidTargetAmount", "Target amount must be at least 1."));
 	}
 
+	if (ChallengeType == EProtoChallengeType::Damage
+		&& DamageRules.BodyPartToDamage == EProtoBodyPart::None
+		&& DamageRules.TypeOfDamage.IsNone()
+		&& DamageRules.WeaponTypeToUse == EProtoWeaponItemType::None)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoChallengeData", "BroadDamageChallenge", "Damage challenge has no body part, damage type, or weapon type filter, so all player damage will count."));
+	}
+
 	return Warnings;
 }

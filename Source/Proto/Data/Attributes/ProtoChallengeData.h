@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/ProtoDamageTypes.h"
 #include "Engine/DataAsset.h"
 #include "Types/ProtoEnemyTypes.h"
 #include "Types/ProtoItemTypes.h"
@@ -54,7 +55,7 @@ struct FProtoDamageChallengeRules
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Challenge|Damage")
-	FName OrganToDamage = NAME_None;
+	EProtoBodyPart BodyPartToDamage = EProtoBodyPart::None;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Challenge|Damage")
 	FName TypeOfDamage = NAME_None;
