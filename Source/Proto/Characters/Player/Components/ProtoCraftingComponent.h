@@ -50,8 +50,14 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|Crafting")
 	bool CanCraftSpec(UProtoCraftingSpecData* SpecData, const UProtoInventoryComponent* InventoryComponent, FText& OutFailureReason) const;
 
+	UFUNCTION(BlueprintPure, Category="Proto|Crafting")
+	int32 GetMaxCraftQuantity(UProtoCraftingSpecData* SpecData, const UProtoInventoryComponent* InventoryComponent) const;
+
 	UFUNCTION(BlueprintCallable, Category="Proto|Crafting")
 	bool CraftSpec(UProtoCraftingSpecData* SpecData, UProtoInventoryComponent* InventoryComponent);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|Crafting")
+	bool CraftSpecQuantity(UProtoCraftingSpecData* SpecData, UProtoInventoryComponent* InventoryComponent, int32 Quantity);
 
 	UFUNCTION(BlueprintCallable, Category="Proto|Crafting|Save")
 	FProtoSavedCraftingState MakeSaveData() const;

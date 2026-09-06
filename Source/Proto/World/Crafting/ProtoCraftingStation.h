@@ -4,12 +4,14 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Types/ProtoItemTypes.h"
 #include "ProtoCraftingStation.generated.h"
 
 class AProtoPlayer;
 class UBoxComponent;
 class UProtoContactableComponent;
 class UProtoContactableData;
+class UProtoCraftingSpecData;
 class USceneComponent;
 class UStaticMeshComponent;
 
@@ -26,6 +28,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Proto|Crafting|Components")
 	UProtoContactableComponent* GetContactableComponent() const { return ContactableComponent; }
+
+	UFUNCTION(BlueprintPure, Category="Proto|Crafting")
+	bool SupportsCraftingSpec(const UProtoCraftingSpecData* SpecData) const;
 
 	UFUNCTION(BlueprintImplementableEvent, Category="Proto|Crafting")
 	void K2_OnCraftingStationContacted(AProtoPlayer* Player);
@@ -54,6 +59,9 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crafting|Contact")
 	FText PromptDetailText;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Crafting|Rules")
+	TArray<EProtoItemCategory> SupportedCraftedItemCategories;
 
 private:
 	UFUNCTION()

@@ -18,6 +18,7 @@
 #include "Data/Crafting/ProtoCraftingSpecData.h"
 #include "Data/Attributes/ProtoTalentData.h"
 #include "Data/Items/ProtoItemData.h"
+#include "UI/Popups/ProtoQuantityPopup.h"
 #include "UI/Popups/Crafting/ProtoCraftingSpecEntry.h"
 #include "World/Crafting/ProtoCraftingStation.h"
 
@@ -46,6 +47,17 @@ void UProtoCraftingMenu::NativeOnInitialized()
 	{
 		CloseButtonText->SetText(NSLOCTEXT("ProtoCraftingMenu", "CloseButton", "Close"));
 	}
+}
+
+void UProtoCraftingMenu::NativeDestruct()
+{
+	if (IsValid(ActiveQuantityPopup))
+	{
+		ActiveQuantityPopup->RemoveFromParent();
+		ActiveQuantityPopup = nullptr;
+	}
+
+	Super::NativeDestruct();
 }
 
 void UProtoCraftingMenu::OpenCraftingMenu(AProtoCraftingStation* NewCraftingStation, AProtoPlayer* NewPlayer)
@@ -85,6 +97,12 @@ void UProtoCraftingMenu::CloseCraftingMenu()
 	CraftingStation = nullptr;
 	Player = nullptr;
 	SelectedSpecData = nullptr;
+	PendingCraftQuantitySpecData = nullptr;
+	if (IsValid(ActiveQuantityPopup))
+	{
+		ActiveQuantityPopup->RemoveFromParent();
+		ActiveQuantityPopup = nullptr;
+	}
 	OnCloseRequested.Broadcast();
 }
 
@@ -98,6 +116,13 @@ void UProtoCraftingMenu::HandleCraftClicked()
 	}
 
 	FText FailureReason;
+	if (IsValid(CraftingStation) && !CraftingStation->SupportsCraftingSpec(SelectedSpecData))
+	{
+		QueueCraftingMessage(NSLOCTEXT("ProtoCraftingMenu", "StationDoesNotSupportSpec", "This station cannot craft that."));
+		RebuildSpecList();
+		return;
+	}
+
 	if (!CraftingComponent->CanCraftSpec(SelectedSpecData, InventoryComponent, FailureReason))
 	{
 		QueueCraftingMessage(FailureReason);
@@ -105,15 +130,14 @@ void UProtoCraftingMenu::HandleCraftClicked()
 		return;
 	}
 
-	const UProtoItemData* CraftedItemData = SelectedSpecData->CraftedItemData.Get();
-	const FText CraftedName = IsValid(CraftedItemData) ? CraftedItemData->DisplayName : SelectedSpecData->DisplayName;
-	if (CraftingComponent->CraftSpec(SelectedSpecData, InventoryComponent))
+	const int32 MaxCraftQuantity = CraftingComponent->GetMaxCraftQuantity(SelectedSpecData, InventoryComponent);
+	if (MaxCraftQuantity > 1 && QuantityPopupClass)
 	{
-		QueueCraftingMessage(FText::Format(
-			NSLOCTEXT("ProtoCraftingMenu", "CraftedItemMessage", "Crafted {0}."),
-			CraftedName));
-		RebuildSpecList();
+		ShowCraftQuantityPopup(SelectedSpecData, MaxCraftQuantity);
+		return;
 	}
+
+	CraftSelectedSpecQuantity(1);
 }
 
 void UProtoCraftingMenu::HandleCloseClicked()
@@ -137,6 +161,34 @@ void UProtoCraftingMenu::HandleCraftingSpecsChanged()
 	RebuildSpecList();
 }
 
+void UProtoCraftingMenu::HandleCraftQuantityConfirmed(int32 Quantity)
+{
+	if (IsValid(PendingCraftQuantitySpecData))
+	{
+		SelectedSpecData = PendingCraftQuantitySpecData;
+	}
+
+	if (IsValid(ActiveQuantityPopup))
+	{
+		ActiveQuantityPopup->RemoveFromParent();
+	}
+
+	PendingCraftQuantitySpecData = nullptr;
+	ActiveQuantityPopup = nullptr;
+	CraftSelectedSpecQuantity(Quantity);
+}
+
+void UProtoCraftingMenu::HandleCraftQuantityCanceled()
+{
+	if (IsValid(ActiveQuantityPopup))
+	{
+		ActiveQuantityPopup->RemoveFromParent();
+	}
+
+	PendingCraftQuantitySpecData = nullptr;
+	ActiveQuantityPopup = nullptr;
+}
+
 void UProtoCraftingMenu::RebuildSpecList()
 {
 	if (!IsValid(SpecScrollBox))
@@ -155,6 +207,11 @@ void UProtoCraftingMenu::RebuildSpecList()
 	}
 
 	TArray<UProtoCraftingSpecData*> Specs = CraftingComponent->GetUnlockedSpecs();
+	Specs.RemoveAll([this](const UProtoCraftingSpecData* SpecData)
+	{
+		return IsValid(CraftingStation) && !CraftingStation->SupportsCraftingSpec(SpecData);
+	});
+
 	Specs.Sort([](const UProtoCraftingSpecData& A, const UProtoCraftingSpecData& B)
 	{
 		return A.DisplayName.ToString() < B.DisplayName.ToString();
@@ -281,6 +338,69 @@ void UProtoCraftingMenu::RefreshSelectedSpec()
 	{
 		CraftButton->SetIsEnabled(bCanCraft);
 	}
+}
+
+bool UProtoCraftingMenu::CraftSelectedSpecQuantity(int32 Quantity)
+{
+	UProtoCraftingComponent* CraftingComponent = GetCraftingComponent();
+	UProtoInventoryComponent* InventoryComponent = GetPlayerInventoryComponent();
+	if (!IsValid(CraftingComponent) || !IsValid(InventoryComponent) || !IsValid(SelectedSpecData))
+	{
+		return false;
+	}
+
+	const int32 RecipeRuns = FMath::Max(1, Quantity);
+	const UProtoItemData* CraftedItemData = SelectedSpecData->CraftedItemData.Get();
+	const FText CraftedName = IsValid(CraftedItemData) ? CraftedItemData->DisplayName : SelectedSpecData->DisplayName;
+	if (!CraftingComponent->CraftSpecQuantity(SelectedSpecData, InventoryComponent, RecipeRuns))
+	{
+		FText FailureReason;
+		if (CraftingComponent->CanCraftSpec(SelectedSpecData, InventoryComponent, FailureReason))
+		{
+			FailureReason = NSLOCTEXT("ProtoCraftingMenu", "CraftFailed", "Could not craft that.");
+		}
+		QueueCraftingMessage(FailureReason);
+		RefreshSelectedSpec();
+		return false;
+	}
+
+	QueueCraftingMessage(FText::Format(
+		NSLOCTEXT("ProtoCraftingMenu", "CraftedItemMessage", "Crafted {0} x{1}."),
+		CraftedName,
+		FText::AsNumber(RecipeRuns)));
+	RebuildSpecList();
+	return true;
+}
+
+void UProtoCraftingMenu::ShowCraftQuantityPopup(UProtoCraftingSpecData* SpecData, int32 MaxCraftQuantity)
+{
+	if (!QuantityPopupClass || !IsValid(SpecData) || MaxCraftQuantity <= 1)
+	{
+		return;
+	}
+
+	if (IsValid(ActiveQuantityPopup))
+	{
+		ActiveQuantityPopup->RemoveFromParent();
+		ActiveQuantityPopup = nullptr;
+	}
+
+	PendingCraftQuantitySpecData = SpecData;
+	ActiveQuantityPopup = CreateWidget<UProtoQuantityPopup>(GetOwningPlayer(), QuantityPopupClass);
+	if (!IsValid(ActiveQuantityPopup))
+	{
+		PendingCraftQuantitySpecData = nullptr;
+		return;
+	}
+
+	ActiveQuantityPopup->ConfigurePopup(
+		NSLOCTEXT("ProtoCraftingMenu", "CraftQuantityPopupTitle", "Craft Quantity"),
+		1,
+		MaxCraftQuantity,
+		1);
+	ActiveQuantityPopup->OnConfirmed.AddUniqueDynamic(this, &ThisClass::HandleCraftQuantityConfirmed);
+	ActiveQuantityPopup->OnCanceled.AddUniqueDynamic(this, &ThisClass::HandleCraftQuantityCanceled);
+	ActiveQuantityPopup->AddToViewport(100);
 }
 
 UProtoCraftingComponent* UProtoCraftingMenu::GetCraftingComponent() const

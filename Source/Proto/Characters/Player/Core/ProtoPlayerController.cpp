@@ -35,8 +35,10 @@
 #include "UI/ProtoPauseMenu.h"
 #include "UI/ProtoVendorMenu.h"
 #include "Data/Devices/ProtoDeviceData.h"
+#include "Data/Items/ProtoCollectibleData.h"
 #include "UI/Popups/ProtoDevicePopup.h"
 #include "UI/Popups/ProtoLockPopup.h"
+#include "UI/Popups/ProtoReadablePopup.h"
 #include "UI/Popups/ProtoTimeAdvancePopup.h"
 #include "UI/Popups/Crafting/ProtoCraftingMenu.h"
 #include "World/Vendors/ProtoVendorComponent.h"
@@ -811,6 +813,10 @@ void AProtoPlayerController::ShowMainMenu()
 	{
 		HideCraftingMenu();
 	}
+	if (bIsReadablePopupVisible)
+	{
+		HideReadablePopup();
+	}
 
 	if (!IsValid(MainMenu))
 	{
@@ -883,7 +889,7 @@ bool AProtoPlayerController::IsCurrentMapMainMenuMap() const
 
 bool AProtoPlayerController::ShouldBlockInGameActions() const
 {
-	return bIsMainMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || bIsConversationMenuVisible || bIsTimeAdvancePopupVisible || bIsLockPopupVisible || bIsDevicePopupVisible || bIsCraftingMenuVisible || IsCurrentMapMainMenuMap();
+	return bIsMainMenuVisible || bIsLootMenuVisible || bIsVendorMenuVisible || bIsConversationMenuVisible || bIsTimeAdvancePopupVisible || bIsLockPopupVisible || bIsDevicePopupVisible || bIsCraftingMenuVisible || bIsReadablePopupVisible || IsCurrentMapMainMenuMap();
 }
 
 bool AProtoPlayerController::HandleLockedContactable(UProtoContactableComponent* FocusedContactable)
@@ -1503,6 +1509,10 @@ void AProtoPlayerController::ShowCraftingMenu(AProtoCraftingStation* InCraftingS
 	{
 		HideDevicePopup();
 	}
+	if (bIsReadablePopupVisible)
+	{
+		HideReadablePopup();
+	}
 
 	if (!IsValid(CraftingMenu))
 	{
@@ -1556,6 +1566,127 @@ void AProtoPlayerController::HideCraftingMenu()
 void AProtoPlayerController::HandleCraftingMenuCloseRequested()
 {
 	HideCraftingMenu();
+}
+
+void AProtoPlayerController::ShowReadablePopup(UProtoCollectibleData* ReadableData)
+{
+	if (!IsValid(ReadableData) || !ReadableData->IsReadable())
+	{
+		QueueGameplayPopupMessage(NSLOCTEXT("ProtoReadable", "MissingReadableData", "There is nothing to read."));
+		return;
+	}
+
+	if (bIsPlayerMenuVisible)
+	{
+		HidePlayerMenu();
+	}
+	if (bIsPauseMenuVisible)
+	{
+		HidePauseMenu();
+	}
+	if (bIsLootMenuVisible)
+	{
+		HideLootMenu();
+	}
+	if (bIsVendorMenuVisible)
+	{
+		HideVendorMenu();
+	}
+	if (bIsConversationMenuVisible)
+	{
+		HideConversationMenu();
+	}
+	if (bIsDevicePopupVisible)
+	{
+		HideDevicePopup();
+	}
+	if (bIsCraftingMenuVisible)
+	{
+		HideCraftingMenu();
+	}
+
+	if (IsValid(ReadableData->AudioLogSound.Get()))
+	{
+		UGameplayStatics::PlaySound2D(this, ReadableData->AudioLogSound.Get());
+	}
+
+	if (ReadableData->ReadableBody.IsEmpty())
+	{
+		return;
+	}
+
+	if (!ReadablePopupClass)
+	{
+		QueueGameplayPopupMessage(ReadableData->ReadableBody);
+		return;
+	}
+
+	if (!IsValid(ReadablePopup))
+	{
+		ReadablePopup = CreateWidget<UProtoReadablePopup>(this, ReadablePopupClass);
+		if (IsValid(ReadablePopup))
+		{
+			ReadablePopup->AddToViewport(80);
+			ReadablePopup->OnReadableClosed.AddUniqueDynamic(this, &ThisClass::HandleReadablePopupClosed);
+		}
+	}
+
+	if (!IsValid(ReadablePopup))
+	{
+		QueueGameplayPopupMessage(ReadableData->ReadableBody);
+		return;
+	}
+
+	const FText TitleText = !ReadableData->ReadableTitle.IsEmpty()
+		? ReadableData->ReadableTitle
+		: ReadableData->DisplayName;
+	ReadablePopup->ConfigureReadable(TitleText, ReadableData->ReadableBody);
+	ReadablePopup->SetVisibility(ESlateVisibility::Visible);
+	bIsReadablePopupVisible = true;
+	HidePlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(true);
+	}
+
+	SetIgnoreMoveInput(true);
+	SetIgnoreLookInput(true);
+	bShowMouseCursor = true;
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetWidgetToFocus(ReadablePopup->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	InputMode.SetHideCursorDuringCapture(false);
+	SetInputMode(InputMode);
+}
+
+void AProtoPlayerController::HideReadablePopup()
+{
+	if (IsValid(ReadablePopup))
+	{
+		ReadablePopup->OnReadableClosed.RemoveDynamic(this, &ThisClass::HandleReadablePopupClosed);
+		ReadablePopup->RemoveFromParent();
+		ReadablePopup = nullptr;
+	}
+
+	bIsReadablePopupVisible = false;
+	ShowPlayerDisplay();
+
+	if (AProtoPlayer* ProtoPlayer = Cast<AProtoPlayer>(GetPawn()))
+	{
+		ProtoPlayer->SetGameplayInputBlocked(false);
+	}
+
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
+}
+
+void AProtoPlayerController::HandleReadablePopupClosed()
+{
+	HideReadablePopup();
 }
 
 void AProtoPlayerController::ApplyPendingCharacterCreationData()

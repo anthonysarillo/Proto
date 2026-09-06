@@ -2,6 +2,7 @@
 
 #include "UI/ProtoConversationMenu.h"
 
+#include "AbilitySystemComponent.h"
 #include "Characters/Player/Components/ProtoHumanComponent.h"
 #include "Characters/Player/Components/ProtoEventComponent.h"
 #include "Characters/Player/Components/ProtoHonorComponent.h"
@@ -29,6 +30,8 @@
 #include "Data/Quests/ProtoQuestData.h"
 #include "Data/World/ProtoTribeData.h"
 #include "FunctionLibraries/ProtoRewardFunctionLibrary.h"
+#include "GAS/Attributes/ProtoAttributeSet.h"
+#include "Combat/ProtoDamageTypes.h"
 #include "TimerManager.h"
 
 namespace
@@ -56,6 +59,45 @@ FText GetTalentDisplayName(const UProtoTalentData* TalentData)
 	return TalentData->DisplayName.IsEmpty()
 		? FText::FromName(TalentData->TalentId)
 		: TalentData->DisplayName;
+}
+
+bool DoesPlayerNeedConversationFullHeal(AProtoPlayer* ProtoPlayer)
+{
+	if (!IsValid(ProtoPlayer) || ProtoPlayer->IsDead())
+	{
+		return false;
+	}
+
+	const UProtoAttributeSet* AttributeSet = ProtoPlayer->GetAttributeSet();
+	if (IsValid(AttributeSet))
+	{
+		const float MaxHealth = FMath::Max(0.f, AttributeSet->GetMaxHealth());
+		const float CurrentHealth = FMath::Clamp(AttributeSet->GetHealth(), 0.f, MaxHealth);
+		if (!FMath::IsNearlyEqual(CurrentHealth, MaxHealth))
+		{
+			return true;
+		}
+	}
+
+	static constexpr EProtoBodyPart BodyParts[] =
+	{
+		EProtoBodyPart::Head,
+		EProtoBodyPart::Torso,
+		EProtoBodyPart::LeftArm,
+		EProtoBodyPart::RightArm,
+		EProtoBodyPart::LeftLeg,
+		EProtoBodyPart::RightLeg
+	};
+
+	for (const EProtoBodyPart BodyPart : BodyParts)
+	{
+		if (ProtoPlayer->IsBodyPartCrippled(BodyPart) || ProtoPlayer->GetBodyPartConditionPercent(BodyPart) < 1.f)
+		{
+			return true;
+		}
+	}
+
+	return false;
 }
 }
 
@@ -311,7 +353,8 @@ void UProtoConversationMenu::ShowTopic(const FProtoConversationTopic& Topic)
 {
 	CurrentTopicId = Topic.TopicId;
 	ReturnToParentTopicIdAfterSpeakerLine = Topic.ParentTopicId;
-	bPendingEndAfterSpeakerLine = Topic.bEndsConversation;
+	bPendingEndAfterSpeakerLine = Topic.bEndsConversation
+		|| (Topic.ServiceAction != EProtoConversationServiceAction::None && Topic.bEndConversationOnServiceSuccess);
 	bPendingOpenVendorAfterSpeakerLine = Topic.bOpensVendor;
 	ApplyTopicActions(Topic);
 
@@ -765,6 +808,79 @@ bool UProtoConversationMenu::DoesQuestMatchStatus(bool bFoundQuest, const FProto
 	return RequiredStageNumber <= 0 || Quest.CurrentStageNumber == RequiredStageNumber;
 }
 
+bool UProtoConversationMenu::TryApplyConversationServiceAction(const FProtoConversationTopic& Topic)
+{
+	if (Topic.ServiceAction == EProtoConversationServiceAction::None)
+	{
+		return true;
+	}
+
+	AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController();
+	AProtoPlayer* ProtoPlayer = IsValid(ProtoPlayerController)
+		? Cast<AProtoPlayer>(ProtoPlayerController->GetPawn())
+		: nullptr;
+	if (!IsValid(ProtoPlayer))
+	{
+		return false;
+	}
+
+	switch (Topic.ServiceAction)
+	{
+	case EProtoConversationServiceAction::FullyHealPlayer:
+		{
+			UProtoInventoryComponent* InventoryComponent = ProtoPlayer->GetInventoryComponent();
+			const int32 ServiceCost = FMath::Max(0, Topic.ServiceCost);
+
+			if (ServiceCost > 0 && (!IsValid(InventoryComponent) || InventoryComponent->GetCurrency() < ServiceCost))
+			{
+				if (IsValid(ProtoPlayerController))
+				{
+					ProtoPlayerController->QueueGameplayPopupMessage(FText::Format(
+						NSLOCTEXT("ProtoConversation", "ServiceMissingCurrency", "You need ${0}."),
+						FText::AsNumber(ServiceCost)));
+				}
+				return false;
+			}
+
+			if (!DoesPlayerNeedConversationFullHeal(ProtoPlayer))
+			{
+				if (IsValid(ProtoPlayerController))
+				{
+					ProtoPlayerController->QueueGameplayPopupMessage(NSLOCTEXT("ProtoConversation", "AlreadyFullyHealed", "You are already fully healed."));
+				}
+				return false;
+			}
+
+			if (ServiceCost > 0 && !InventoryComponent->RemoveCurrency(ServiceCost))
+			{
+				return false;
+			}
+
+			if (UAbilitySystemComponent* AbilitySystemComponent = ProtoPlayer->GetAbilitySystemComponent())
+			{
+				if (const UProtoAttributeSet* AttributeSet = ProtoPlayer->GetAttributeSet())
+				{
+					AbilitySystemComponent->SetNumericAttributeBase(
+						UProtoAttributeSet::GetHealthAttribute(),
+						FMath::Max(0.f, AttributeSet->GetMaxHealth()));
+				}
+			}
+
+			ProtoPlayer->RestoreAllBodyPartConditionsToFull();
+
+			if (IsValid(ProtoPlayerController))
+			{
+				ProtoPlayerController->QueueGameplayPopupMessage(NSLOCTEXT("ProtoConversation", "ServiceFullyHealed", "You were fully healed."));
+			}
+			return true;
+		}
+	default:
+		break;
+	}
+
+	return false;
+}
+
 void UProtoConversationMenu::ApplyTopicActions(const FProtoConversationTopic& Topic)
 {
 	AProtoPlayerController* ProtoPlayerController = GetProtoPlayerController();
@@ -864,6 +980,17 @@ void UProtoConversationMenu::HandleResponseClicked(FProtoConversationTopic Respo
 
 	if (!CanSelectResponse(ResponseTopic))
 	{
+		return;
+	}
+
+	if (!TryApplyConversationServiceAction(ResponseTopic))
+	{
+		return;
+	}
+
+	if (ResponseTopic.ServiceAction != EProtoConversationServiceAction::None && ResponseTopic.bEndConversationOnServiceSuccess)
+	{
+		ShowTopic(ResponseTopic);
 		return;
 	}
 

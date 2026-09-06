@@ -51,9 +51,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Crafting|Requirements")
 	TArray<FProtoTalentCheck> TalentRequirements;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Crafting")
-	bool bStartsUnlocked = false;
-
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Crafting|Inventory", meta=(MultiLine="true"))
 	FText PackagedDescription = NSLOCTEXT("ProtoCraftingSpecData", "DefaultPackagedSpecDescription", "UNPACK this spec.");
 

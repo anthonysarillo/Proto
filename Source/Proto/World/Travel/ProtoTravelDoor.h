@@ -33,6 +33,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Proto|TravelDoor|Components")
 	UProtoContactableComponent* GetContactableComponent() const { return ContactableComponent; }
 
+	UFUNCTION(BlueprintPure, Category="Proto|TravelDoor|Travel")
+	FName GetDestinationMapName() const { return DestinationMapName; }
+
 	UFUNCTION(BlueprintPure, Category="Proto|TravelDoor|Save")
 	FName GetWorldStateId() const;
 

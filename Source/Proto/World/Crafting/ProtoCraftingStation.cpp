@@ -10,6 +10,8 @@
 #include "Contact/ProtoContactableComponent.h"
 #include "Contact/ProtoContactableData.h"
 #include "Contact/ProtoContactTypes.h"
+#include "Data/Crafting/ProtoCraftingSpecData.h"
+#include "Data/Items/ProtoItemData.h"
 
 AProtoCraftingStation::AProtoCraftingStation()
 {
@@ -48,6 +50,17 @@ void AProtoCraftingStation::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
 	RefreshContactInfo();
+}
+
+bool AProtoCraftingStation::SupportsCraftingSpec(const UProtoCraftingSpecData* SpecData) const
+{
+	if (!IsValid(SpecData) || !IsValid(SpecData->CraftedItemData.Get()))
+	{
+		return false;
+	}
+
+	return SupportedCraftedItemCategories.IsEmpty()
+		|| SupportedCraftedItemCategories.Contains(SpecData->CraftedItemData->ItemCategory);
 }
 
 void AProtoCraftingStation::HandleContacted(UProtoContactableComponent* ContactedComponent, AActor* ContactingActor)

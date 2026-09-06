@@ -128,6 +128,23 @@ TArray<FText> UProtoConversationData::ValidateData() const
 			}
 		}
 
+		if (Topic.ServiceAction != EProtoConversationServiceAction::None)
+		{
+			if (Topic.bOpensVendor)
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoConversationValidation", "ServiceAndVendorAction", "Topic {0} opens a vendor and also runs a service. Split those into separate responses unless this is intentional."),
+					FText::FromName(Topic.TopicId)));
+			}
+
+			if (Topic.RewardBundle.bFullyHealPlayer)
+			{
+				Warnings.Add(FText::Format(
+					NSLOCTEXT("ProtoConversationValidation", "ServiceAndFullHealReward", "Topic {0} runs a service and also fully heals through RewardBundle. Use ServiceAction for doctor-style healing."),
+					FText::FromName(Topic.TopicId)));
+			}
+		}
+
 		if (Topic.Conditions.bRequiresQuestStatus && !IsValid(Topic.Conditions.RequiredQuest))
 		{
 			Warnings.Add(FText::Format(

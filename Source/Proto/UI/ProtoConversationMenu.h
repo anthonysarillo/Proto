@@ -156,6 +156,7 @@ private:
 	bool HasRecordedEvent(const UProtoEventData* EventData) const;
 	bool HasInventoryItem(const UProtoItemData* ItemData, int32 RequiredQuantity) const;
 	bool DoesQuestMatchStatus(bool bFoundQuest, const FProtoActiveQuest& Quest, EProtoConversationQuestStatusCondition RequiredStatus, int32 RequiredStageNumber) const;
+	bool TryApplyConversationServiceAction(const FProtoConversationTopic& Topic);
 	void ApplyTopicActions(const FProtoConversationTopic& Topic);
 	void ApplyPendingConversationIntimidation();
 

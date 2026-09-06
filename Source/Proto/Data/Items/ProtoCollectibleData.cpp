@@ -3,6 +3,7 @@
 #include "Data/Items/ProtoCollectibleData.h"
 
 #include "Data/Crafting/ProtoCraftingSpecData.h"
+#include "World/Readables/ProtoReadableActor.h"
 
 UProtoCollectibleData::UProtoCollectibleData()
 {
@@ -25,6 +26,11 @@ TArray<FText> UProtoCollectibleData::ValidateData() const
 		&& !IsValid(AudioLogSound.Get()))
 	{
 		Warnings.Add(NSLOCTEXT("ProtoCollectibleValidation", "MissingReadableContent", "Readable collectible has no ReadableBody or AudioLogSound."));
+	}
+
+	if (IsReadable() && !ReadableActorClass)
+	{
+		Warnings.Add(NSLOCTEXT("ProtoCollectibleValidation", "MissingReadableActorClass", "Readable collectible has no ReadableActorClass."));
 	}
 
 	if ((CollectibleItemType == EProtoCollectibleItemType::Key

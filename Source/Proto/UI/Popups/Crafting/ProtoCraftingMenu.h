@@ -14,6 +14,7 @@ class UProtoCraftingComponent;
 class UProtoCraftingSpecData;
 class UProtoCraftingSpecEntry;
 class UProtoInventoryComponent;
+class UProtoQuantityPopup;
 class UScrollBox;
 class UTextBlock;
 
@@ -26,6 +27,7 @@ class PROTO_API UProtoCraftingMenu : public UUserWidget
 
 public:
 	virtual void NativeOnInitialized() override;
+	virtual void NativeDestruct() override;
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Crafting")
 	void OpenCraftingMenu(AProtoCraftingStation* NewCraftingStation, AProtoPlayer* NewPlayer);
@@ -68,6 +70,9 @@ private:
 	TSubclassOf<UProtoCraftingSpecEntry> CraftingSpecEntryClass;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Crafting", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoQuantityPopup> QuantityPopupClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Crafting", meta=(AllowPrivateAccess="true"))
 	FMargin SpecEntryPadding = FMargin(0.f, 0.f, 0.f, 4.f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Proto|UI|Crafting", meta=(AllowPrivateAccess="true"))
@@ -85,6 +90,12 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UProtoCraftingSpecData> SelectedSpecData = nullptr;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoCraftingSpecData> PendingCraftQuantitySpecData = nullptr;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProtoQuantityPopup> ActiveQuantityPopup = nullptr;
+
 	UFUNCTION()
 	void HandleCraftClicked();
 
@@ -100,8 +111,16 @@ private:
 	UFUNCTION()
 	void HandleCraftingSpecsChanged();
 
+	UFUNCTION()
+	void HandleCraftQuantityConfirmed(int32 Quantity);
+
+	UFUNCTION()
+	void HandleCraftQuantityCanceled();
+
 	void RebuildSpecList();
 	void RefreshSelectedSpec();
+	bool CraftSelectedSpecQuantity(int32 Quantity);
+	void ShowCraftQuantityPopup(UProtoCraftingSpecData* SpecData, int32 MaxCraftQuantity);
 	UProtoCraftingComponent* GetCraftingComponent() const;
 	UProtoInventoryComponent* GetPlayerInventoryComponent() const;
 	FText MakeRequirementText(UProtoCraftingSpecData* SpecData) const;

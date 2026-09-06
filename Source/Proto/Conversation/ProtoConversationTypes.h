@@ -35,6 +35,13 @@ enum class EProtoConversationQuestAction : uint8
 };
 
 UENUM(BlueprintType)
+enum class EProtoConversationServiceAction : uint8
+{
+	None,
+	FullyHealPlayer
+};
+
+UENUM(BlueprintType)
 enum class EProtoConversationQuestStatusCondition : uint8
 {
 	Any,
@@ -153,6 +160,15 @@ struct FProtoConversationTopic
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation")
 	bool bOpensVendor = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Service")
+	EProtoConversationServiceAction ServiceAction = EProtoConversationServiceAction::None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Service", meta=(EditCondition="ServiceAction!=EProtoConversationServiceAction::None", EditConditionHides, ClampMin="0"))
+	int32 ServiceCost = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation|Service", meta=(EditCondition="ServiceAction!=EProtoConversationServiceAction::None", EditConditionHides))
+	bool bEndConversationOnServiceSuccess = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Proto|Conversation")
 	bool bIntimidatesSpeaker = false;

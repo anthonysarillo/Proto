@@ -17,6 +17,7 @@ class UProtoConversationMenu;
 class UProtoAccessComponent;
 class AProtoDeviceActor;
 class UProtoCraftingMenu;
+class UProtoCollectibleData;
 class UProtoDevicePopup;
 class UProtoLootMenu;
 class UProtoLockPopup;
@@ -25,6 +26,7 @@ class UProtoPlayerDisplay;
 class UProtoPlayerMenu;
 class UProtoPauseMenu;
 class UProtoProgressionComponent;
+class UProtoReadablePopup;
 class UProtoTimeAdvancePopup;
 class UProtoVendorMenu;
 class UInputMappingContext;
@@ -243,6 +245,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Proto|UI|Crafting")
 	void HideCraftingMenu();
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Readable")
+	void ShowReadablePopup(UProtoCollectibleData* ReadableData);
+
+	UFUNCTION(BlueprintCallable, Category="Proto|UI|Readable")
+	void HideReadablePopup();
 	
 protected:
 	virtual void BeginPlay() override;
@@ -407,6 +415,18 @@ private:
 	void HandleCraftingMenuCloseRequested();
 
 	bool bIsCraftingMenuVisible = false;
+
+	// Proto | UI | Readable
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Readable", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UProtoReadablePopup> ReadablePopup;
+
+	UPROPERTY(EditDefaultsOnly, Category="Proto|UI|Readable", meta=(AllowPrivateAccess="true"))
+	TSubclassOf<UProtoReadablePopup> ReadablePopupClass;
+
+	UFUNCTION()
+	void HandleReadablePopupClosed();
+
+	bool bIsReadablePopupVisible = false;
 
 	// Proto | UI | Loot
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Proto|UI|Loot", meta=(AllowPrivateAccess="true"))

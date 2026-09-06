@@ -147,7 +147,40 @@ bool UProtoCraftingComponent::CanCraftSpec(UProtoCraftingSpecData* SpecData, con
 	return true;
 }
 
+int32 UProtoCraftingComponent::GetMaxCraftQuantity(UProtoCraftingSpecData* SpecData, const UProtoInventoryComponent* InventoryComponent) const
+{
+	FText FailureReason;
+	if (!CanCraftSpec(SpecData, InventoryComponent, FailureReason))
+	{
+		return 0;
+	}
+
+	if (SpecData->Ingredients.IsEmpty())
+	{
+		return 1;
+	}
+
+	int32 MaxQuantity = TNumericLimits<int32>::Max();
+	for (const FProtoCraftingIngredient& Ingredient : SpecData->Ingredients)
+	{
+		if (!IsValid(Ingredient.ItemData.Get()))
+		{
+			continue;
+		}
+
+		const int32 RequiredQuantity = FMath::Max(1, Ingredient.Quantity);
+		MaxQuantity = FMath::Min(MaxQuantity, InventoryComponent->CountItem(Ingredient.ItemData.Get()) / RequiredQuantity);
+	}
+
+	return MaxQuantity == TNumericLimits<int32>::Max() ? 1 : FMath::Max(0, MaxQuantity);
+}
+
 bool UProtoCraftingComponent::CraftSpec(UProtoCraftingSpecData* SpecData, UProtoInventoryComponent* InventoryComponent)
+{
+	return CraftSpecQuantity(SpecData, InventoryComponent, 1);
+}
+
+bool UProtoCraftingComponent::CraftSpecQuantity(UProtoCraftingSpecData* SpecData, UProtoInventoryComponent* InventoryComponent, int32 Quantity)
 {
 	FText FailureReason;
 	if (!CanCraftSpec(SpecData, InventoryComponent, FailureReason))
@@ -155,15 +188,23 @@ bool UProtoCraftingComponent::CraftSpec(UProtoCraftingSpecData* SpecData, UProto
 		return false;
 	}
 
+	const int32 MaxCraftQuantity = GetMaxCraftQuantity(SpecData, InventoryComponent);
+	if (MaxCraftQuantity <= 0)
+	{
+		return false;
+	}
+
+	const int32 RecipeRuns = FMath::Clamp(Quantity, 1, MaxCraftQuantity);
+
 	for (const FProtoCraftingIngredient& Ingredient : SpecData->Ingredients)
 	{
 		if (IsValid(Ingredient.ItemData.Get()))
 		{
-			InventoryComponent->RemoveItem(Ingredient.ItemData.Get(), FMath::Max(1, Ingredient.Quantity));
+			InventoryComponent->RemoveItem(Ingredient.ItemData.Get(), FMath::Max(1, Ingredient.Quantity) * RecipeRuns);
 		}
 	}
 
-	return InventoryComponent->AddItem(SpecData->CraftedItemData.Get(), FMath::Max(1, SpecData->CraftedQuantity));
+	return InventoryComponent->AddItem(SpecData->CraftedItemData.Get(), FMath::Max(1, SpecData->CraftedQuantity) * RecipeRuns);
 }
 
 FProtoSavedCraftingState UProtoCraftingComponent::MakeSaveData() const

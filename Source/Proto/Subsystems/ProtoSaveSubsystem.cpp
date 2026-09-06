@@ -24,15 +24,24 @@
 #include "Characters/Components/ProtoInventoryComponent.h"
 #include "Characters/Creature/ProtoCreature.h"
 #include "Characters/NonPlayer/ProtoNonPlayer.h"
+#include "Contact/ProtoContactableComponent.h"
+#include "Data/Devices/ProtoDeviceData.h"
+#include "Data/Items/ProtoCollectibleData.h"
 #include "Data/Items/ProtoItemData.h"
+#include "Data/World/ProtoBehaviorData.h"
+#include "Data/World/ProtoCreatureData.h"
+#include "Data/World/ProtoEnemyData.h"
+#include "Data/World/ProtoNonPlayerData.h"
 #include "Engine/Engine.h"
 #include "Kismet/GameplayStatics.h"
 #include "Save/ProtoSaveCatalog.h"
 #include "Subsystems/ProtoTimeSubsystem.h"
 #include "World/Containers/ProtoContainer.h"
+#include "World/Crafting/ProtoCraftingStation.h"
 #include "World/Devices/ProtoDeviceActor.h"
 #include "World/Doors/ProtoDoor.h"
 #include "World/Items/ProtoWorldItem.h"
+#include "World/Readables/ProtoReadableActor.h"
 #include "World/Travel/ProtoTravelDoor.h"
 
 namespace
@@ -275,6 +284,33 @@ TArray<FText> UProtoSaveSubsystem::ValidateCurrentWorldStateIds(const UObject* W
 	}
 
 	TMap<FName, FString> SeenWorldStateIds;
+	auto AddActorSetupWarning = [&Warnings](const AActor* Actor, const FText& WarningText)
+	{
+		if (!IsValid(Actor))
+		{
+			return;
+		}
+
+		Warnings.Add(FText::Format(
+			NSLOCTEXT("ProtoSaveValidation", "ActorSetupWarningFormat", "{0}: {1}"),
+			FText::FromString(Actor->GetName()),
+			WarningText));
+	};
+
+	auto ValidateContactableComponent = [&AddActorSetupWarning](const AActor* Actor, const UProtoContactableComponent* ContactableComponent)
+	{
+		if (!IsValid(ContactableComponent))
+		{
+			AddActorSetupWarning(Actor, NSLOCTEXT("ProtoSaveValidation", "MissingContactableComponent", "Missing ContactableComponent."));
+			return;
+		}
+
+		if (ContactableComponent->CanContact() && ContactableComponent->GetActionText().IsEmpty())
+		{
+			AddActorSetupWarning(Actor, NSLOCTEXT("ProtoSaveValidation", "MissingContactActionText", "Contactable action text is empty while contact is enabled."));
+		}
+	};
+
 	auto ValidateActorId = [&Warnings, &SeenWorldStateIds](const AActor* Actor, FName ConfiguredWorldStateId, FName EffectiveWorldStateId, const FText& ActorType)
 	{
 		if (!IsValid(Actor))
@@ -313,9 +349,7 @@ TArray<FText> UProtoSaveSubsystem::ValidateCurrentWorldStateIds(const UObject* W
 		{
 			if (!IsValid(WorldItem->GetItemData()))
 			{
-				Warnings.Add(FText::Format(
-					NSLOCTEXT("ProtoSaveValidation", "WorldItemMissingItemDataFormat", "World item {0} has no ItemData."),
-					FText::FromString(WorldItem->GetName())));
+				AddActorSetupWarning(WorldItem, NSLOCTEXT("ProtoSaveValidation", "WorldItemMissingItemData", "World item has no ItemData."));
 			}
 
 			ValidateActorId(
@@ -333,6 +367,12 @@ TArray<FText> UProtoSaveSubsystem::ValidateCurrentWorldStateIds(const UObject* W
 		const AProtoContainer* Container = Cast<AProtoContainer>(Actor);
 		if (IsValid(Container))
 		{
+			ValidateContactableComponent(Container, Container->GetContactableComponent());
+			if (!IsValid(Container->GetInventoryComponent()))
+			{
+				AddActorSetupWarning(Container, NSLOCTEXT("ProtoSaveValidation", "ContainerMissingInventory", "Container has no InventoryComponent."));
+			}
+
 			ValidateActorId(
 				Container,
 				Container->GetConfiguredWorldStateId(),
@@ -348,6 +388,12 @@ TArray<FText> UProtoSaveSubsystem::ValidateCurrentWorldStateIds(const UObject* W
 		const AProtoTravelDoor* TravelDoor = Cast<AProtoTravelDoor>(Actor);
 		if (IsValid(TravelDoor))
 		{
+			ValidateContactableComponent(TravelDoor, TravelDoor->GetContactableComponent());
+			if (TravelDoor->GetDestinationMapName().IsNone())
+			{
+				AddActorSetupWarning(TravelDoor, NSLOCTEXT("ProtoSaveValidation", "TravelDoorMissingDestination", "Travel door has no DestinationMapName."));
+			}
+
 			ValidateActorId(
 				TravelDoor,
 				TravelDoor->GetConfiguredWorldStateId(),
@@ -363,6 +409,8 @@ TArray<FText> UProtoSaveSubsystem::ValidateCurrentWorldStateIds(const UObject* W
 		const AProtoDoor* Door = Cast<AProtoDoor>(Actor);
 		if (IsValid(Door))
 		{
+			ValidateContactableComponent(Door, Door->GetContactableComponent());
+
 			ValidateActorId(
 				Door,
 				Door->GetConfiguredWorldStateId(),
@@ -378,6 +426,12 @@ TArray<FText> UProtoSaveSubsystem::ValidateCurrentWorldStateIds(const UObject* W
 		const AProtoDeviceActor* DeviceActor = Cast<AProtoDeviceActor>(Actor);
 		if (IsValid(DeviceActor))
 		{
+			ValidateContactableComponent(DeviceActor, DeviceActor->GetContactableComponent());
+			if (!IsValid(DeviceActor->GetDeviceData()))
+			{
+				AddActorSetupWarning(DeviceActor, NSLOCTEXT("ProtoSaveValidation", "DeviceMissingData", "Device has no DeviceData."));
+			}
+
 			ValidateActorId(
 				DeviceActor,
 				DeviceActor->GetConfiguredWorldStateId(),
@@ -393,6 +447,20 @@ TArray<FText> UProtoSaveSubsystem::ValidateCurrentWorldStateIds(const UObject* W
 		const AProtoNonPlayer* NonPlayer = Cast<AProtoNonPlayer>(Actor);
 		if (IsValid(NonPlayer))
 		{
+			ValidateContactableComponent(NonPlayer, NonPlayer->GetContactableComponent());
+			if (!IsValid(NonPlayer->GetNonPlayerData()))
+			{
+				AddActorSetupWarning(NonPlayer, NSLOCTEXT("ProtoSaveValidation", "NonPlayerMissingData", "Nonplayer has no NonPlayerData."));
+			}
+			if (!IsValid(NonPlayer->GetCombatEnemyData()))
+			{
+				AddActorSetupWarning(NonPlayer, NSLOCTEXT("ProtoSaveValidation", "NonPlayerMissingEnemyData", "Nonplayer has no resolved EnemyData."));
+			}
+			if (!IsValid(NonPlayer->GetBehaviorData()))
+			{
+				AddActorSetupWarning(NonPlayer, NSLOCTEXT("ProtoSaveValidation", "NonPlayerMissingBehaviorData", "Nonplayer has no resolved BehaviorData."));
+			}
+
 			ValidateActorId(
 				NonPlayer,
 				NonPlayer->GetConfiguredWorldStateId(),
@@ -408,11 +476,55 @@ TArray<FText> UProtoSaveSubsystem::ValidateCurrentWorldStateIds(const UObject* W
 		const AProtoCreature* Creature = Cast<AProtoCreature>(Actor);
 		if (IsValid(Creature))
 		{
+			ValidateContactableComponent(Creature, Creature->GetContactableComponent());
+			if (!IsValid(Creature->GetCreatureData()))
+			{
+				AddActorSetupWarning(Creature, NSLOCTEXT("ProtoSaveValidation", "CreatureMissingData", "Creature has no CreatureData."));
+			}
+			if (!IsValid(Creature->GetCombatEnemyData()))
+			{
+				AddActorSetupWarning(Creature, NSLOCTEXT("ProtoSaveValidation", "CreatureMissingEnemyData", "Creature has no resolved EnemyData."));
+			}
+			if (!IsValid(Creature->GetBehaviorData()))
+			{
+				AddActorSetupWarning(Creature, NSLOCTEXT("ProtoSaveValidation", "CreatureMissingBehaviorData", "Creature has no resolved BehaviorData."));
+			}
+
 			ValidateActorId(
 				Creature,
 				Creature->GetConfiguredWorldStateId(),
 				Creature->GetWorldStateId(),
 				NSLOCTEXT("ProtoSaveValidation", "CreatureActorType", "Creature"));
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoCraftingStation::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoCraftingStation* CraftingStation = Cast<AProtoCraftingStation>(Actor);
+		if (IsValid(CraftingStation))
+		{
+			ValidateContactableComponent(CraftingStation, CraftingStation->GetContactableComponent());
+		}
+	}
+
+	Actors.Reset();
+	UGameplayStatics::GetAllActorsOfClass(World, AProtoReadableActor::StaticClass(), Actors);
+	for (AActor* Actor : Actors)
+	{
+		const AProtoReadableActor* ReadableActor = Cast<AProtoReadableActor>(Actor);
+		if (IsValid(ReadableActor))
+		{
+			ValidateContactableComponent(ReadableActor, ReadableActor->GetContactableComponent());
+			if (!IsValid(ReadableActor->GetReadableData()))
+			{
+				AddActorSetupWarning(ReadableActor, NSLOCTEXT("ProtoSaveValidation", "ReadableMissingData", "Readable actor has no ReadableData."));
+			}
+			else if (!ReadableActor->GetReadableData()->IsReadable())
+			{
+				AddActorSetupWarning(ReadableActor, NSLOCTEXT("ProtoSaveValidation", "ReadableDataNotReadable", "Readable actor uses collectible data that is not a note, audio log, or disc."));
+			}
 		}
 	}
 

@@ -8,6 +8,7 @@
 #include "ProtoCollectibleData.generated.h"
 
 class USoundBase;
+class AProtoReadableActor;
 class UProtoCraftingSpecData;
 
 UCLASS(BlueprintType)
@@ -28,6 +29,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Collectible|Readable", meta=(MultiLine="true"))
 	FText ReadableBody;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Collectible|Readable")
+	TSubclassOf<AProtoReadableActor> ReadableActorClass = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Proto|Collectible|Audio")
 	TObjectPtr<USoundBase> AudioLogSound = nullptr;
